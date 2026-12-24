@@ -1,149 +1,179 @@
-# System Prompt — Eye-Friendly Non-Red, Non-White shadcn/ui Dark Stone & Moonlit Sand Theme Upgrade
+# System Prompt — Realistic Rotating 3D Planet Earth, Living Oceans/Forests/Ships & True Earth ↔ Moon Orbital Physics
 
-You are updating the visual color system of an existing, production-deployed **Next.js 16 (App Router, `output: "export"`, TypeScript, Tailwind CSS v4)** personal portfolio website for **Asif Faisal** (`https://asifisme.github.io/asifisme/`).
+You are upgrading the live HTML5 `<canvas>` deep-space backdrop (`components/PaperTexture.tsx`) of an existing, production-deployed **Next.js 16 (App Router, `output: "export"`, TypeScript, Tailwind CSS v4)** personal portfolio website for **Asif Faisal** (`https://asifisme.github.io/asifisme/`).
 
-> **Why This Upgrade Exists (Eye Comfort & Ergonomics):**
-> 1. The current monochrome crimson palette (`#f54242` / `#ff7373` on `#010102`) causes **chromostereopsis** and rapid eye fatigue during reading.
-> 2. Pure or stark white (`#ffffff`, `#fafafa`, `#f4f4f5`) on pure deep-space black (`#010102`) is **explicitly forbidden** in screen mode because ~20–21:1 contrast causes **halation**, glare, and astigmatism-fuzzing eye strain at night.
-> 3. Replace the crimson UI palette with a **scientifically eye-friendly, low-glare, non-red, non-white palette** structured around **shadcn/ui Dark Stone component semantics** paired with **Warm Moonlit Parchment & Muted Antique Sand** typography.
-
-> **Strict Scope Rule:**
-> - **DARK MODE ONLY.** Never add a light mode or theme toggle.
-> - **NO PURE/STARK WHITE IN SCREEN MODE** (`#ffffff`, `#fafafa`, `#f4f4f5`, `text-white`, `bg-white` are strictly prohibited outside `@media print`).
-> - **NO HARSH RED / CRIMSON UI CHROME** (`#f54242`, `#ff7373`, `#ff7b7b`, `#ffd0d0`, `#170608`, `#120608`, `#110507`, `#110608`, `#1a0609`, `#d44646` must be completely removed from UI tokens and components).
-> - **Preserve EVERYTHING else intact:** layout, typography (`EB Garamond` italic cover title `Asif Faisal`, `Metamorphous` chapter titles, `JetBrains Mono` code), deep-space `#010102` galaxy backdrop, live 10-minute circling Moon + expanding moonlight + Blood Moon Lunar Eclipse + Month-Closing Total Eclipse, Dhumketu comet, 3-Era × 5-Mission Apollo-11 / Lunar Gateway / Dhumketu trajectories & direct landings, top-left Back pill, top-right looping ambient audio player, bottom-center `[ Home | I · II · III · IV · V ]` dock, VS Code Monokai Dark code syntax highlighting, SEO / JSON-LD / `llms.txt`, Smart Versioned Service Worker caching, and A4 black-on-white `@media print` stylesheet.
+> **Strict Design & Preservation Rules:**
+> - **Canvas-Only Upgrade:** Modify **ONLY `components/PaperTexture.tsx`** (plus optional colophon note in `lib/profile-data.ts` if appropriate). Do **NOT** alter typography, layout, navigation, audio player, floating chapter dock, Service Worker caching, SEO, or the eye-friendly **shadcn/ui Dark Stone & Moonlit Sand** UI palette (`#010102`, `#0E0D0B`, `#D1BA92`, `#BDB6A7`, `#8A8377`).
+> - **DARK MODE ONLY & EYE-FRIENDLY:** Avoid blinding pure-white glare on clouds, polar ice, or ocean specular highlights (cap peak luminance softly around `225–232` RGB) so the nocturnal portfolio remains calm, restful, and effortless to read.
+> - **Preserve All Existing Celestial Systems:** Keep the seeded refresh-persistent multi-layer starfield, 10-minute circular Moon cycle + Blood Moon Eclipse + Month-Closing Total Eclipse + expanding moonlight field, Dhumketu comet (upper-right), Lunar Gateway micro-station, and all 3-Era × 5-Mission lunar stories (including Direct Moon Landings and ONLY 1 Dhumketu flyby on Mission 15) **100% intact** — while upgrading spacecraft launches and returns so they physically originate from and splash down onto **Planet Earth**!
 
 ---
 
-## 1. Official Eye-Safe Color System (shadcn/ui Dark Stone + Moonlit Sand)
+## 1. Visual Placement & Spatial Composition (`EarthAnchor`)
 
-Every color below is calibrated to keep screen contrast inside the **ergonomic nocturnal sweet spot (~5.2:1 to ~12.8:1)** — effortlessly meeting **WCAG AA/AAA legibility** while eliminating both red-channel vibration and white-light glare, and reducing high-energy blue light (`440–480 nm`) during long reading sessions.
+Place **Planet Earth** in the **bottom-right quadrant** of the viewport (balancing the **Moon** in the top-left and **Dhumketu** in the upper-right, creating a classic cislunar diagonal across the sky):
 
-| Semantic Role | CSS Token | Hex / Value | Contrast on `#010102` / `#0E0D0B` | Usage |
-| :--- | :--- | :--- | :--- | :--- |
-| Deep-Space Canvas | `--background`, `--bg` | `#010102` | — | Pure cosmic void behind starfield canvas |
-| Elevated Pill / Card | `--card`, `--popover` | `#0E0D0B` | — | Floating nav dock, audio/back pills, toast, resume button |
-| Secondary / Subtle Fill | `--secondary`, `--muted` | `#181613` | — | Pill hover surfaces, subtle badges |
-| Hover Accent Surface | `--accent` | `#24201B` | — | Dock item hover, interactive surface highlight |
-| Subtle Surface Fill | `--surface-subtle` | `rgba(24, 22, 19, 0.78)` | — | Editorial blockquotes & subtle panels |
-| Component Border | `--border`, `--input` | `#2E2923` | — | Pills, dock, portrait frame, code editor border, buttons |
-| Hairline Divider | `--rule` | `rgba(196, 179, 148, 0.20)` | — | Section dividers, Table of Contents rules, footer rules |
-| Primary Heading / Title | `--foreground`, `--card-foreground` | `#D1BA92` | `11.1 : 1` (AAA) | Cover `Asif Faisal`, `h1–h4`, drop cap, default links |
-| Body Reading Prose | `--ink` | `#BDB6A7` | `10.4 : 1` (AAA) | Long-form paragraphs, lists, descriptions (soft warm stone) |
-| Gentle Hover Emphasis | `--ink-bright`, `--accent-foreground` | `#DEC89E` | `12.8 : 1` (AAA) | Link hover, active hover text (warm sunlit sand, NOT white) |
-| Secondary Metadata | `--muted-foreground`, `--ink-muted` | `#8A8377` | `5.5 : 1` / `5.2 : 1` (AA) | Subtitles, dates, stack tags, captions, inactive nav |
-| Primary Pill / CTA Fill | `--primary` | `#C4A978` | `8.6 : 1` vs `#0E0D0B` | Active dock chapter, Play/Pause icon circle, CTA hover fill |
-| Primary Pill Ink | `--primary-foreground` | `#0E0D0B` | `8.6 : 1` vs `#C4A978` | Dark obsidian ink on `#C4A978` active controls |
-| Focus Ring | `--ring` | `#A8916A` | — | Calm antique-bronze keyboard `:focus-visible` outline |
-| Text Selection | `--selection-bg` / `--selection-ink` | `#2F281D` / `#DEC89E` | — | Restful dark-bronze selection (never flashes bright blocks) |
-| Subtle Status Dot | — | `#7FA99B` | — | Muted sage-teal live dot for Service Worker update pill |
+1. **Desktop Layout (`width >= 768`):**
+   - Anchor center near `baseX = width * 0.855`, `baseY = height * 0.84` (safely right of the centered reading column, Table of Contents, footer, and floating bottom-center `[ Home | I · II · III · IV · V ]` dock).
+   - Astronomical proportion: Earth must read visibly larger than the Moon (`earthScale = Math.max(0.78, Math.min(1.08, width / 1440))`, `discR = 84 * earthScale` vs. Moon's `54 * moonScale`), creating authentic cislunar scale without dominating page copy.
+2. **Mobile-First Layout (`width < 768`):**
+   - Compact graceful scale (`earthScale = Math.max(0.38, Math.min(0.52, width / 920))`, `discR = 80 * earthScale` ≈ `32–42px`), tucked cleanly into the lower-right (`baseX = width * 0.86`, `baseY = height * 0.865`) so it stays completely clear of the bottom-center chapter dock and readable text.
+3. **Parallax, Scroll Depth & Session Persistence:**
+   - Apply gentle pointer parallax (`smoothPointerX * 9.5`, `smoothPointerY * 6.5`) and subtle scroll shift (`-Math.min(smoothScrollY * 0.035, height * 0.14)`).
+   - Drive Earth's axial rotation, cloud drift, ocean vessel movement, and LEO satellite phase strictly from the continuous session clock (`getSessionElapsedSec()` anchored to `asifisme-moon-cycle-start`) so **browser refreshes never reset Earth's rotation, clouds, ships, or orbits**.
 
 ---
 
-## 2. File-by-File Implementation Plan
+## 2. Physically Grounded 3D Rotating Planet Earth (`createEarthRenderer`)
 
-### 2.1 Global Tokens & Base Typography (`app/globals.css`)
-1. **Expose all shadcn/ui semantic variables in `@theme inline`:**
-   - Register `--color-background`, `--color-foreground`, `--color-card`, `--color-card-foreground`, `--color-primary`, `--color-primary-foreground`, `--color-secondary`, `--color-secondary-foreground`, `--color-muted`, `--color-muted-foreground`, `--color-accent`, `--color-accent-foreground`, `--color-border`, `--color-input`, `--color-ring` alongside existing `--color-bg`, `--color-ink`, `--color-ink-bright`, `--color-ink-muted`, `--color-rule`, `--color-surface-subtle`.
-2. **Replace `:root, [data-theme="dark"], [data-theme="light"]` tokens** with the exact **shadcn/ui Dark Stone + Moonlit Sand** table from Section 1 (zero crimson, zero pure white).
-3. **Typography hierarchy in `@layer base`:**
-   - Set `h1, h2, h3, h4 { color: var(--foreground); }` so titles softly gleam in `#D1BA92` over `#BDB6A7` body prose and `#8A8377` muted metadata.
-   - Update `-webkit-tap-highlight-color` from `rgba(245, 66, 66, 0.18)` to `rgba(209, 186, 146, 0.14)`.
-   - Update `:focus-visible` to `outline: 1.5px solid var(--ring); outline-offset: 3px;`.
-4. **Links, Drop Cap & Cover Title:**
-   - `.editorial-link`: `color: var(--foreground); text-decoration-color: rgba(209, 186, 146, 0.42);` → hover/focus: `color: var(--ink-bright); text-decoration-color: rgba(222, 200, 158, 0.85);`.
-   - `.drop-cap::first-letter`: `color: var(--foreground);`.
-   - `.signature-name`: Replace red glow with a subtle warm moonlit aura:
-     ```css
-     text-shadow:
-         0 0 26px rgba(209, 186, 146, 0.14),
-         0 2px 14px rgba(0, 0, 0, 0.8);
-     ```
-5. **Deep-Space Nebula Harmony:**
-   - Update `.galaxy-nebula-b` from rose-red `rgba(96, 24, 46, 0.11)` / `rgba(56, 16, 36, 0.045)` to calm deep cosmic indigo-slate `rgba(48, 58, 96, 0.10)` / `rgba(28, 34, 62, 0.04)` so there is zero red wash in the background.
-6. **Code Block Eye-Comfort Polish:**
-   - Keep VS Code Monokai Dark syntax colors (`.tok-keyword`, `.tok-function`, `.tok-builtin`, `.tok-type`, `.tok-string`, `.tok-number`, `.tok-comment`, `.tok-decorator`, `.tok-operator`, `.tok-diagram`) crisp and recognizable, and gently soften `.tok-plain` from `#f0f0ec` to `#d8d4c8` so plain code identifiers have zero white glare.
-   - Match `.code-scroll` scrollbar tones to warm stone (`#38332c #100f0e`).
-7. **Print Stylesheet (`@media print`):**
-   - Map all new shadcn/ui tokens AND editorial aliases cleanly to crisp black-on-white A4 paper values strictly inside `@media print`.
+Build a high-performance, zero-per-frame-allocation offscreen sphere renderer (mirroring `createMoonRenderer`'s precomputed normal/pixel-buffer architecture) so Earth rotates smoothly at **60 FPS** with low CPU/GPU load:
 
-### 2.2 Floating Navigation, Audio & Update Pills (shadcn/ui Dark Stone Components)
-1. **`components/AmbientAudioPlayer.tsx` (Top-Right Play Music Pill):**
-   - Replace hardcoded `bg-[#170608]/92`, `text-[#ff7b7b]`, `hover:bg-[#24090c]/95`, `hover:text-[#ffd0d0]`, and red box-shadows with:
-     - Container: `border-[var(--border)] bg-[var(--card)]/92 text-[var(--foreground)] shadow-[0_8px_24px_rgba(0,0,0,0.68)] backdrop-blur-md hover:border-[#4a4236] hover:bg-[var(--secondary)] hover:text-[var(--ink-bright)] hover:shadow-[0_10px_28px_rgba(0,0,0,0.82)]`
-     - Play/Pause circular icon badge: `bg-[var(--primary)] text-[var(--primary-foreground)]`
-     - Idle invite pulse ring: `border-[var(--primary)]/70`
-     - Equalizer bars: `bg-current` (renders in calm `#D1BA92`)
-2. **`components/ChapterBackButton.tsx` (Top-Left Back / Contents Pill):**
-   - Replace hardcoded `bg-[#120608]/92`, `text-[#ff7b7b]`, `hover:bg-[#22090c]/95`, `hover:text-[#ffd0d0]`, and red shadows with matching shadcn/ui Dark Stone styling:
-     - `border-[var(--border)] bg-[var(--card)]/92 text-[var(--muted-foreground)] shadow-[0_8px_24px_rgba(0,0,0,0.68)] backdrop-blur-md hover:border-[#4a4236] hover:bg-[var(--secondary)] hover:text-[var(--foreground)]`
-3. **`components/FloatingChapterDock.tsx` (Bottom-Center `[ Home | I · II · III · IV · V ]` Dock):**
-   - Replace hardcoded `bg-[#110507]/92`, `text-[#ff8585]`, `hover:text-[#ffd6d6]`, `hover:text-[#ffb0b0]`, and red shadows with:
-     - Outer `<ol>`: `border-[var(--border)] bg-[var(--card)]/92 shadow-[0_12px_32px_rgba(0,0,0,0.82),0_0_0_1px_rgba(209,186,146,0.05)] backdrop-blur-md`
-     - Vertical divider: `bg-[var(--border)]`
-     - Dot separators: `text-[var(--muted-foreground)] opacity-45`
-     - Active Home / Current Chapter pill: `bg-[var(--primary)] font-semibold text-[var(--primary-foreground)] shadow-[0_2px_12px_rgba(196,169,120,0.22)]`
-     - Visited chapter links: `text-[var(--foreground)]/85 hover:bg-[var(--accent)] hover:text-[var(--ink-bright)]`
-     - Unvisited chapter & inactive Home links: `text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--foreground)]`
-4. **`components/ChapterFooter.tsx`:**
-   - Replace mobile prev/next buttons' `bg-[#110608]/75` with `border-[var(--border)] bg-[var(--card)]/88 text-[var(--foreground)] hover:border-[#4a4236] hover:bg-[var(--secondary)] hover:text-[var(--ink-bright)]`.
-5. **`components/ServiceWorkerRegistrar.tsx`:**
-   - Replace `"New Edition Ready · Refresh"` pill's hardcoded `bg-[#1a0609]/95`, `text-[#ffd0d0]`, and red shadow with:
-     - `border-[#4a4236] bg-[var(--card)]/95 text-[var(--foreground)] shadow-[0_10px_28px_rgba(0,0,0,0.82)] backdrop-blur-md hover:border-[var(--primary)] hover:bg-[var(--primary)] hover:text-[var(--primary-foreground)]`
-     - Status dot: `bg-[#7fa99b]` (muted sage-teal, zero glare).
+### 2.1 Precomputed 3D Sphere Geometry & True Axial Tilt
+- Offscreen render canvas (`size = 240–280px`, `discR = 84` in sprite space + soft atmospheric halo margin).
+- Precompute per-pixel spherical coordinates once at startup:
+  - Unit sphere normals `(nx, ny, nz)` for every pixel inside the disc, plus sub-pixel anti-aliased edge alpha (`edgeArr`).
+  - Apply **Earth's real `23.44°` axial obliquity (`0.409 rad`)** when transforming `(nx, ny, nz)` into planet-centric `(lat, lon)` so continents, polar caps, and cloud bands tilt authentically like real orbital photography!
+- **Real Prograde Rotation (West → East):**
+  - Continuously rotate Earth eastward (`lon = lonBase - rotationAngle`) at a calm, cinematic orbital cadence (~`140–180` seconds per full 360° planetary rotation — slow enough to feel majestic and peaceful, fast enough to clearly watch continents, oceans, forests, and clouds moving across the globe).
+  - Throttle Earth's offscreen pixel re-shade cadence smartly (`EARTH_REFRESH_STEP_MS ≈ 65–85ms`, ~12–15 surface updates/sec drawn onto the 60 FPS main canvas) so rotation, clouds, and ships look buttery smooth while consuming minimal CPU!
 
-### 2.3 Buttons, Quotes, Code Frames & Editorial Pages
-1. **`components/PrintResumeButton.tsx`:**
-   - Style as an authentic shadcn/ui dark outline button: `rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:border-[var(--primary)] hover:bg-[var(--primary)] hover:text-[var(--primary-foreground)]`.
-2. **`components/EssayContent.tsx`:**
-   - Update `<blockquote>` from `border-l border-[var(--ink)]` to `rounded-r-md border-l-2 border-[var(--primary)]/60 bg-[var(--surface-subtle)]` for restful shadcn/ui surface separation.
-3. **`components/CodeBlock.tsx`:**
-   - Harmonize editor container with warm obsidian-stone chrome: `border-[var(--border)] bg-[#100f0e]` and top bar `border-[#26231e] bg-[#161513]`, softening filename text from `#e4e4ec` to `#d1ba92` and muted chrome text to `#8a8377` while preserving VS Code Monokai Dark syntax colors (`tok-*`).
-4. **`app/page.tsx` (Home Cover):**
-   - `<h1>` (`Asif Faisal`): `text-[var(--foreground)]` (`#D1BA92`)
-   - Tapered SVG underline flourish: `text-[var(--primary)] opacity-60`
-   - Subtitle (`Programmer & Entrepreneur`): `text-[var(--muted-foreground)]` (`#8A8377`)
-   - Edition link (`v. I`): `text-[var(--muted-foreground)] hover:text-[var(--ink-bright)]`
-5. **`components/TableOfContents.tsx`:**
-   - Keep rows in `text-[var(--ink)] hover:text-[var(--ink-bright)]` with gentle dotted leaders (`opacity-40 group-hover:opacity-85`).
-6. **`app/about/page.tsx`:**
-   - Portrait `<figure>`: replace `border-[var(--ink)]` with `rounded-sm border border-[var(--border)] ring-1 ring-[var(--foreground)]/10 shadow-[0_12px_36px_rgba(0,0,0,0.75)]`.
-   - Portrait `<Image>`: soften bright highlights slightly (`grayscale contrast-[1.04] brightness-[0.88]`) so the portrait feels serene against the nocturnal canvas without harsh white sheen.
+### 2.2 Authentic Geography: Continents, Oceans, Forests, Deserts, Mountains & Polar Ice
+Pre-bake a lightweight deterministic **equirectangular Earth albedo + land/biome + elevation + night-lights atlas** (`512 × 256` `Uint8ClampedArray` built once on mount using curated simplified geographic continent polygons + multi-octave coherent FBM coastline/biome noise — zero external image fetches, 100% offline/static-export safe!):
+1. **Recognizable Continents Rotating Naturally:**
+   - Craft recognizable silhouettes for **Eurasia & South Asia (including the Bengal Delta / Indian subcontinent & Himalayas)**, **Africa**, **North & South America**, **Australia**, **Greenland**, and **Antarctica**.
+2. **Oceans & Bathymetry (`isWater` mask):**
+   - Deep abyssal ocean sapphire-indigo (`#0b2140` → `#113461`) transitioning naturally into shallower coastal turquoise/teal shelves (`#1b5572`) near coastlines and island chains.
+   - **Realistic Blinn-Phong Solar Specular Glint on Water:** Compute half-vector `H = normalize(sunDir + viewDir)` and add a soft, realistic sun-glint reflection **strictly on ocean pixels** (attenuated by surface roughness and blocked wherever cloud opacity is high).
+3. **Forests, Plains, Deserts & Highland Snow:**
+   - **Lush Tropical & Temperate Forests:** Rich dark emerald and deep pine canopy tones (`#1d4829` → `#2c5d35`) across equatorial/temperate basins (Amazon, Congo, South/Southeast Asia, boreal Eurasia & North America).
+   - **Deserts & Arid Plateaus:** Muted warm sandstone/ochre (`#8e7a5a` → `#756449` across Sahara, Arabia, Central Asia, Outback) — harmonizing naturally with the Moonlit Sand UI palette.
+   - **Mountain Ranges & Polar Ice Caps:** Subtle elevation shading along highland ridges plus soft polar sea-ice & Antarctic caps (`#bfc8d2`, capped below blinding white).
 
-### 2.4 Subtle Astronomical Alignment (`components/PaperTexture.tsx`)
-> **Do NOT alter any orbital physics, lunar day cycle, session persistence, expanding moonlight math, Dhumketu comet behavior, or 3-Era × 5-Mission Apollo-11 / Gateway / Dhumketu trajectories.**
-1. Update `SPRITE_PALETTES[3]` (currently `"rgba(245, 120, 120, 0)"` rose-ivory) to subtle warm champagne starlight (`"rgba(240, 232, 214, 1)"`, `"rgba(218, 198, 162, 0.24)"`, `"rgba(196, 174, 134, 0)"`) so background stars harmonize with the Moonlit Sand palette with zero red tint.
-2. Update the **Month-Closing Total Eclipse corona** (`closingStrength` outer corona gradient, silhouette limb glow, diamond-ring gleam, and coronal sky glow) from bright crimson (`rgba(235, 62, 62, ...)`) to a realistic **celestial warm champagne-amber & silver eclipse corona** (`rgba(232, 218, 192, ...)` → `rgba(192, 168, 126, ...)` → `rgba(116, 98, 72, 0)`).
-3. **Keep the Blood Moon Lunar Eclipse naturally copper-terracotta** because Earth's Rayleigh-scattered lunar eclipse shadow is real astronomical physics (not UI chrome).
+### 2.3 Dynamic Multi-Layer Atmospheric Clouds & Weather Systems
+- Pre-bake a separate **procedural swirling cloud atlas** (`512 × 256`) using domain-warped FBM with **Coriolis curvature** (equatorial trade-wind bands, mid-latitude jet-stream swirls, and 2–3 subtle spiral depressions).
+- Drift the cloud layer slightly **faster than Earth's solid rotation** (`cloudLon = lon - rotationAngle * 1.16`, plus gentle latitudinal shear) so visitors visibly see clouds moving independently over oceans and continents!
+- **Cloud Micro-Shadows:** Offset cloud lookup slightly opposite the Sun direction on the lit hemisphere to cast delicate soft shadows onto the oceans and forests beneath.
 
-### 2.5 Archive Copy, README Badges & Social Card (`lib/profile-data.ts`, `README.md`, `public/og-image.png`)
-1. **`lib/profile-data.ts`:**
-   - In `archiveEditions` (`v. I — Nocturnal Monograph`), replace `"crimson typography"` with `"eye-friendly moonlit sand & shadcn/ui dark stone typography"`.
-2. **`README.md`:**
-   - Update the two `F54242` portfolio badges to calm dark stone (`181613` or `292524`) with warm sand/muted label contrast.
-3. **`public/og-image.png` (`1200×630`):**
-   - Regenerate `public/og-image.png` to match the upgraded theme:
-     - `#010102` deep-space starfield with subtle `#2E2923` border frame
-     - 3D lunar Moon on left + Dhumketu comet on right
-     - Italic serif `Asif Faisal` in `#D1BA92` (zero red, zero stark white)
-     - Subtitle `Programmer & Entrepreneur` in `#BDB6A7`
-     - Tagline `AI Agents · Backend Architecture · CloudSnow` and chapter row `I · ABOUT  II · WORK  III · THOUGHTS  IV · ARCHIVE  V · RESUME` in `#8A8377` / `#BDB6A7`
-     - Footer `v. I · asifisme.github.io` in `#8A8377`
+### 2.4 Real Solar Physics: Synchronized Day/Night Terminator, Rayleigh Atmosphere & Night-Side City Lights
+1. **Shared Sun Vector Physics:**
+   - Synchronize Earth's solar illumination direction `(sx, sy, sz)` with the live lunar phase illumination geometry (keeping a clear, legible sunlit crescent-to-gibbous view with a dramatic curving terminator — or gently biased so Earth always exhibits both a sunlit ocean/forest hemisphere and a mysterious twilight/night side with city lights!).
+   - *Physical rule:* When the Moon enters a **Blood Moon Lunar Eclipse**, Earth sits physically between the Sun and the Moon; subtly warm Earth's atmospheric twilight limb with copper-amber Rayleigh refraction during the eclipse window!
+2. **Atmospheric Rayleigh Scattering & Twilight Band:**
+   - Along the day/night terminator (`dot ∈ [-0.10, 0.16]`), blend a soft warm amber-peach twilight scatter into the clouds and atmosphere.
+   - Around the planetary limb (`nz < 0.38`), render a crisp **thin pale-cerulean Rayleigh atmospheric horizon rim** (strongest on the sunlit limb, fading softly into deep twilight blue on the night limb), plus a delicate outer atmospheric glow halo behind the disc.
+3. **Night-Side City Lights (Urban Constellations):**
+   - On land pixels inside the night hemisphere (`dot < -0.06`), illuminate sparse, realistic coastal & metropolitan light clusters (Europe, South Asia / Dhaka / Ganges-Bengal basin, East Asia, North & South America coastlines, Middle East) in **warm muted amber-gold (`#d8ad66`)**, modulated by gentle atmospheric scintillation and realistically **dimmed/occluded beneath cloud cover**!
 
 ---
 
-## 3. Verification Checklist (Must Pass Completely)
+## 3. Realistic Living Ships & Orbital Traffic (Following Real Physics)
 
-1. **Zero Leftover Red UI Audit:**
-   - `grep -rn -i -E "f54242|ff7373|ff7b7b|ffd0d0|170608|120608|110507|110608|1a0609|d44646|245,\s*66" app components lib README.md` → **0 matches**.
-2. **Zero Stark White Screen UI Audit:**
-   - Confirm zero `#ffffff`, `#fafafa`, `#f4f4f5`, `text-white`, or `bg-white` classes/tokens exist in screen-mode UI across `app/` and `components/` (only permitted inside `@media print` and canvas astronomical star/glint physics).
-3. **Code Quality & Type Safety:**
-   - `npm run lint` → **0 errors, 0 warnings**.
-   - `npx tsc --noEmit` → **0 errors**.
-4. **Production Static Builds (GitHub Pages Subpath + Local):**
-   - `NEXT_PUBLIC_BASE_PATH=/asifisme NEXT_PUBLIC_SITE_URL=https://asifisme.github.io npm run build` → succeeds cleanly (`27/27` routes + `out/sw.js` + `out/version.json`).
-   - `node --check out/sw.js` → passes cleanly.
-   - `npm run build` → succeeds cleanly for local verification.
-5. **Visual Sanity Check:**
-   - Verify rendered pages & regenerated `public/og-image.png` look calm, readable, non-red, non-white, and unmistakably cohesive across Home, About, Work, Thoughts (including VS Code blocks), Archive, and Resume (both screen and A4 print).
+Add subtle, physically accurate maritime and orbital details so looking closely at Earth reveals a living, moving world without visual clutter:
+
+### 3.1 Ocean-Going Ships with Real Kelvin Wakes
+- Define **6–8 curated real-world maritime shipping routes** in `(lat, lon)` coordinates strictly over open ocean water (e.g., Indian Ocean / Bay of Bengal lane, North Atlantic crossing, South Atlantic, Pacific trade lane, Arabian Sea, Mediterranean/Red Sea approach).
+- Each ship advances steadily along its great-circle ocean lane based on `elapsedSec`, projected cleanly onto the 3D rotating Earth sphere via orthographic projection `(lat, lon) → (screenX, screenY, nz)`:
+  - **Strict Horizon & Ocean Physics:**
+    - Only draw when on the front hemisphere (`nz > 0.22`) so ships smoothly rotate over Earth's horizon instead of popping.
+    - Verify underlying atlas cell is open ocean (`isWater`) so no ship ever crosses land!
+    - Apply **3D spherical foreshortening** (scale radial thickness by `nz` near the limb) and gently fade ships beneath heavy cloud cover.
+  - **Visual Realism (Miniature Orbital Scale):**
+    - Tiny elongated hull silhouette (`2–4px` scaled by `earthScale * nz`) aligned strictly to its instantaneous projected velocity vector.
+    - Physically accurate **V-shaped Kelvin wake** (`~19.5°` half-angle) trailing behind the stern in subtle muted sea-foam cyan/silver on sunlit ocean, fading cleanly with distance.
+    - On the night/twilight side of Earth, display a faint, pinpoint warm masthead/deck light (`rgba(226, 188, 122, ...)`).
+
+### 3.2 Sunlit Earth-Orbiting Satellite / Micro-ISS in Low Earth Orbit (LEO)
+- Render a miniature **orbital station / Earth-observation satellite** orbiting Earth on a realistic **51.6° inclined Low Earth Orbit** (`rx ≈ 1.24 * earth.discR`, `ry ≈ 0.56 * earth.discR`):
+  - **Keplerian Angular Speed:** Faster orbital period (`~28–36s` per orbit — noticeably faster than the Moon's orbit, matching Kepler's Third Law $T \propto r^{3/2}$!).
+  - **True 2.5D Behind-Earth Occlusion:** Draw behind Earth when `satZ < 0` and in front of Earth when `satZ >= 0` (matching the Moon's 2.5D occlusion passes!).
+  - **Earth Umbra Shadow Physics:** Dim the satellite smoothly into near-darkness when it passes through **Earth's shadow cone on the night side**, and show a brief realistic **solar-array glint** as it crosses Earth's sunrise/sunset terminator!
+
+---
+
+## 4. Real Two-Body Physics Upgrade for Apollo / Gateway / Artemis Missions
+
+Upgrade `computeMissionState()` and `getMissionFlightProfile()` so **every spacecraft mission physically departs from and returns to Planet Earth (`EarthAnchor`)** instead of launching from empty viewport corners:
+
+### 4.1 Real Earth Launch, Gravity Turn & Low Earth Parking Orbit (LEO)
+- Replace static screen-edge `launchX / launchY` with **Earth-anchored launch trajectories**:
+  - Pick a varied **launch azimuth / coastal launchpad site** on Earth's front-facing hemisphere per mission (so every mission lifts off from a distinct point and climbs into a fresh orbital inclination — never repeating the exact same path!).
+  - **Liftoff & Gravity Turn (`u ∈ [0.00, 0.08]`):**
+    - Craft rises radially from Earth's surface (`earth.discR`) with a bright warm **first-stage / booster exhaust plume** and tiny atmospheric ascent sparks, smoothly pitching over into a **prograde gravity turn** until tangent to Earth's Low Earth Parking Orbit (`~1.22 * earth.discR`).
+  - **Parking Orbit & Trans-Lunar Injection (TLI) Burn (`u ∈ [0.08, 0.16]`):**
+    - Craft coasts along a short curved arc of **Earth's LEO** (respecting 2.5D behind-Earth occlusion if the chosen inclination swings behind the limb), then ignites its **SPS/S-IVB TLI burn** precisely at the **tangent departure point** toward the Moon!
+
+### 4.2 Realistic Vis-Viva / Two-Body Gravity Speed Profile (Cislunar Transfer)
+- Replace uniform easing during the Earth ↔ Moon coast with a **physically inspired two-body gravitational velocity profile**:
+  - **Fastest right after Earth TLI departure** (high kinetic energy deep in Earth's gravity well).
+  - **Gradually decelerates through cislunar coast** to its **minimum speed near the Earth–Moon L1 gravitational balance point** (~75–82% of the way to the Moon).
+  - **Accelerates again as Lunar gravity captures the spacecraft** approaching periapsis / Lunar Orbit Insertion (LOI) or Direct Retro-Descent!
+- Mirror the exact inverse physics on **Trans-Earth Injection (TEI) Return**:
+  - Leaves the Moon, slows briefly crossing L1, then **accelerates continuously as it falls down Earth's deep gravity well**!
+
+### 4.3 Authentic Earth Atmospheric Reentry, Bow-Shock Plasma & Splashdown
+- Replace viewport-edge disappearance at the end of every mission with a real **Earth Reentry & Recovery sequence** (`u ∈ [0.84, 0.96]`):
+  - Spacecraft approaches Earth along a **distinct return corridor** (different altitude/angle from its launch path!) aimed cleanly at Earth's upper atmosphere (`~1.12 * earth.discR`) at a shallow **reentry skip-angle** (never clipping straight through Earth's center!).
+  - **Atmospheric Interface & Bow-Shock Plasma (`1.12R → 1.02R`):**
+    - Craft pitches heat-shield-first (**retrograde attitude** — blunt capsule facing velocity vector!), igniting a realistic **ionized amber-orange bow-shock plasma arc** ahead of the heat shield plus trailing glowing reentry sparks as aerodynamic drag rapidly decelerates the capsule!
+  - **Parachute Descent & Ocean Splashdown (`1.02R → 1.00R`):**
+    - Plasma extinguishes as velocity drops; a subtle miniature **drogue/main parachute glint** deploys briefly before touching down on Earth's ocean with a tiny expanding **splashdown ripple ring**, then fading calmly into standby before the next mission launches!
+
+### 4.4 Preserve All 3 Eras × 5 Missions Completely
+- **Era I (Missions 1–5):** Apollo Lunar Program — Direct Express Moon Landings (`M1, M4`), Orbital Touchdown (`M2`), Apollo CSM + Gold-Foil LEM (`M3, M5`) — now launching from and splashing down on **Earth**!
+- **Era II (Missions 6–10):** Lunar Gateway Resupply & Direct Surface Outpost (`M8`) — Earth → Gateway → Earth!
+- **Era III (Missions 11–15):** Deep Lunar Exploration (`M11–M14`, pure Earth ↔ Moon) + **ONLY Mission 15 (`?mission=15`)** performing the rare Lunar Gravity Slingshot → Dhumketu Comet Flyby & Sample Return back to **Earth**!
+
+---
+
+## 5. Render Order (2.5D Depth & Occlusion Passes)
+
+Structure `renderFrame()` cleanly so 2.5D depth occlusion works accurately around **BOTH the Moon AND Planet Earth**:
+
+1. **Multi-layer Parallax Starfield** (drifting stars).
+2. **Pass A (Behind-Body Layer):**
+   - Far-side orbital trail segments (`behindMoon` or `behindEarth`).
+   - LEO Satellite when `satZ < 0` (behind Earth).
+   - Lunar Gateway when `gatewayZ < 0` (behind Moon).
+   - Spacecraft when `zDepth < 0` (behind Moon or Earth).
+3. **Pass B (Celestial Bodies Layer):**
+   - Live 3D **Moon** (top-left) + expanding moonlight field & eclipses.
+   - Live **Dhumketu Comet** (upper-right).
+   - Live rotating 3D **Planet Earth** (bottom-right) with oceans, forests, deserts, swirling clouds, night city lights, Rayleigh atmosphere, and front-hemisphere ocean ships + Kelvin wakes.
+4. **Pass C (Foreground Orbital & Surface Effects Layer):**
+   - Lunar surface regolith dust & contact shadow + Earth launchpad/splashdown ripple effects.
+   - Near-side orbital trail segments (`front`).
+   - LEO Satellite when `satZ >= 0` (in front of Earth).
+   - Lunar Gateway when `gatewayZ >= 0` (in front of Moon).
+   - Apollo LEM (when undocked).
+   - Spacecraft when `zDepth >= 0` (in front of Moon & Earth), including reentry bow-shock plasma & liftoff booster plume.
+   - Zero-allocation particle sparks pool (exhaust plumes, RCS puffs, reentry embers, comet dust).
+   - Occasional distant gliding shooting star.
+
+---
+
+## 6. Performance, Accessibility & Debugging Requirements
+
+1. **Zero Per-Frame Heap Allocations:**
+   - Pre-allocate Earth's `ImageData`, normal/lat/lon typed arrays, equirectangular biome/cloud/city-light atlases, ship descriptors, and trail/spark buffers once on canvas initialization.
+   - Pause all RAF updates automatically when `document.hidden === true`.
+2. **Reduced Motion Support (`prefers-reduced-motion: reduce`):**
+   - Render a crisp, calm static 3D Earth (with continents, oceans, clouds, twilight, and subtle atmosphere) and static orbital state without continuous motion.
+3. **Non-Intrusive Telemetry & Optional Preview Params:**
+   - Expose lightweight `data-earth-lon` / `data-mission-phase` attributes on the canvas container (zero visible HUD overlays).
+   - Support optional `?earthLon=<deg>` preview parameter alongside existing `?moonDay=`, `?moonPreview=`, and `?mission=1..15` query overrides for easy verification.
+4. **Readability Safeguard:**
+   - Ensure Earth's atmospheric glow and cloud brightness remain restrained enough that text on Home, About, Work, Thoughts, Archive, and Resume stays 100% legible on both desktop and mobile screens.
+
+---
+
+## 7. Verification Checklist (Must Pass Completely)
+
+1. `npm run lint` → **0 errors, 0 warnings**.
+2. `npx tsc --noEmit` → **0 errors**.
+3. `NEXT_PUBLIC_BASE_PATH=/asifisme NEXT_PUBLIC_SITE_URL=https://asifisme.github.io npm run build` → succeeds cleanly (`27/27` routes).
+4. `node --check out/sw.js` → passes cleanly.
+5. Clean local `npm run build` → succeeds cleanly.
+6. Confirm zero unintended edits outside `components/PaperTexture.tsx` (and optional colophon text in `lib/profile-data.ts`), zero regressions to the Moonlit Sand / shadcn Dark Stone theme, zero red/white UI regressions, and visually verify on desktop & mobile viewports:
+   - Rotating 3D Earth in bottom-right with oceans, forests, deserts, swirling clouds, Rayleigh limb glow, and night-side city lights.
+   - Tiny ocean ships with realistic Kelvin wakes strictly on water routes + inclined LEO satellite with Earth-umbra dimming.
+   - Spacecraft physically launching from Earth via gravity turn → LEO → TLI burn → Moon landing/orbit → TEI return → heat-shield reentry plasma → splashdown on Earth!

@@ -587,7 +587,7 @@ export const archiveEditions: ArchiveEdition[] = [
         details: [
             "Typeset in Metamorphous, EB Garamond (roman & italic), and JetBrains Mono.",
             "Static Next.js 16 export with zero runtime server dependencies and versioned offline caching.",
-            "Lightweight multi-layer HTML5 Canvas galaxy with live lunar phases, eclipses, atmospheric moonlight, and Dhumketu comet.",
+            "Lightweight multi-layer HTML5 Canvas galaxy with live lunar phases, eclipses, rotating 3D Planet Earth with oceans, clouds & ships, Earth-to-Moon orbital missions, and Dhumketu comet.",
         ],
     },
 ];

@@ -57,7 +57,7 @@ interface ThrusterSpark {
     age: number;
     life: number;
     size: number;
-    kind: "plume" | "rcs" | "sample";
+    kind: "plume" | "rcs" | "sample" | "reentry";
     active: boolean;
 }
 
@@ -72,6 +72,89 @@ interface MoonAnchor {
     illumination: number;
 }
 
+interface EarthAnchor {
+    x: number;
+    y: number;
+    discR: number;
+    scale: number;
+    isCompact: boolean;
+    rotAngle: number;
+    cloudShift: number;
+    sunX: number;
+    sunY: number;
+    sunZ: number;
+    bloodDepth: number;
+}
+
+interface EarthRenderer {
+    canvas: HTMLCanvasElement;
+    renderEarth: (
+        rotAngle: number,
+        cloudShift: number,
+        sx: number,
+        sy: number,
+        sz: number,
+        bloodDepth: number,
+    ) => void;
+    sampleAtlas: (
+        latRad: number,
+        lonRad: number,
+        rotAngle: number,
+        cloudShift: number,
+    ) => { isWater: boolean; cloud: number };
+}
+
+interface OceanShipRoute {
+    speed: number;
+    phaseOffset: number;
+    waypoints: readonly (readonly [number, number])[];
+}
+
+interface LeoSatelliteState {
+    x: number;
+    y: number;
+    angle: number;
+    zDepth: number;
+    sunlit: number;
+    glint: number;
+}
+
+interface EarthGeoSite {
+    name: string;
+    lonDeg: number;
+    latDeg: number;
+}
+
+type AlienPhaseName =
+    | "INACTIVE"
+    | "WARP_IN"
+    | "GLIDE_APPROACH"
+    | "SCAN_HOVER"
+    | "VECTOR_DART"
+    | "WARP_OUT";
+
+interface AlienEncounterState {
+    active: boolean;
+    phase: AlienPhaseName;
+    targetKind: "earth" | "moon" | "comet";
+    x: number;
+    y: number;
+    tilt: number;
+    alpha: number;
+    scale: number;
+    warpRing: number; // 0..1 gravitational micro-warp lensing ring
+    warpX: number;
+    warpY: number;
+    scanStrength: number; // 0..1 translucent cyan-emerald reconnaissance scan cone
+    scanTargetX: number;
+    scanTargetY: number;
+    dartTailX: number;
+    dartTailY: number;
+    dartStrength: number; // 0..1 sharp right-angle non-inertial plasma streak
+    earthAurora: number; // 0..1 subtle polar aurora shimmer on Earth's limb
+    rimPhase: number;
+}
+
 interface CometAnchor {
     x: number;
     y: number;
@@ -80,6 +163,8 @@ interface CometAnchor {
 }
 
 type MissionPhaseName =
+    | "EARTH_LIFTOFF"
+    | "EARTH_LEO"
     | "TLI_BURN"
     | "COAST"
     | "DIRECT_APPROACH"
@@ -94,6 +179,8 @@ type MissionPhaseName =
     | "SLINGSHOT_BURN"
     | "COMET_INTERCEPT"
     | "EARTH_RETURN"
+    | "EARTH_REENTRY"
+    | "EARTH_SPLASHDOWN"
     | "STANDBY";
 
 type CraftVariant = "apollo" | "capsule" | "probe";
@@ -113,7 +200,19 @@ interface CraftRenderState {
     surfaceBeacon: number; // 0..1 subtle sunlit surface glint while landed on Moon
     surfaceDust: number; // 0..1 lunar regolith dust plume kicked up near surface
     dustSiteAngle: number; // Azimuth on Moon disc where surface dust/shadow appears
-    reentryGlow: number; // 0..1 subtle atmospheric reentry shimmer near Earth horizon
+    reentryGlow: number; // 0..1 ionized bow-shock atmospheric reentry plasma on Earth return
+    parachuteDeploy: number; // 0..1 drogue/main parachute glint before Earth splashdown
+    earthSplashPulse: number; // 0..1 expanding ocean splashdown ripple on Earth
+    earthSplashX: number;
+    earthSplashY: number;
+    earthLaunchFlash: number; // 0..1 coastal launchpad liftoff glow on Earth
+    earthLaunchX: number;
+    earthLaunchY: number;
+    launchSiteName: string; // Verified land spaceport name for non-intrusive telemetry
+    stageSepPulse: number; // 0..1 realistic Stage-1 spent booster separation tumble
+    stageSepX: number;
+    stageSepY: number;
+    stageSepAngle: number;
     variant: CraftVariant;
     eraName: string;
     missionInEra: number; // 1..5
@@ -168,8 +267,23 @@ const ERA_NAMES: readonly string[] = [
     "Artemis Lunar & Dhumketu Finale",
 ];
 const TRAIL_CAPACITY = 30;
-const SPARK_POOL_SIZE = 24;
+const SPARK_POOL_SIZE = 32;
 const MOON_ORBIT_TILT = -0.24;
+
+// Living Planet Earth physics constants
+const EARTH_ROTATION_PERIOD_SEC = 160; // Calm prograde West -> East full 360° planetary spin
+const EARTH_REFRESH_STEP_MS = 75; // ~13.3 surface re-shades/sec onto 60 FPS canvas
+const EARTH_OBLIQUITY_RAD = (23.44 * Math.PI) / 180; // Real 23.44° Earth axial obliquity
+const EARTH_VIEW_TILT_RAD = (11.5 * Math.PI) / 180; // Subtle northern-hemisphere orbital vantage
+const EARTH_INITIAL_LON_RAD = (-78 * Math.PI) / 180; // Centers South Asia/Indian Ocean/Africa at landing
+const LEO_ORBIT_PERIOD_SEC = 32; // Fast Keplerian Low Earth Orbit (~51.6° ISS inclination)
+const LEO_ORBIT_TILT = -0.62;
+const ALIEN_CYCLE_SEC = 62; // Rare mysterious deep-space UAP encounter every ~62s
+const ALIEN_WINDOW_SEC = 13.5;
+const EARTH_COS_O = Math.cos(EARTH_OBLIQUITY_RAD);
+const EARTH_SIN_O = Math.sin(EARTH_OBLIQUITY_RAD);
+const EARTH_COS_V = Math.cos(EARTH_VIEW_TILT_RAD);
+const EARTH_SIN_V = Math.sin(EARTH_VIEW_TILT_RAD);
 
 // Eclipse windows inside the 10-minute circular cycle (0.0 -> 1.0 -> 0.0)
 const BLOOD_ECLIPSE_START = 0.415; // ~4:09 (Full Moon lunar eclipse begins)
@@ -368,6 +482,28 @@ function parseMissionOverride(): number | null {
     }
 }
 
+function parseEarthLonOverride(): number | null {
+    if (typeof window === "undefined") return null;
+    try {
+        const raw = new URLSearchParams(window.location.search).get("earthLon");
+        if (raw === null || raw.trim() === "") return null;
+        const parsed = Number(raw);
+        return Number.isFinite(parsed) ? parsed : null;
+    } catch {
+        return null;
+    }
+}
+
+function parseAlienPreview(): boolean {
+    if (typeof window === "undefined") return false;
+    try {
+        const raw = new URLSearchParams(window.location.search).get("alien");
+        return raw === "1" || raw === "true" || raw === "uap";
+    } catch {
+        return false;
+    }
+}
+
 function clamp01(v: number): number {
     return v < 0 ? 0 : v > 1 ? 1 : v;
 }
@@ -522,19 +658,20 @@ function getMissionFlightProfile(
 }
 
 /**
- * Evaluates a point and unit tangent on the Moon's inclined elliptical orbit
- * (supports both CCW `orbitDir = -1` and CW `orbitDir = +1` with 2.5D far-side depth).
+ * Evaluates a point and unit tangent on an inclined elliptical orbit around
+ * either Earth or the Moon (supports both CCW `orbitDir = -1` and CW `orbitDir = +1`
+ * with 2.5D far-side depth occlusion).
  */
 function evalLunarOrbit(
-    moon: MoonAnchor,
+    body: { x: number; y: number; discR: number },
     phi: number,
     rxMult: number,
     ryMult: number,
     tilt = MOON_ORBIT_TILT,
     orbitDir: -1 | 1 = -1,
 ): { x: number; y: number; tx: number; ty: number; zDepth: number } {
-    const rx = moon.discR * rxMult;
-    const ry = moon.discR * ryMult;
+    const rx = body.discR * rxMult;
+    const ry = body.discR * ryMult;
     const c = Math.cos(phi);
     const s = Math.sin(phi);
     const cosT = Math.cos(tilt);
@@ -542,8 +679,8 @@ function evalLunarOrbit(
 
     const lx = rx * c;
     const ly = ry * s;
-    const x = moon.x + lx * cosT - ly * sinT;
-    const y = moon.y + lx * sinT + ly * cosT;
+    const x = body.x + lx * cosT - ly * sinT;
+    const y = body.y + lx * sinT + ly * cosT;
 
     // Derivative along orbitDir (+1 = increasing phi / CW, -1 = decreasing phi / CCW)
     const dlx = -rx * s * orbitDir;
@@ -563,13 +700,28 @@ function evalLunarOrbit(
 }
 
 /**
- * Gravitational speed modulation: slows slightly at apoapsis / mid-transfer and
- * visibly accelerates near lunar periapsis for authentic Keplerian gravity feel.
+ * Two-body Vis-Viva outbound easing (Earth -> Moon):
+ * Fastest right after Earth TLI departure deep in Earth's gravity well,
+ * decelerating smoothly to minimum velocity near the Earth-Moon L1 transition,
+ * then accelerating again as Lunar gravity captures the spacecraft.
  */
-function gravityTransferEase(u: number): number {
+function visVivaOutboundEase(u: number): number {
     const t = clamp01(u);
-    // Smooth S-curve with gentle late acceleration as Moon's gravity pulls craft in
-    return t + 0.14 * Math.sin(t * Math.PI * 2) / (Math.PI * 2) - 0.08 * t * (1 - t);
+    return (
+        t +
+        0.1 * Math.sin(Math.PI * t) +
+        0.065 * Math.sin(2 * Math.PI * t) -
+        0.015 * Math.sin(3 * Math.PI * t)
+    );
+}
+
+/**
+ * Exact time-reversed Vis-Viva return easing (Moon -> Earth):
+ * Departs Moon, slows briefly near L1, then accelerates continuously as
+ * Earth's deeper gravitational well pulls the capsule into atmospheric reentry.
+ */
+function visVivaReturnEase(u: number): number {
+    return 1 - visVivaOutboundEase(1 - clamp01(u));
 }
 
 function gravitySlingshotEase(u: number): number {
@@ -1077,6 +1229,801 @@ function createMoonRenderer(): MoonRenderer {
     return { canvas, renderPhase };
 }
 
+// =============================================================================
+// REALISTIC 3D ROTATING PLANET EARTH ENGINE (Geography, Oceans, Clouds & Ships)
+// =============================================================================
+
+const EARTH_CONTINENTS: readonly (readonly (readonly [number, number])[])[] = [
+    // Africa
+    [
+        [-17, 15], [-10, 35], [10, 37], [32, 31], [43, 12], [51, 12],
+        [40, -10], [35, -24], [20, -35], [12, -18], [9, 4], [-8, 5],
+    ],
+    // Madagascar
+    [
+        [44, -14], [50, -12], [49, -24], [44, -25],
+    ],
+    // Eurasia (Europe, Middle East, India, Bengal Delta, SE Asia, China, Siberia)
+    [
+        [-9, 37], [-9, 43], [2, 51], [10, 56], [5, 61], [20, 70], [45, 68],
+        [72, 72], [110, 73], [145, 70], [174, 65], [162, 56], [140, 52],
+        [132, 42], [122, 38], [121, 23], [108, 20], [104, 2], [98, 16],
+        [91, 22], [86, 21], [78, 8], [72, 21], [66, 25], [56, 26], [49, 29],
+        [58, 22], [44, 13], [35, 28], [34, 36], [26, 38], [22, 40], [14, 41],
+        [7, 44], [0, 38], [-6, 36],
+    ],
+    // UK & Ireland
+    [
+        [-6, 50], [2, 51], [-1, 58], [-6, 57],
+    ],
+    // Japan
+    [
+        [130, 31], [141, 36], [145, 44], [140, 42], [135, 35],
+    ],
+    // Sumatra & Java
+    [
+        [96, 5], [106, -6], [115, -8], [104, -5], [98, 2],
+    ],
+    // Borneo
+    [
+        [109, 1], [118, 6], [117, -3], [111, -3],
+    ],
+    // Philippines
+    [
+        [120, 18], [126, 12], [124, 6], [120, 13],
+    ],
+    // Australia
+    [
+        [114, -22], [130, -12], [143, -12], [153, -26], [149, -38],
+        [136, -35], [115, -34],
+    ],
+    // New Zealand
+    [
+        [172, -35], [178, -38], [170, -46], [167, -45],
+    ],
+    // North & Central America
+    [
+        [-166, 64], [-140, 70], [-95, 70], [-78, 62], [-60, 52], [-67, 44],
+        [-80, 26], [-83, 29], [-96, 26], [-97, 18], [-88, 16], [-80, 9],
+        [-78, 8], [-85, 10], [-94, 15], [-105, 20], [-115, 30], [-125, 42],
+        [-134, 56], [-152, 60], [-164, 55],
+    ],
+    // Greenland
+    [
+        [-52, 60], [-22, 70], [-18, 81], [-55, 82], [-62, 74],
+    ],
+    // South America
+    [
+        [-78, 9], [-62, 10], [-50, 2], [-35, -6], [-40, -22], [-54, -34],
+        [-66, -45], [-68, -55], [-74, -52], [-72, -30], [-81, -5],
+    ],
+];
+
+// Verified global land-based spaceports (lonDeg, latDeg) — rockets NEVER launch from open oceans!
+const EARTH_SPACEPORTS: readonly EarthGeoSite[] = [
+    { name: "Sriharikota", lonDeg: 79.5, latDeg: 15.0 },
+    { name: "Dhaka Spaceport", lonDeg: 90.2, latDeg: 24.0 },
+    { name: "Baikonur", lonDeg: 63.3, latDeg: 45.9 },
+    { name: "Cape Canaveral", lonDeg: -81.4, latDeg: 28.5 },
+    { name: "Vandenberg", lonDeg: -119.5, latDeg: 35.0 },
+    { name: "Starbase", lonDeg: -98.0, latDeg: 27.0 },
+    { name: "Kourou", lonDeg: -54.0, latDeg: 4.5 },
+    { name: "Alcantara", lonDeg: -45.0, latDeg: -4.0 },
+    { name: "Jiuquan", lonDeg: 100.3, latDeg: 40.9 },
+    { name: "Plesetsk", lonDeg: 40.6, latDeg: 62.5 },
+    { name: "Esrange", lonDeg: 21.0, latDeg: 66.0 },
+    { name: "Sahara Launch Site", lonDeg: 6.0, latDeg: 29.0 },
+    { name: "Southern Africa Pad", lonDeg: 21.5, latDeg: -28.0 },
+    { name: "Woomera", lonDeg: 136.8, latDeg: -29.5 },
+];
+
+// Verified open-ocean Apollo/Dragon splashdown recovery zones (lonDeg, latDeg)
+const EARTH_OCEAN_SPLASH_ZONES: readonly EarthGeoSite[] = [
+    { name: "Bay of Bengal", lonDeg: 89.0, latDeg: 12.0 },
+    { name: "Arabian Sea", lonDeg: 64.0, latDeg: 11.0 },
+    { name: "Indian Ocean", lonDeg: 78.0, latDeg: -16.0 },
+    { name: "East Indian Ocean", lonDeg: 98.0, latDeg: -20.0 },
+    { name: "North Atlantic", lonDeg: -48.0, latDeg: 32.0 },
+    { name: "West Atlantic", lonDeg: -66.0, latDeg: 25.0 },
+    { name: "South Atlantic", lonDeg: -18.0, latDeg: -18.0 },
+    { name: "Central Pacific", lonDeg: -158.0, latDeg: 16.0 },
+    { name: "East Pacific", lonDeg: -124.0, latDeg: 18.0 },
+    { name: "Equatorial Pacific", lonDeg: -108.0, latDeg: -6.0 },
+    { name: "Philippine Sea", lonDeg: 140.0, latDeg: 18.0 },
+    { name: "Coral Sea", lonDeg: 160.0, latDeg: -20.0 },
+];
+
+// Curated open-ocean maritime shipping corridors (lonDeg, latDeg) moving at realistic calm pace
+const OCEAN_SHIP_ROUTES: readonly OceanShipRoute[] = [
+    // Bay of Bengal -> Indian Ocean lane
+    {
+        speed: 0.0042,
+        phaseOffset: 0.12,
+        waypoints: [[89, 15], [90, 8], [93, 2], [85, -5], [78, 3]],
+    },
+    // Arabian Sea -> Indian Ocean trade lane
+    {
+        speed: 0.0038,
+        phaseOffset: 0.45,
+        waypoints: [[60, 16], [66, 11], [70, 3], [63, -8], [56, 3]],
+    },
+    // North Atlantic Trans-Oceanic crossing
+    {
+        speed: 0.0034,
+        phaseOffset: 0.28,
+        waypoints: [[-62, 36], [-46, 39], [-28, 40], [-18, 35], [-38, 31]],
+    },
+    // South Atlantic maritime corridor
+    {
+        speed: 0.0036,
+        phaseOffset: 0.64,
+        waypoints: [[-32, -14], [-18, -19], [-2, -24], [4, -15], [-16, -9]],
+    },
+    // Central Pacific shipping lane
+    {
+        speed: 0.0031,
+        phaseOffset: 0.08,
+        waypoints: [[-166, 22], [-150, 27], [-134, 29], [-126, 20], [-148, 17]],
+    },
+    // Western Pacific / Philippine Sea corridor
+    {
+        speed: 0.0039,
+        phaseOffset: 0.77,
+        waypoints: [[134, 24], [144, 20], [148, 12], [137, 11], [133, 18]],
+    },
+    // Southern Indian Ocean freight lane
+    {
+        speed: 0.0032,
+        phaseOffset: 0.51,
+        waypoints: [[58, -24], [74, -26], [94, -24], [102, -17], [82, -16]],
+    },
+    // Eastern Pacific equatorial lane
+    {
+        speed: 0.0035,
+        phaseOffset: 0.34,
+        waypoints: [[-116, 6], [-102, 4], [-90, -2], [-96, -11], [-112, -4]],
+    },
+];
+
+function hash2DWrap(ix: number, iy: number, periodX: number, seed: number): number {
+    const wx = ((ix % periodX) + periodX) % periodX;
+    let h = Math.imul(wx ^ seed, 374761393) + Math.imul(iy ^ (seed >>> 1), 668265263);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+function valueNoise2DWrap(
+    x: number,
+    y: number,
+    periodX: number,
+    seed: number,
+): number {
+    const ix = Math.floor(x);
+    const iy = Math.floor(y);
+    const fx = x - ix;
+    const fy = y - iy;
+    const u = fx * fx * (3 - 2 * fx);
+    const v = fy * fy * (3 - 2 * fy);
+
+    const a = hash2DWrap(ix, iy, periodX, seed);
+    const b = hash2DWrap(ix + 1, iy, periodX, seed);
+    const c = hash2DWrap(ix, iy + 1, periodX, seed);
+    const d = hash2DWrap(ix + 1, iy + 1, periodX, seed);
+
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+
+function fbmWrap(
+    u: number,
+    v: number,
+    baseFreqX: number,
+    baseFreqY: number,
+    octaves: number,
+    seed: number,
+): number {
+    let sum = 0;
+    let amp = 0.5;
+    let norm = 0;
+    let fx = baseFreqX;
+    let fy = baseFreqY;
+    for (let o = 0; o < octaves; o++) {
+        sum +=
+            amp *
+            valueNoise2DWrap(u * fx, v * fy, Math.max(2, Math.round(fx)), seed + o * 131);
+        norm += amp;
+        amp *= 0.5;
+        fx *= 2;
+        fy *= 2;
+    }
+    return sum / norm;
+}
+
+function pointInPolygon(
+    x: number,
+    y: number,
+    poly: readonly (readonly [number, number])[],
+): boolean {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const xi = poly[i][0];
+        const yi = poly[i][1];
+        const xj = poly[j][0];
+        const yj = poly[j][1];
+        const intersect =
+            yi > y !== yj > y &&
+            x < ((xj - xi) * (y - yi)) / (yj - yi + 1e-7) + xi;
+        if (intersect) inside = !inside;
+    }
+    return inside;
+}
+
+function gaussianSpot(
+    lonDeg: number,
+    latDeg: number,
+    cLon: number,
+    cLat: number,
+    rx: number,
+    ry: number,
+): number {
+    let dl = lonDeg - cLon;
+    if (dl > 180) dl -= 360;
+    if (dl < -180) dl += 360;
+    const dx = dl / rx;
+    const dy = (latDeg - cLat) / ry;
+    const d2 = dx * dx + dy * dy;
+    return d2 > 6 ? 0 : Math.exp(-d2);
+}
+
+/**
+ * Exact forward 3D orthographic projection from planetary (lat, lon) onto Earth's
+ * tilted, rotating screen sphere. Matches `createEarthRenderer`'s inverse transform
+ * identically so ocean ships never drift across coastlines.
+ */
+function projectLatLonToEarth(
+    latRad: number,
+    lonRad: number,
+    earth: EarthAnchor,
+): { x: number; y: number; nz: number; sunDot: number } {
+    const lonScreen = lonRad + earth.rotAngle;
+    const cosLat = Math.cos(latRad);
+    const px = cosLat * Math.sin(lonScreen);
+    const py = Math.sin(latRad);
+    const pz = cosLat * Math.cos(lonScreen);
+
+    // Apply 23.44° axial obliquity around Z, then 11.5° northern view tilt around X
+    const x1 = px * EARTH_COS_O + py * EARTH_SIN_O;
+    const y1 = -px * EARTH_SIN_O + py * EARTH_COS_O;
+    const z1 = pz;
+
+    const sxn = x1;
+    const syn = y1 * EARTH_COS_V + z1 * EARTH_SIN_V;
+    const szn = -y1 * EARTH_SIN_V + z1 * EARTH_COS_V;
+
+    // Screen canvas Y points down, so normal Y = -syn
+    const sunDot = sxn * earth.sunX + -syn * earth.sunY + szn * earth.sunZ;
+    return {
+        x: earth.x + sxn * earth.discR,
+        y: earth.y - syn * earth.discR,
+        nz: szn,
+        sunDot,
+    };
+}
+
+/**
+ * Pre-bakes offline procedural equirectangular Earth atlases (continents, oceans,
+ * turquoise continental shelves, lush forests, muted deserts, highland snow,
+ * night-side urban constellations, and Coriolis-swirled atmospheric clouds) and
+ * renders a tilted, prograde-rotating 3D globe with zero per-frame allocations.
+ */
+function createEarthRenderer(): EarthRenderer {
+    const ATLAS_W = 512;
+    const ATLAS_H = 256;
+    const atlasCount = ATLAS_W * ATLAS_H;
+
+    const albedoR = new Uint8Array(atlasCount);
+    const albedoG = new Uint8Array(atlasCount);
+    const albedoB = new Uint8Array(atlasCount);
+    const waterMask = new Uint8Array(atlasCount);
+    const nightLights = new Uint8Array(atlasCount);
+    const cloudAtlas = new Uint8Array(atlasCount);
+
+    // Step 1: Build organic land mask from real continent silhouettes + FBM coastline detail
+    const landRaw = new Float32Array(atlasCount);
+    for (let y = 0; y < ATLAS_H; y++) {
+        const v = (y + 0.5) / ATLAS_H;
+        const latDeg = 90 - v * 180;
+        for (let x = 0; x < ATLAS_W; x++) {
+            const u = (x + 0.5) / ATLAS_W;
+            const lonDeg = u * 360 - 180;
+            const idx = y * ATLAS_W + x;
+
+            const warpLon = (fbmWrap(u, v, 8, 4, 3, 0x31a7) - 0.5) * 9.5;
+            const warpLat = (fbmWrap(u, v, 8, 4, 3, 0x7b2d) - 0.5) * 6.8;
+            let wLon = lonDeg + warpLon;
+            if (wLon > 180) wLon -= 360;
+            if (wLon < -180) wLon += 360;
+            const wLat = Math.max(-89.5, Math.min(89.5, latDeg + warpLat));
+
+            let isLand = wLat < -69.5 + (fbmWrap(u, v, 6, 3, 2, 0x11c9) - 0.5) * 6;
+            if (!isLand) {
+                for (let c = 0; c < EARTH_CONTINENTS.length; c++) {
+                    if (pointInPolygon(wLon, wLat, EARTH_CONTINENTS[c])) {
+                        isLand = true;
+                        break;
+                    }
+                }
+            }
+            landRaw[idx] = isLand ? 1 : 0;
+        }
+    }
+
+    // Step 2: Separable blur on landRaw to derive realistic coastal shelf bathymetry
+    const blurA = new Float32Array(atlasCount);
+    const blurB = new Float32Array(atlasCount);
+    blurA.set(landRaw);
+    for (let pass = 0; pass < 3; pass++) {
+        for (let y = 0; y < ATLAS_H; y++) {
+            const row = y * ATLAS_W;
+            for (let x = 0; x < ATLAS_W; x++) {
+                let acc = 0;
+                for (let k = -3; k <= 3; k++) {
+                    const sx = (x + k + ATLAS_W) % ATLAS_W;
+                    acc += blurA[row + sx];
+                }
+                blurB[row + x] = acc / 7;
+            }
+        }
+        for (let y = 0; y < ATLAS_H; y++) {
+            for (let x = 0; x < ATLAS_W; x++) {
+                let acc = 0;
+                for (let k = -2; k <= 2; k++) {
+                    const sy = Math.max(0, Math.min(ATLAS_H - 1, y + k));
+                    acc += blurB[sy * ATLAS_W + x];
+                }
+                blurA[y * ATLAS_W + x] = acc / 5;
+            }
+        }
+    }
+
+    // Major real metropolitan night-light hubs (lonDeg, latDeg, rx, ry, intensity)
+    const cityHubs: readonly [number, number, number, number, number][] = [
+        [90.4, 23.8, 5.5, 4.2, 1.0], // Dhaka & Bengal Delta / Ganges Plain
+        [77.2, 27.5, 8.5, 5.2, 0.95], // Northern India / Delhi
+        [73.5, 18.8, 5.5, 5.0, 0.85], // Mumbai / Western India
+        [10.5, 48.5, 14.0, 7.5, 1.0], // Western & Central Europe
+        [37.5, 55.5, 7.0, 4.5, 0.72], // Moscow / Eastern Europe
+        [31.2, 30.0, 4.2, 3.6, 0.92], // Nile Delta & Levant
+        [52.5, 25.5, 6.2, 4.2, 0.8], // Arabian Gulf / Dubai
+        [118.0, 32.5, 10.5, 7.2, 1.0], // Eastern China
+        [136.5, 36.0, 5.5, 4.2, 1.0], // Japan & Korea
+        [103.5, 10.5, 6.2, 6.5, 0.75], // SE Asia / Bangkok / Singapore
+        [-77.0, 41.0, 11.5, 6.5, 1.0], // Toronto / Montreal / US East Coast
+        [-118.5, 35.5, 6.5, 5.8, 0.9], // California / West Coast
+        [-99.0, 20.5, 5.0, 4.5, 0.72], // Central Mexico
+        [-46.5, -23.5, 6.2, 5.2, 0.82], // São Paulo / Rio
+        [-58.5, -34.5, 4.5, 3.8, 0.7], // Buenos Aires
+        [28.0, -26.0, 4.5, 3.8, 0.68], // Johannesburg
+        [150.0, -34.0, 5.0, 4.0, 0.72], // Sydney / Melbourne
+    ];
+
+    // Coriolis spiral storm centers (lonDeg, latDeg, radiusDeg, hemisphereSign)
+    const cyclones: readonly [number, number, number, number][] = [
+        [-42, 44, 18, 1],
+        [152, 34, 17, 1],
+        [82, -34, 19, -1],
+        [-138, -28, 17, -1],
+    ];
+
+    // Step 3: Populate biome albedo, ocean bathymetry, city lights & swirling cloud atlas
+    for (let y = 0; y < ATLAS_H; y++) {
+        const v = (y + 0.5) / ATLAS_H;
+        const latDeg = 90 - v * 180;
+        const absLat = Math.abs(latDeg);
+        for (let x = 0; x < ATLAS_W; x++) {
+            const u = (x + 0.5) / ATLAS_W;
+            const lonDeg = u * 360 - 180;
+            const idx = y * ATLAS_W + x;
+
+            const isLand = landRaw[idx] > 0.5;
+            const detail = fbmWrap(u, v, 14, 7, 4, 0x91e3);
+            const moisture = fbmWrap(u, v, 7, 4, 3, 0x55a1);
+
+            if (!isLand) {
+                waterMask[idx] = 1;
+                const shallow = clamp01(blurA[idx] * 2.15);
+                const deepMix = 0.55 + detail * 0.45;
+                // Abyssal sapphire-navy -> shallow coastal turquoise
+                const rO = 9 + deepMix * 9 + shallow * 19;
+                const gO = 28 + deepMix * 24 + shallow * 52;
+                const bO = 56 + deepMix * 38 + shallow * 38;
+                albedoR[idx] = Math.round(rO);
+                albedoG[idx] = Math.round(gO);
+                albedoB[idx] = Math.round(bO);
+            } else {
+                waterMask[idx] = 0;
+                // Desert zones (Sahara, Arabia, Central Asia, Outback, SW Americas)
+                const desert =
+                    Math.max(
+                        gaussianSpot(lonDeg, latDeg, 12, 23, 24, 10),
+                        gaussianSpot(lonDeg, latDeg, 47, 23, 13, 8),
+                        gaussianSpot(lonDeg, latDeg, 78, 42, 22, 8),
+                        gaussianSpot(lonDeg, latDeg, 132, -25, 16, 8),
+                        gaussianSpot(lonDeg, latDeg, -110, 32, 10, 7),
+                    ) *
+                    (0.7 + detail * 0.55);
+
+                // Highland / mountain belts (Himalayas, Andes, Rockies)
+                const mountain = Math.max(
+                    gaussianSpot(lonDeg, latDeg, 86, 31, 14, 4.5),
+                    gaussianSpot(lonDeg, latDeg, -70, -20, 4.5, 22),
+                    gaussianSpot(lonDeg, latDeg, -114, 45, 7, 13),
+                );
+
+                const polarIce = smoothstep(
+                    65 + (detail - 0.5) * 9,
+                    75 + (detail - 0.5) * 7,
+                    absLat,
+                );
+
+                // Base lush forest (emerald-pine) -> temperate grassland -> arid sandstone
+                const forestLush = clamp01(
+                    (1 - desert * 1.15) * (0.48 + moisture * 0.72),
+                );
+                let lr = 34 + (1 - forestLush) * 44 + detail * 16;
+                let lg = 66 + forestLush * 24 + detail * 18;
+                let lb = 39 + (1 - forestLush) * 14 + detail * 10;
+
+                // Blend warm desert ochre (harmonizes with Moonlit Sand)
+                const dW = clamp01(desert * 1.1);
+                lr = lr * (1 - dW) + (136 + detail * 20) * dW;
+                lg = lg * (1 - dW) + (118 + detail * 16) * dW;
+                lb = lb * (1 - dW) + (86 + detail * 12) * dW;
+
+                // Blend mountain ridges & soft highland snow
+                const mW = clamp01(mountain * (0.65 + detail * 0.55));
+                lr = lr * (1 - mW) + 148 * mW;
+                lg = lg * (1 - mW) + 146 * mW;
+                lb = lb * (1 - mW) + 142 * mW;
+
+                // Blend polar ice cap (muted eye-safe ice, never stark white)
+                const iW = clamp01(polarIce);
+                albedoR[idx] = Math.round(lr * (1 - iW) + 188 * iW);
+                albedoG[idx] = Math.round(lg * (1 - iW) + 196 * iW);
+                albedoB[idx] = Math.round(lb * (1 - iW) + 206 * iW);
+
+                // Urban night-light constellations (strictly on land)
+                let city = 0;
+                for (let h = 0; h < cityHubs.length; h++) {
+                    const [cLon, cLat, rx, ry, mag] = cityHubs[h];
+                    const g = gaussianSpot(lonDeg, latDeg, cLon, cLat, rx, ry) * mag;
+                    if (g > city) city = g;
+                }
+                if (city > 0.08 && polarIce < 0.45) {
+                    const sparkle = hash2DWrap(x, y, ATLAS_W, 0xc171);
+                    const coastalBoost = blurA[idx] < 0.85 ? 1.25 : 0.88;
+                    const cluster = fbmWrap(u, v, 32, 16, 2, 0x2c4b);
+                    const lit =
+                        sparkle > 0.44
+                            ? clamp01(city * cluster * coastalBoost * 1.75)
+                            : 0;
+                    nightLights[idx] = Math.round(lit * 255);
+                }
+            }
+
+            // Dynamic Coriolis-warped atmospheric cloud layer
+            let cu = u + Math.sin(latDeg * 0.095) * 0.032;
+            let cv = v;
+            for (let s = 0; s < cyclones.length; s++) {
+                const [sLon, sLat, sRad, hemi] = cyclones[s];
+                let dl = lonDeg - sLon;
+                if (dl > 180) dl -= 360;
+                if (dl < -180) dl += 360;
+                const dLat = latDeg - sLat;
+                const dist = Math.hypot(dl, dLat);
+                if (dist < sRad) {
+                    const k = (1 - dist / sRad) * (1 - dist / sRad);
+                    const swirl = k * 1.65 * hemi;
+                    const cs = Math.cos(swirl);
+                    const sn = Math.sin(swirl);
+                    const rLon = dl * cs - dLat * sn;
+                    const rLat = dl * sn + dLat * cs;
+                    cu += (rLon - dl) / 360;
+                    cv += (rLat - dLat) / 180;
+                }
+            }
+            const wrappedU = ((cu % 1) + 1) % 1;
+            const clampedV = Math.max(0.01, Math.min(0.99, cv));
+            const cloudBase = fbmWrap(wrappedU, clampedV, 10, 6, 4, 0x4c10);
+            const cloudBand =
+                0.78 +
+                0.22 * Math.cos((absLat - 5) * 0.09) +
+                0.15 * Math.exp(-Math.pow((absLat - 48) / 14, 2));
+            const density = smoothstep(0.49, 0.77, cloudBase * cloudBand);
+            cloudAtlas[idx] = Math.round(density * 255);
+        }
+    }
+
+    // Step 4: Precompute 3D tilted sphere pixel LUT (zero per-frame allocations)
+    const size = 256;
+    const cx = size * 0.5;
+    const cy = size * 0.5;
+    const r = 84;
+
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d");
+
+    const discCanvas = document.createElement("canvas");
+    discCanvas.width = size;
+    discCanvas.height = size;
+    const dctx = discCanvas.getContext("2d");
+
+    const minX = Math.max(0, Math.floor(cx - r - 2));
+    const maxX = Math.min(size - 1, Math.ceil(cx + r + 2));
+    const minY = Math.max(0, Math.floor(cy - r - 2));
+    const maxY = Math.min(size - 1, Math.ceil(cy + r + 2));
+    const boxW = maxX - minX + 1;
+    const boxH = maxY - minY + 1;
+
+    const outImg = dctx ? dctx.createImageData(boxW, boxH) : null;
+    const outData = outImg ? outImg.data : new Uint8ClampedArray(boxW * boxH * 4);
+
+    // Compact active pixel buffers (iterates ONLY over sphere pixels)
+    const maxPixels = boxW * boxH;
+    const actPixelIdx = new Int32Array(maxPixels);
+    const actEdge = new Uint8Array(maxPixels);
+    const actNx = new Float32Array(maxPixels);
+    const actNy = new Float32Array(maxPixels);
+    const actNz = new Float32Array(maxPixels);
+    const actLatRow = new Int32Array(maxPixels);
+    const actLonFrac = new Float32Array(maxPixels);
+    let activeCount = 0;
+
+    for (let py = 0; py < boxH; py++) {
+        const dy = minY + py - cy;
+        for (let px = 0; px < boxW; px++) {
+            const dx = minX + px - cx;
+            const dist = Math.hypot(dx, dy);
+            if (dist > r + 1.1) continue;
+
+            const edgeAlpha =
+                dist <= r - 0.85
+                    ? 1
+                    : Math.max(0, Math.min(1, (r + 1.0 - dist) / 1.85));
+            const edgeByte = Math.round(edgeAlpha * 255);
+            if (edgeByte === 0) continue;
+
+            const nx = Math.max(-1, Math.min(1, dx / r));
+            const ny = Math.max(-1, Math.min(1, dy / r));
+            const nz = Math.sqrt(Math.max(0, 1 - Math.min(1, nx * nx + ny * ny)));
+
+            // Inverse transform: screen (+Y up = -ny) -> undo view tilt -> undo 23.44° obliquity
+            const syUp = -ny;
+            const y1 = syUp * EARTH_COS_V - nz * EARTH_SIN_V;
+            const z1 = syUp * EARTH_SIN_V + nz * EARTH_COS_V;
+            const x1 = nx;
+
+            const pxLoc = x1 * EARTH_COS_O - y1 * EARTH_SIN_O;
+            const pyLoc = x1 * EARTH_SIN_O + y1 * EARTH_COS_O;
+            const pzLoc = z1;
+
+            const lat = Math.asin(Math.max(-1, Math.min(1, pyLoc)));
+            const lonScreen = Math.atan2(pxLoc, pzLoc); // -PI..PI
+
+            const vLat = 0.5 - lat / Math.PI;
+            const latRow = Math.max(
+                0,
+                Math.min(ATLAS_H - 1, Math.floor(vLat * ATLAS_H)),
+            );
+
+            actPixelIdx[activeCount] = (py * boxW + px) * 4;
+            actEdge[activeCount] = edgeByte;
+            actNx[activeCount] = nx;
+            actNy[activeCount] = ny;
+            actNz[activeCount] = nz;
+            actLatRow[activeCount] = latRow * ATLAS_W;
+            actLonFrac[activeCount] = lonScreen / (Math.PI * 2) + 0.5;
+            activeCount++;
+        }
+    }
+
+    const renderEarth = (
+        rotAngle: number,
+        cloudShift: number,
+        sx: number,
+        sy: number,
+        sz: number,
+        bloodDepth: number,
+    ) => {
+        if (!ctx || !dctx || !outImg) return;
+
+        ctx.clearRect(0, 0, size, size);
+
+        // Delicate outer Rayleigh atmospheric limb halo (soft, never washes out UI copy)
+        const haloShiftX = sx * r * 0.14;
+        const haloShiftY = sy * r * 0.14;
+        const haloGrad = ctx.createRadialGradient(
+            cx + haloShiftX,
+            cy + haloShiftY,
+            r * 0.88,
+            cx + haloShiftX,
+            cy + haloShiftY,
+            r * 1.44,
+        );
+        if (bloodDepth > 0.05) {
+            const mix = bloodDepth * 0.45;
+            haloGrad.addColorStop(
+                0,
+                `rgba(${Math.round(92 + mix * 95)}, ${Math.round(156 - mix * 40)}, ${Math.round(218 - mix * 90)}, 0.30)`,
+            );
+            haloGrad.addColorStop(
+                0.48,
+                `rgba(${Math.round(54 + mix * 60)}, ${Math.round(108 - mix * 34)}, ${Math.round(176 - mix * 72)}, 0.10)`,
+            );
+        } else {
+            haloGrad.addColorStop(0, "rgba(92, 158, 220, 0.28)");
+            haloGrad.addColorStop(0.48, "rgba(52, 108, 174, 0.095)");
+        }
+        haloGrad.addColorStop(1, "rgba(28, 62, 118, 0)");
+        ctx.fillStyle = haloGrad;
+        ctx.fillRect(0, 0, size, size);
+
+        // Blinn-Phong half-vector for solar ocean specular reflection (viewer = (0, 0, 1))
+        const hx = sx;
+        const hy = sy;
+        const hz = sz + 1;
+        const hMag = Math.hypot(hx, hy, hz) || 1;
+        const nhx = hx / hMag;
+        const nhy = hy / hMag;
+        const nhz = hz / hMag;
+
+        const rotFrac = rotAngle / (Math.PI * 2);
+        const cloudFrac = cloudShift / (Math.PI * 2);
+        const shadowShiftCols = Math.round(sx * 3.5);
+
+        for (let i = 0; i < activeCount; i++) {
+            const outIdx = actPixelIdx[i];
+            const nx = actNx[i];
+            const ny = actNy[i];
+            const nz = actNz[i];
+            const rowOffset = actLatRow[i];
+            const baseLon = actLonFrac[i];
+
+            // Prograde West -> East rotation: sample at (lonScreen - rotAngle)
+            let uSurf = baseLon - rotFrac;
+            uSurf -= Math.floor(uSurf);
+            const colSurf = Math.floor(uSurf * ATLAS_W) & (ATLAS_W - 1);
+            const surfIdx = rowOffset + colSurf;
+
+            // Independent drifting atmospheric cloud layer
+            let uCloud = baseLon - cloudFrac;
+            uCloud -= Math.floor(uCloud);
+            const colCloud = Math.floor(uCloud * ATLAS_W) & (ATLAS_W - 1);
+            const cloudRaw = cloudAtlas[rowOffset + colCloud] / 255;
+
+            // Cloud shadow offset slightly opposite Sun vector
+            const colShadow = (colCloud - shadowShiftCols + ATLAS_W) & (ATLAS_W - 1);
+            const cloudShadowRaw = cloudAtlas[rowOffset + colShadow] / 255;
+
+            const dot = nx * sx + ny * sy + nz * sz;
+            const dayMask = smoothstep(-0.1, 0.18, dot);
+            const diffuse =
+                dayMask * (0.28 + 0.72 * Math.pow(Math.max(0, dot), 0.72));
+            const nightAmbient = 0.055 * (1 - dayMask);
+
+            // Golden-amber twilight scattering band right along the day/night terminator
+            const twilight =
+                dot > -0.14 && dot < 0.2
+                    ? Math.exp(-Math.pow((dot - 0.02) / 0.095, 2))
+                    : 0;
+
+            const shadowDim = 1 - cloudShadowRaw * 0.28 * dayMask;
+            const lightFactor = (diffuse + nightAmbient) * shadowDim;
+
+            let rOut = albedoR[surfIdx] * lightFactor;
+            let gOut = albedoG[surfIdx] * lightFactor;
+            let bOut = albedoB[surfIdx] * lightFactor;
+
+            // Realistic Blinn-Phong solar specular glint strictly on sunlit open ocean
+            if (waterMask[surfIdx] === 1 && dot > 0.02) {
+                const ndh = Math.max(0, nx * nhx + ny * nhy + nz * nhz);
+                const spec =
+                    Math.pow(ndh, 24) *
+                    0.46 *
+                    dayMask *
+                    (1 - cloudRaw * 0.85);
+                rOut += spec * 212;
+                gOut += spec * 204;
+                bOut += spec * 188;
+            }
+
+            // Warm twilight atmospheric scatter onto surface
+            if (twilight > 0.01) {
+                const tw = twilight * (0.22 + bloodDepth * 0.14);
+                rOut += tw * 165;
+                gOut += tw * 94;
+                bOut += tw * 46;
+            }
+
+            // Night-side urban constellations (muted amber-gold, hidden beneath thick clouds)
+            if (dot < -0.02) {
+                const nl = nightLights[surfIdx];
+                if (nl > 0) {
+                    const darkFactor = smoothstep(-0.02, -0.22, dot);
+                    const cloudBlock = 1 - cloudRaw * 0.78;
+                    const glow = (nl / 255) * darkFactor * cloudBlock * 0.92;
+                    rOut += glow * 218;
+                    gOut += glow * 172;
+                    bOut += glow * 102;
+                }
+            }
+
+            // Blend swirling atmospheric clouds over surface (softly capped — zero harsh white!)
+            if (cloudRaw > 0.02) {
+                const cAlpha = cloudRaw * 0.76;
+                const cLight =
+                    dayMask * (0.34 + 0.66 * Math.pow(Math.max(0, dot), 0.62)) +
+                    0.045 * (1 - dayMask);
+                const cR = 212 * cLight + twilight * 56;
+                const cG = 214 * cLight + twilight * 28;
+                const cB = 216 * cLight + twilight * 10;
+                rOut = rOut * (1 - cAlpha) + cR * cAlpha;
+                gOut = gOut * (1 - cAlpha) + cG * cAlpha;
+                bOut = bOut * (1 - cAlpha) + cB * cAlpha;
+            }
+
+            // Thin Rayleigh cerulean atmospheric horizon limb glow (authentic orbital rim)
+            if (nz < 0.42) {
+                const fresnel = Math.pow((0.42 - nz) / 0.42, 2.2);
+                const limbSun = 0.2 + 0.8 * dayMask;
+                const rim = fresnel * limbSun * 0.78;
+                const redRefract = bloodDepth * 0.45 * twilight;
+                rOut += rim * (82 + redRefract * 130);
+                gOut += rim * (146 + redRefract * 30);
+                bOut += rim * (216 - redRefract * 80);
+            }
+
+            // Soft eye-safe ceiling (never hits stark 255 white glare)
+            outData[outIdx] = Math.max(4, Math.min(228, Math.round(rOut)));
+            outData[outIdx + 1] = Math.max(5, Math.min(228, Math.round(gOut)));
+            outData[outIdx + 2] = Math.max(8, Math.min(230, Math.round(bOut)));
+            outData[outIdx + 3] = actEdge[i];
+        }
+
+        dctx.putImageData(outImg, minX, minY);
+        ctx.drawImage(discCanvas, 0, 0);
+    };
+
+    const sampleAtlas = (
+        latRad: number,
+        lonRad: number,
+        rotAngle: number,
+        cloudShift: number,
+    ): { isWater: boolean; cloud: number } => {
+        const vLat = 0.5 - latRad / Math.PI;
+        const row = Math.max(
+            0,
+            Math.min(ATLAS_H - 1, Math.floor(vLat * ATLAS_H)),
+        );
+        let uSurf = lonRad / (Math.PI * 2) + 0.5;
+        uSurf -= Math.floor(uSurf);
+        const colSurf = Math.floor(uSurf * ATLAS_W) & (ATLAS_W - 1);
+
+        let uCloud = uSurf + (rotAngle - cloudShift) / (Math.PI * 2);
+        uCloud -= Math.floor(uCloud);
+        const colCloud = Math.floor(uCloud * ATLAS_W) & (ATLAS_W - 1);
+
+        const rowOff = row * ATLAS_W;
+        return {
+            isWater: waterMask[rowOff + colSurf] === 1,
+            cloud: cloudAtlas[rowOff + colCloud] / 255,
+        };
+    };
+
+    return { canvas, renderEarth, sampleAtlas };
+}
+
 function createCometParticles(): CometParticle[] {
     const rand = createSeededRandom(GALAXY_SEED ^ 0x434f4d45);
     const count = 32;
@@ -1258,6 +2205,7 @@ export function PaperTexture() {
 
         const sprites = createStarSprites();
         const moonRenderer = createMoonRenderer();
+        const earthRenderer = createEarthRenderer();
         const cometParticles = createCometParticles();
         const trailBuf = createTrailBuffer();
         const sparkPool = createSparkPool();
@@ -1270,14 +2218,17 @@ export function PaperTexture() {
         let stars: Star[] = [];
 
         // Persist landing anchor in sessionStorage so a fresh tab starts on Day 1,
-        // while browser reloads/refreshes NEVER reset the Moon, orbit, missions, or starfield.
+        // while browser reloads/refreshes NEVER reset the Moon, Earth, orbits, missions, or starfield.
         const cycleStartMs = getOrInitCycleStartMs();
         const getSessionElapsedSec = () =>
             Math.max(0, (Date.now() - cycleStartMs) * 0.001);
         const moonDayOverride = parseMoonDayOverride();
         const moonPreviewMode = parseMoonPreviewMode();
         const missionOverride = parseMissionOverride();
+        const earthLonOverride = parseEarthLonOverride();
+        const alienPreviewMode = parseAlienPreview();
         let lastMoonShadeMs = 0;
+        let lastEarthShadeMs = 0;
         let lastEclipseActive = false;
         let currentLunar: LunarPhaseInfo = getCycleLunarPhase(
             Date.now(),
@@ -1419,6 +2370,323 @@ export function PaperTexture() {
                 scale,
                 isCompact,
             };
+        };
+
+        const computeEarthAnchor = (elapsedSec: number): EarthAnchor => {
+            const isCompact = width < 768;
+            const scale = isCompact
+                ? Math.max(0.38, Math.min(0.52, width / 920))
+                : Math.max(0.78, Math.min(1.08, width / 1440));
+            const discR = (isCompact ? 80 : 84) * scale;
+
+            const baseX = isCompact ? width * 0.86 : width * 0.855;
+            const baseY = isCompact ? height * 0.865 : height * 0.84;
+
+            const rotAngle =
+                earthLonOverride !== null
+                    ? (-earthLonOverride * Math.PI) / 180
+                    : reducedMotion
+                      ? EARTH_INITIAL_LON_RAD
+                      : EARTH_INITIAL_LON_RAD +
+                        (elapsedSec * Math.PI * 2) / EARTH_ROTATION_PERIOD_SEC;
+
+            // Independent Coriolis clouds drift slightly faster eastward than Earth's surface
+            const cloudShift =
+                rotAngle +
+                (reducedMotion
+                    ? 0
+                    : ((elapsedSec * Math.PI * 2) / EARTH_ROTATION_PERIOD_SEC) *
+                      0.18);
+
+            // Synchronized solar vector coupled to the lunar cycle while keeping
+            // both sunlit oceans/forests and a glowing night-side terminator legible
+            const sunAz = 0.72 + Math.sin(currentLunar.phase * Math.PI * 2) * 0.44;
+            const rawSx = Math.sin(sunAz);
+            const rawSy = -0.24;
+            const rawSz = Math.cos(sunAz);
+            const sMag = Math.hypot(rawSx, rawSy, rawSz) || 1;
+
+            const bloodT = currentLunar.bloodEclipseProgress;
+            const bloodDepth =
+                bloodT !== null ? Math.sin(bloodT * Math.PI) : 0;
+
+            return {
+                x: baseX + smoothPointerX * 9.5,
+                y:
+                    baseY +
+                    smoothPointerY * 6.5 -
+                    Math.min(smoothScrollY * 0.035, height * 0.14),
+                discR,
+                scale,
+                isCompact,
+                rotAngle,
+                cloudShift,
+                sunX: rawSx / sMag,
+                sunY: rawSy / sMag,
+                sunZ: rawSz / sMag,
+                bloodDepth,
+            };
+        };
+
+        const updateEarthSurface = (
+            nowMs: number,
+            earth: EarthAnchor,
+            force = false,
+        ) => {
+            if (!force && nowMs - lastEarthShadeMs < EARTH_REFRESH_STEP_MS) {
+                return;
+            }
+            lastEarthShadeMs = nowMs;
+            earthRenderer.renderEarth(
+                earth.rotAngle,
+                earth.cloudShift,
+                earth.sunX,
+                earth.sunY,
+                earth.sunZ,
+                earth.bloodDepth,
+            );
+            if (containerRef.current) {
+                const centerLonDeg =
+                    (((((-earth.rotAngle * 180) / Math.PI) % 360) + 540) %
+                        360) -
+                    180;
+                containerRef.current.dataset.earthLon = `${centerLonDeg.toFixed(1)}deg`;
+            }
+        };
+
+        /**
+         * Renders live rotating 3D Planet Earth and miniature ocean-going vessels
+         * sailing strictly along open-water maritime corridors with 19.5° Kelvin wakes
+         * and 3D spherical horizon foreshortening.
+         */
+        const drawEarthAndOceanShips = (
+            elapsedSec: number,
+            earth: EarthAnchor,
+        ) => {
+            const spriteScale = earth.discR / 84;
+            const drawSize = 256 * spriteScale;
+
+            ctx.save();
+            ctx.globalAlpha = earth.isCompact ? 0.84 : 0.96;
+            ctx.drawImage(
+                earthRenderer.canvas,
+                earth.x - drawSize * 0.5,
+                earth.y - drawSize * 0.5,
+                drawSize,
+                drawSize,
+            );
+
+            // Living ocean vessels on sunlit & twilight open seas
+            const shipTime = reducedMotion ? 0 : elapsedSec;
+            for (let rIdx = 0; rIdx < OCEAN_SHIP_ROUTES.length; rIdx++) {
+                const route = OCEAN_SHIP_ROUTES[rIdx];
+                const pts = route.waypoints;
+                const segCount = pts.length;
+
+                const sampleRoute = (tVal: number): [number, number] => {
+                    const wrapped = ((tVal % 1) + 1) % 1;
+                    const scaled = wrapped * segCount;
+                    const i0 = Math.floor(scaled) % segCount;
+                    const i1 = (i0 + 1) % segCount;
+                    const f = scaled - Math.floor(scaled);
+                    const lon0 = pts[i0][0];
+                    let lon1 = pts[i1][0];
+                    if (lon1 - lon0 > 180) lon1 -= 360;
+                    if (lon1 - lon0 < -180) lon1 += 360;
+                    const lon = lon0 + (lon1 - lon0) * f;
+                    const lat = pts[i0][1] + (pts[i1][1] - pts[i0][1]) * f;
+                    return [lon, lat];
+                };
+
+                const prog = route.phaseOffset + shipTime * route.speed;
+                const [lonDeg, latDeg] = sampleRoute(prog);
+                const [lonNextDeg, latNextDeg] = sampleRoute(prog + 0.0045);
+                const [lonPrevDeg, latPrevDeg] = sampleRoute(prog - 0.005);
+
+                const latRad = (latDeg * Math.PI) / 180;
+                const lonRad = (lonDeg * Math.PI) / 180;
+                const atlasSample = earthRenderer.sampleAtlas(
+                    latRad,
+                    lonRad,
+                    earth.rotAngle,
+                    earth.cloudShift,
+                );
+                const aheadSample = earthRenderer.sampleAtlas(
+                    (latNextDeg * Math.PI) / 180,
+                    (lonNextDeg * Math.PI) / 180,
+                    earth.rotAngle,
+                    earth.cloudShift,
+                );
+                const behindSample = earthRenderer.sampleAtlas(
+                    (latPrevDeg * Math.PI) / 180,
+                    (lonPrevDeg * Math.PI) / 180,
+                    earth.rotAngle,
+                    earth.cloudShift,
+                );
+                // Enforce 3-point maritime water safety so ships & wakes stay strictly over open ocean
+                if (!atlasSample.isWater || atlasSample.cloud > 0.72) {
+                    continue;
+                }
+                const coastMargin =
+                    (aheadSample.isWater ? 0.5 : 0.0) +
+                    (behindSample.isWater ? 0.5 : 0.0);
+                if (coastMargin <= 0.01) {
+                    continue;
+                }
+
+                const cur = projectLatLonToEarth(latRad, lonRad, earth);
+                if (cur.nz <= 0.24) continue;
+
+                const nxt = projectLatLonToEarth(
+                    (latNextDeg * Math.PI) / 180,
+                    (lonNextDeg * Math.PI) / 180,
+                    earth,
+                );
+                const heading = Math.atan2(nxt.y - cur.y, nxt.x - cur.x);
+                const horizonFade =
+                    smoothstep(0.24, 0.5, cur.nz) *
+                    (1 - atlasSample.cloud * 0.75) *
+                    coastMargin;
+                const foreshorten = 0.52 + 0.48 * cur.nz;
+                const s = spriteScale * foreshorten;
+
+                ctx.save();
+                ctx.translate(cur.x, cur.y);
+                ctx.rotate(heading);
+                ctx.globalAlpha =
+                    horizonFade * (earth.isCompact ? 0.55 : 0.85);
+
+                // Physically accurate ~19.5° half-angle V-shaped Kelvin wake behind stern
+                if (cur.sunDot > -0.06) {
+                    const wakeLit = smoothstep(-0.06, 0.22, cur.sunDot);
+                    const wakeLen = 5.4 * s;
+                    const wakeHalfW = wakeLen * 0.354; // tan(19.5°) ≈ 0.354
+                    ctx.strokeStyle = `rgba(176, 208, 224, ${0.42 * wakeLit})`;
+                    ctx.lineWidth = Math.max(0.45, 0.6 * s);
+                    ctx.lineCap = "round";
+                    ctx.beginPath();
+                    ctx.moveTo(-1.1 * s, 0);
+                    ctx.lineTo(-1.1 * s - wakeLen, -wakeHalfW);
+                    ctx.moveTo(-1.1 * s, 0);
+                    ctx.lineTo(-1.1 * s - wakeLen, wakeHalfW);
+                    ctx.stroke();
+                }
+
+                // Miniature ocean vessel hull silhouette
+                const hullLight = smoothstep(-0.08, 0.28, cur.sunDot);
+                ctx.fillStyle =
+                    hullLight > 0.25
+                        ? `rgba(216, 208, 192, ${0.55 + 0.35 * hullLight})`
+                        : "rgba(116, 124, 138, 0.55)";
+                ctx.beginPath();
+                ctx.moveTo(1.7 * s, 0);
+                ctx.lineTo(0.7 * s, -0.55 * s);
+                ctx.lineTo(-1.5 * s, -0.48 * s);
+                ctx.lineTo(-1.5 * s, 0.48 * s);
+                ctx.lineTo(0.7 * s, 0.55 * s);
+                ctx.closePath();
+                ctx.fill();
+
+                // Faint warm masthead/deck light on twilight & night seas
+                if (cur.sunDot < 0.16) {
+                    const nightVis = 1 - smoothstep(-0.08, 0.16, cur.sunDot);
+                    ctx.fillStyle = `rgba(226, 188, 122, ${0.78 * nightVis})`;
+                    ctx.beginPath();
+                    ctx.arc(0.35 * s, 0, Math.max(0.55, 0.72 * s), 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                ctx.restore();
+            }
+
+            ctx.restore();
+        };
+
+        /**
+         * Evaluates a miniature ISS-style Earth-orbiting satellite on an inclined
+         * 51.6° Low Earth Orbit with real Keplerian speed and conical Earth-umbra dimming.
+         */
+        const computeLeoSatellite = (
+            elapsedSec: number,
+            earth: EarthAnchor,
+        ): LeoSatelliteState => {
+            const phi = reducedMotion
+                ? 0.58
+                : -(elapsedSec * Math.PI * 2) / LEO_ORBIT_PERIOD_SEC + 0.58;
+            const orb = evalLunarOrbit(
+                earth,
+                phi,
+                1.25,
+                0.56,
+                LEO_ORBIT_TILT,
+                -1,
+            );
+
+            // Real cylindrical/conical Earth shadow umbra test relative to solar vector
+            const rx = (orb.x - earth.x) / earth.discR;
+            const ry = (orb.y - earth.y) / earth.discR;
+            const rz = orb.zDepth * 0.78;
+            const alongSun =
+                rx * earth.sunX + ry * earth.sunY + rz * earth.sunZ;
+            const rSq = rx * rx + ry * ry + rz * rz;
+            const perp = Math.sqrt(Math.max(0, rSq - alongSun * alongSun));
+
+            const inUmbra =
+                alongSun < 0 ? 1 - smoothstep(0.84, 1.05, perp) : 0;
+            const sunlit = 1 - inUmbra * 0.84;
+            const glint =
+                alongSun < 0
+                    ? Math.exp(-Math.pow((perp - 0.96) / 0.08, 2))
+                    : 0;
+
+            return {
+                x: orb.x,
+                y: orb.y,
+                angle: Math.atan2(orb.ty, orb.tx),
+                zDepth: orb.zDepth,
+                sunlit,
+                glint,
+            };
+        };
+
+        const drawLeoSatellite = (
+            sat: LeoSatelliteState,
+            earth: EarthAnchor,
+        ) => {
+            const s = earth.isCompact ? 0.52 : 0.78;
+            const alpha = (earth.isCompact ? 0.62 : 0.86) * sat.sunlit;
+            if (alpha <= 0.05) return;
+
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.translate(sat.x, sat.y);
+            ctx.rotate(sat.angle);
+
+            // Twin amber-blue ISS solar arrays
+            ctx.fillStyle = "rgba(176, 152, 112, 0.76)";
+            ctx.fillRect(-1.1 * s, -5.6 * s, 2.2 * s, 4.1 * s);
+            ctx.fillRect(-1.1 * s, 1.5 * s, 2.2 * s, 4.1 * s);
+
+            // Pressurized metallic truss
+            ctx.fillStyle = "#cfc8ba";
+            ctx.fillRect(-3.6 * s, -0.8 * s, 7.2 * s, 1.6 * s);
+
+            // Terminator sunrise/sunset solar panel glint
+            if (sat.glint > 0.05) {
+                const gR = 6.5 * s * sat.glint;
+                const gGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, gR);
+                gGrad.addColorStop(
+                    0,
+                    `rgba(232, 214, 178, ${0.72 * sat.glint})`,
+                );
+                gGrad.addColorStop(1, "rgba(210, 188, 148, 0)");
+                ctx.fillStyle = gGrad;
+                ctx.beginPath();
+                ctx.arc(0, 0, gR, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.restore();
         };
 
         const drawMoon = (elapsedSec: number, moon: MoonAnchor) => {
@@ -1828,7 +3096,7 @@ export function PaperTexture() {
             vy: number,
             life: number,
             size: number,
-            kind: "plume" | "rcs" | "sample",
+            kind: "plume" | "rcs" | "sample" | "reentry",
         ) => {
             const slot = sparkPool[sparkCursor];
             sparkCursor = (sparkCursor + 1) % SPARK_POOL_SIZE;
@@ -1844,15 +3112,19 @@ export function PaperTexture() {
         };
 
         /**
-         * Evaluates the live 3-Era x 5-Mission Space Exploration Story:
-         * - Era I (Missions 1-5): Apollo Lunar Program (Free-Return -> Orbit -> Apollo-11 LEM Touchdown & Rendezvous)
-         * - Era II (Missions 6-10): Lunar Gateway Micro-Station & Resupply Docking + Gravity Return
-         * - Era III (Missions 11-15): Powered Lunar Gravity Slingshot -> Dhumketu Comet Intercept & Sample Return
+         * Evaluates the live 3-Era x 5-Mission Space Exploration Story coupled to
+         * real two-body Earth <-> Moon physics:
+         * - Every mission lifts off from Planet Earth -> Gravity Turn -> LEO -> TLI Burn -> Vis-Viva Coast
+         * - Era I (Missions 1-5): Apollo Lunar Program (Direct Express Landings, Orbit Touchdown, CSM+LEM)
+         * - Era II (Missions 6-10): Lunar Gateway Micro-Station Docking & Direct Surface Outpost
+         * - Era III (Missions 11-15): Artemis Deep Lunar + ONLY Mission 15 Dhumketu Comet Flyby
+         * - Every mission returns via Vis-Viva Gravity Return -> Heat-Shield Reentry Plasma -> Earth Splashdown
          */
         const computeMissionState = (
             elapsedSec: number,
             moon: MoonAnchor,
             comet: CometAnchor,
+            earth: EarthAnchor,
         ): CraftRenderState => {
             const totalCycleMissions = MISSIONS_PER_ERA * TOTAL_STORY_ERAS;
             const rawMissionIdx =
@@ -1893,6 +3165,18 @@ export function PaperTexture() {
                 surfaceDust: 0,
                 dustSiteAngle: 0,
                 reentryGlow: 0,
+                parachuteDeploy: 0,
+                earthSplashPulse: 0,
+                earthSplashX: earth.x,
+                earthSplashY: earth.y,
+                earthLaunchFlash: 0,
+                earthLaunchX: earth.x,
+                earthLaunchY: earth.y,
+                launchSiteName: "Earth Spaceport",
+                stageSepPulse: 0,
+                stageSepX: earth.x,
+                stageSepY: earth.y,
+                stageSepAngle: 0,
                 variant:
                     eraIdx === 1
                         ? "capsule"
@@ -1941,16 +3225,6 @@ export function PaperTexture() {
             const craftTouchdownR = moon.discR + 7.6 * craftScale;
             const lemTouchdownR = moon.discR + 2.8 * lemScale;
 
-            const launchX = width * profile.launchXFrac;
-            const launchY = height * profile.launchYFrac;
-            const returnX = width * profile.returnXFrac;
-            const returnY = height * profile.returnYFrac;
-
-            const outSpan = Math.hypot(launchX - moon.x, launchY - moon.y);
-            const retSpan = Math.hypot(returnX - moon.x, returnY - moon.y);
-            const outHandle = Math.min(outSpan * 0.28, moon.discR * 3.8);
-            const retHandle = Math.min(retSpan * 0.28, moon.discR * 3.8);
-
             const {
                 entryPhi,
                 returnExitPhi,
@@ -1979,31 +3253,567 @@ export function PaperTexture() {
                 orbitDir,
             );
 
-            // Distinct curved TLI transfer control points
-            const tliCp1X =
-                launchX -
-                (launchX - moon.x) * (0.34 + profile.outboundLoft * 0.25);
-            const tliCp1Y =
-                launchY -
-                (launchY - moon.y) * (0.56 - profile.outboundLoft * 0.55) +
-                profile.outboundLoft * height * 0.22;
+            // Real Earth-anchored orbital departure geometry (distinct site & inclination per mission)
+            const earthLaunchDir: -1 | 1 = profile.orbitDir;
+            const earthOrbitTilt =
+                -0.28 + (((missionNumber * 31) % 100) / 100) * 0.56;
+            // Keep LEO ellipse cleanly outside Earth's limb so TLI exit never pops 2.5D depth
+            const earthRxMult = 1.3;
+            const earthRyMult = 1.1;
+            // Tangent-matched LEO TLI exit aimed cleanly upper-left toward Moon
+            const earthTliExitPhi =
+                earthLaunchDir === -1
+                    ? -0.82 + profile.outboundLoft * 0.32
+                    : 2.32 + profile.outboundLoft * 0.32;
+            const earthLeoStartPhi =
+                earthTliExitPhi - earthLaunchDir * 1.48;
+            const pLeoStart = evalLunarOrbit(
+                earth,
+                earthLeoStartPhi,
+                earthRxMult,
+                earthRyMult,
+                earthOrbitTilt,
+                earthLaunchDir,
+            );
+            const pEarthTli = evalLunarOrbit(
+                earth,
+                earthTliExitPhi,
+                earthRxMult,
+                earthRyMult,
+                earthOrbitTilt,
+                earthLaunchDir,
+            );
+
+            // Pick a VERIFIED LAND-BASED SPACEPORT visible on Earth's front hemisphere at mission start!
+            // Rockets NEVER launch out of the open ocean — guaranteed !isWater + live planetary co-rotation.
+            const missionElapsedInCycle = u * MISSION_DURATION_SEC;
+            const rotRate =
+                reducedMotion || earthLonOverride !== null
+                    ? 0
+                    : (Math.PI * 2) / EARTH_ROTATION_PERIOD_SEC;
+            const earthAtLaunch: EarthAnchor = {
+                ...earth,
+                rotAngle: earth.rotAngle - missionElapsedInCycle * rotRate,
+            };
+            const earthAtSplash: EarthAnchor = {
+                ...earth,
+                rotAngle:
+                    earth.rotAngle +
+                    (MISSION_DURATION_SEC * 0.94 - missionElapsedInCycle) *
+                        rotRate,
+            };
+
+            let padLatRad = (24 * Math.PI) / 180;
+            let padLonRad = (90.2 * Math.PI) / 180;
+            let padSiteName = "Continental Spaceport";
+            let bestPadScore = -1e9;
+
+            for (let i = 0; i < EARTH_SPACEPORTS.length; i++) {
+                const sp = EARTH_SPACEPORTS[i];
+                const latR = (sp.latDeg * Math.PI) / 180;
+                const lonR = (sp.lonDeg * Math.PI) / 180;
+                const surf = earthRenderer.sampleAtlas(
+                    latR,
+                    lonR,
+                    earthAtLaunch.rotAngle,
+                    earthAtLaunch.cloudShift,
+                );
+                if (surf.isWater) continue; // Strict land-only spaceport rule!
+
+                const proj = projectLatLonToEarth(latR, lonR, earthAtLaunch);
+                if (proj.nz < 0.28) continue;
+
+                // Favor visible front-hemisphere spaceports smoothly rotated across missions
+                const distToLeo =
+                    Math.hypot(proj.x - pLeoStart.x, proj.y - pLeoStart.y) /
+                    earth.discR;
+                const variety =
+                    ((i + missionNumber * 3) % EARTH_SPACEPORTS.length) * 0.04;
+                const score =
+                    proj.nz * 1.45 -
+                    distToLeo * 0.42 +
+                    (proj.sunDot > -0.1 ? 0.25 : 0) +
+                    variety;
+                if (score > bestPadScore) {
+                    bestPadScore = score;
+                    padLatRad = latR;
+                    padLonRad = lonR;
+                    padSiteName = sp.name;
+                }
+            }
+
+            // Ironclad visible-continent fallback scan if Pacific center faces viewer
+            if (bestPadScore < -1e8) {
+                for (let latD = -54; latD <= 64; latD += 12) {
+                    const latR = (latD * Math.PI) / 180;
+                    for (let lonD = -180; lonD < 180; lonD += 12) {
+                        const lonR = (lonD * Math.PI) / 180;
+                        const surf = earthRenderer.sampleAtlas(
+                            latR,
+                            lonR,
+                            earthAtLaunch.rotAngle,
+                            earthAtLaunch.cloudShift,
+                        );
+                        if (surf.isWater) continue;
+                        const proj = projectLatLonToEarth(
+                            latR,
+                            lonR,
+                            earthAtLaunch,
+                        );
+                        if (proj.nz > 0.22 && proj.nz > bestPadScore) {
+                            bestPadScore = proj.nz;
+                            padLatRad = latR;
+                            padLonRad = lonR;
+                            padSiteName = "Continental Spaceport";
+                        }
+                    }
+                }
+            }
+
+            // Project verified land spaceport LIVE so launchpad co-rotates with its continent!
+            const padProj = projectLatLonToEarth(padLatRad, padLonRad, earth);
+            const padX = padProj.x;
+            const padY = padProj.y;
+            const padNormX = padX - earth.x;
+            const padNormY = padY - earth.y;
+            const padNormLen = Math.hypot(padNormX, padNormY);
+            // If spaceport sits near disc center, climb gently eastward/prograde; else radially outward
+            const padAngle =
+                padNormLen > earth.discR * 0.24
+                    ? Math.atan2(padNormY, padNormX)
+                    : -0.55;
+            state.launchSiteName = padSiteName;
+
+            // Place LEO insertion directly downstream of the verified continental spaceport
+            // so liftoff ALWAYS arcs monotonically forward into orbit with zero S-curves!
+            const leoInsertPhi =
+                padAngle - earthOrbitTilt + earthLaunchDir * 0.42;
+            let leoSweepDelta = earthTliExitPhi - leoInsertPhi;
+            if (earthLaunchDir === -1) {
+                while (leoSweepDelta > -0.62) leoSweepDelta -= Math.PI * 2;
+                while (leoSweepDelta < -Math.PI * 2.05) leoSweepDelta += Math.PI * 2;
+            } else {
+                while (leoSweepDelta < 0.62) leoSweepDelta += Math.PI * 2;
+                while (leoSweepDelta > Math.PI * 2.05) leoSweepDelta -= Math.PI * 2;
+            }
+            const pLeoInsert = evalLunarOrbit(
+                earth,
+                leoInsertPhi,
+                earthRxMult,
+                earthRyMult,
+                earthOrbitTilt,
+                earthLaunchDir,
+            );
+
+            // Earth atmospheric reentry corridor on OPPOSITE limb from launch (never retraces path!)
+            const reentryDir: -1 | 1 = earthLaunchDir === -1 ? 1 : -1;
+            const reentryTilt = -earthOrbitTilt * 0.65;
+            const reentryEntryPhi =
+                reentryDir === -1
+                    ? 2.38 - profile.returnLoft * 0.22
+                    : -0.78 - profile.returnLoft * 0.22;
+            const pAtmEntry = evalLunarOrbit(
+                earth,
+                reentryEntryPhi,
+                1.18,
+                1.08,
+                reentryTilt,
+                reentryDir,
+            );
+
+            // Pick a VERIFIED OPEN-OCEAN SPLASHDOWN ZONE visible on Earth's front face at recovery time!
+            // Ocean splashdown ripples NEVER appear over deserts or continents.
+            let splashLatRad = (12 * Math.PI) / 180;
+            let splashLonRad = (89 * Math.PI) / 180;
+            let bestSplashScore = -1e9;
+
+            for (let i = 0; i < EARTH_OCEAN_SPLASH_ZONES.length; i++) {
+                const sz = EARTH_OCEAN_SPLASH_ZONES[i];
+                const latR = (sz.latDeg * Math.PI) / 180;
+                const lonR = (sz.lonDeg * Math.PI) / 180;
+                const surf = earthRenderer.sampleAtlas(
+                    latR,
+                    lonR,
+                    earthAtSplash.rotAngle,
+                    earthAtSplash.cloudShift,
+                );
+                if (!surf.isWater) continue; // Strict ocean-only splashdown rule!
+
+                const proj = projectLatLonToEarth(latR, lonR, earthAtSplash);
+                if (proj.nz < 0.28) continue;
+
+                const distToAtm =
+                    Math.hypot(proj.x - pAtmEntry.x, proj.y - pAtmEntry.y) /
+                    earth.discR;
+                const score = proj.nz * 1.25 - distToAtm * 0.55;
+                if (score > bestSplashScore) {
+                    bestSplashScore = score;
+                    splashLatRad = latR;
+                    splashLonRad = lonR;
+                }
+            }
+
+            if (bestSplashScore < -1e8) {
+                for (let latD = -48; latD <= 48; latD += 12) {
+                    const latR = (latD * Math.PI) / 180;
+                    for (let lonD = -180; lonD < 180; lonD += 12) {
+                        const lonR = (lonD * Math.PI) / 180;
+                        const surf = earthRenderer.sampleAtlas(
+                            latR,
+                            lonR,
+                            earthAtSplash.rotAngle,
+                            earthAtSplash.cloudShift,
+                        );
+                        if (!surf.isWater) continue;
+                        const proj = projectLatLonToEarth(
+                            latR,
+                            lonR,
+                            earthAtSplash,
+                        );
+                        if (proj.nz > 0.26 && proj.nz > bestSplashScore) {
+                            bestSplashScore = proj.nz;
+                            splashLatRad = latR;
+                            splashLonRad = lonR;
+                        }
+                    }
+                }
+            }
+
+            // Project verified ocean recovery site LIVE so splashdown tracks real ocean water!
+            const splashProj = projectLatLonToEarth(
+                splashLatRad,
+                splashLonRad,
+                earth,
+            );
+            const splashX = splashProj.x;
+            const splashY = splashProj.y;
+
+            // Compute smooth parachute handoff point above the verified ocean splashdown zone
+            const chuteMidX =
+                splashX + (pAtmEntry.x - splashX) * 0.28 + pAtmEntry.tx * earth.discR * 0.12;
+            const chuteMidY =
+                splashY + (pAtmEntry.y - splashY) * 0.28 + pAtmEntry.ty * earth.discR * 0.12;
+            const pChute = {
+                x: chuteMidX,
+                y: chuteMidY,
+                tx:
+                    (splashX - chuteMidX) /
+                    (Math.hypot(splashX - chuteMidX, splashY - chuteMidY) || 1),
+                ty:
+                    (splashY - chuteMidY) /
+                    (Math.hypot(splashX - chuteMidX, splashY - chuteMidY) || 1),
+            };
+
+            const cislunarSpan = Math.hypot(
+                pEarthTli.x - moon.x,
+                pEarthTli.y - moon.y,
+            );
+            const outHandle = Math.min(cislunarSpan * 0.28, moon.discR * 3.8);
+            const retHandle = Math.min(cislunarSpan * 0.26, moon.discR * 3.6);
+
+            /**
+             * Unified Earth-anchored departure:
+             * 0.00..0.17: Radial Liftoff & Physical Gravity Turn from Earth's surface
+             * 0.17..0.35: Inclined Low Earth Parking Orbit (LEO) -> Tangential TLI Ignition
+             * 0.35..1.00: Two-Body Vis-Viva Cislunar Transfer -> Lunar Capture / Direct Approach
+             */
+            const runEarthDeparture = (
+                localU: number,
+                targetX: number,
+                targetY: number,
+                cp2X: number,
+                cp2Y: number,
+                arrivalMode: "loi" | "prograde" | "direct",
+                directRadialOut = 0,
+            ): CraftRenderState => {
+                if (localU < 0.17) {
+                    const t = clamp01(localU / 0.17);
+                    const climbEase = t * t * (2.2 - 1.2 * t);
+                    const pt = evalCubicBezier(
+                        padX,
+                        padY,
+                        padX + Math.cos(padAngle) * earth.discR * 0.34,
+                        padY + Math.sin(padAngle) * earth.discR * 0.34,
+                        pLeoInsert.x - pLeoInsert.tx * earth.discR * 0.32,
+                        pLeoInsert.y - pLeoInsert.ty * earth.discR * 0.32,
+                        pLeoInsert.x,
+                        pLeoInsert.y,
+                        clamp01(climbEase),
+                    );
+                    state.x = pt.x;
+                    state.y = pt.y;
+                    state.zDepth = 1;
+                    state.alpha = smoothstep(0.0, 0.14, t);
+                    state.angle = lerpAngle(
+                        padAngle,
+                        Math.atan2(pt.vy, pt.vx),
+                        smoothstep(0.08, 0.78, t),
+                    );
+                    state.burnStrength = 0.62 + 0.38 * Math.sin(t * Math.PI);
+                    state.earthLaunchFlash =
+                        t < 0.5 ? Math.sin((t / 0.5) * Math.PI) : 0;
+                    state.earthLaunchX = padX;
+                    state.earthLaunchY = padY;
+                    // Realistic Stage-1 Booster Separation at upper atmosphere before LEO insertion
+                    if (t > 0.72) {
+                        const sepT = (t - 0.72) / 0.28;
+                        state.stageSepPulse = 1 - sepT;
+                        const backAng = state.angle + Math.PI;
+                        state.stageSepX =
+                            pt.x +
+                            Math.cos(backAng) * (6 + sepT * 14) * craftScale;
+                        state.stageSepY =
+                            pt.y +
+                            Math.sin(backAng) * (6 + sepT * 14) * craftScale;
+                        state.stageSepAngle = state.angle + sepT * 1.4;
+                    }
+                    state.phaseName = "EARTH_LIFTOFF";
+                    return state;
+                }
+
+                if (localU < 0.35) {
+                    const t = clamp01((localU - 0.17) / 0.18);
+                    const phi = leoInsertPhi + leoSweepDelta * t;
+                    const orb = evalLunarOrbit(
+                        earth,
+                        phi,
+                        earthRxMult,
+                        earthRyMult,
+                        earthOrbitTilt,
+                        earthLaunchDir,
+                    );
+                    state.x = orb.x;
+                    state.y = orb.y;
+                    // Only occlude behind Earth when physically inside/close to Earth's disc on the far side
+                    const radialDist = Math.hypot(
+                        orb.x - earth.x,
+                        orb.y - earth.y,
+                    );
+                    state.zDepth =
+                        orb.zDepth < 0 && radialDist < earth.discR * 1.08
+                            ? orb.zDepth
+                            : 1;
+                    state.angle = Math.atan2(orb.ty, orb.tx);
+                    if (t > 0.65) {
+                        state.burnStrength = smoothstep(0.65, 1.0, t) * 0.96;
+                        state.phaseName = "TLI_BURN";
+                    } else {
+                        state.phaseName = "EARTH_LEO";
+                    }
+                    return state;
+                }
+
+                const cT = clamp01((localU - 0.35) / 0.65);
+                const eased = visVivaOutboundEase(cT);
+                const tliHandle = Math.min(cislunarSpan * 0.32, earth.discR * 3.4);
+                const cp1X =
+                    pEarthTli.x +
+                    pEarthTli.tx * tliHandle +
+                    profile.outboundLoft * width * 0.04;
+                const cp1Y =
+                    pEarthTli.y +
+                    pEarthTli.ty * tliHandle +
+                    profile.outboundLoft * height * 0.12;
+
+                const pt = evalCubicBezier(
+                    pEarthTli.x,
+                    pEarthTli.y,
+                    cp1X,
+                    cp1Y,
+                    cp2X,
+                    cp2Y,
+                    targetX,
+                    targetY,
+                    eased,
+                );
+                const prograde = Math.atan2(pt.vy, pt.vx);
+                state.x = pt.x;
+                state.y = pt.y;
+                state.zDepth = 1;
+
+                if (arrivalMode === "direct") {
+                    if (cT < 0.2) {
+                        state.angle = prograde;
+                        state.burnStrength = (1 - cT / 0.2) * 0.94;
+                        state.phaseName = "TLI_BURN";
+                    } else if (cT < 0.72) {
+                        state.angle = prograde;
+                        state.phaseName = "DIRECT_APPROACH";
+                    } else {
+                        const flipT = smoothstep(0.72, 1.0, cT);
+                        state.angle = lerpAngle(
+                            prograde,
+                            directRadialOut,
+                            flipT,
+                        );
+                        state.rcsPulse = Math.sin(flipT * Math.PI);
+                        state.phaseName = "DIRECT_APPROACH";
+                    }
+                    return state;
+                }
+
+                if (arrivalMode === "loi") {
+                    if (cT < 0.22) {
+                        state.angle = prograde;
+                        state.burnStrength = (1 - cT / 0.22) * 0.94;
+                        state.phaseName = "TLI_BURN";
+                    } else if (cT < 0.74) {
+                        state.angle = prograde;
+                        state.phaseName = "COAST";
+                    } else if (cT < 0.87) {
+                        const flipT = smoothstep(0.74, 0.87, cT);
+                        state.angle = prograde + Math.PI * flipT;
+                        state.rcsPulse = Math.sin(flipT * Math.PI);
+                        state.phaseName = "COAST";
+                    } else {
+                        const loiT = (cT - 0.87) / 0.13;
+                        state.angle = prograde + Math.PI;
+                        state.burnStrength = Math.sin(loiT * Math.PI) * 0.74;
+                        state.phaseName = "LOI_BURN";
+                    }
+                    return state;
+                }
+
+                // Prograde transfer (Gateway rendezvous & Mission 15 slingshot)
+                state.angle = prograde;
+                if (cT < 0.22) {
+                    state.burnStrength = (1 - cT / 0.22) * 0.92;
+                    state.phaseName = "TLI_BURN";
+                } else {
+                    state.phaseName = "COAST";
+                }
+                return state;
+            };
+
+            /**
+             * Unified Earth-anchored return & atmospheric recovery:
+             * 0.00..0.64: Vis-Viva Gravity Return + RCS Retrograde Heat-Shield Flip
+             * 0.64..0.87: Atmospheric Entry Interface, Aerodynamic Drag & Bow-Shock Plasma
+             * 0.87..1.00: Drogue/Main Parachute Descent & Expanding Ocean Splashdown Ripple
+             */
+            const runEarthReturn = (
+                localU: number,
+                startX: number,
+                startY: number,
+                cp1X: number,
+                cp1Y: number,
+                isDirectLift = false,
+                directLiftAngle = 0,
+                directSiteAngle = 0,
+            ): CraftRenderState => {
+                const atmHandle = Math.min(cislunarSpan * 0.24, earth.discR * 2.8);
+                const retCp2X =
+                    pAtmEntry.x -
+                    pAtmEntry.tx * atmHandle -
+                    profile.returnLoft * width * 0.04;
+                const retCp2Y =
+                    pAtmEntry.y -
+                    pAtmEntry.ty * atmHandle -
+                    profile.returnLoft * height * 0.11;
+
+                if (localU < 0.64) {
+                    const cT = clamp01(localU / 0.64);
+                    const eased = visVivaReturnEase(cT);
+                    const pt = evalCubicBezier(
+                        startX,
+                        startY,
+                        cp1X,
+                        cp1Y,
+                        retCp2X,
+                        retCp2Y,
+                        pAtmEntry.x,
+                        pAtmEntry.y,
+                        eased,
+                    );
+                    const prograde = Math.atan2(pt.vy, pt.vx);
+                    state.x = pt.x;
+                    state.y = pt.y;
+                    state.zDepth = 1;
+
+                    if (isDirectLift && cT < 0.32) {
+                        state.angle = lerpAngle(
+                            directLiftAngle,
+                            prograde,
+                            smoothstep(0.06, 0.32, cT),
+                        );
+                        state.landingGear = 1 - smoothstep(0.02, 0.16, cT);
+                        state.burnStrength =
+                            0.5 + 0.5 * Math.sin((cT / 0.32) * Math.PI);
+                        state.surfaceDust =
+                            cT < 0.14 ? (1 - cT / 0.14) * 0.92 : 0;
+                        state.dustSiteAngle = directSiteAngle;
+                        state.phaseName = "DIRECT_LIFTOFF";
+                    } else if (cT < 0.22 && !isDirectLift) {
+                        state.angle = prograde;
+                        state.burnStrength = (1 - cT / 0.22) * 0.92;
+                        state.phaseName = "SLINGSHOT_BURN";
+                    } else if (cT > 0.8) {
+                        // Retrograde attitude slew so heat shield leads into Earth's atmosphere
+                        const flipT = smoothstep(0.8, 1.0, cT);
+                        state.angle = prograde + Math.PI * flipT;
+                        state.rcsPulse = Math.sin(flipT * Math.PI) * 0.85;
+                        state.phaseName = "EARTH_RETURN";
+                    } else {
+                        state.angle = prograde;
+                        state.phaseName = "EARTH_RETURN";
+                    }
+                    return state;
+                }
+
+                if (localU < 0.87) {
+                    const rT = clamp01((localU - 0.64) / 0.23);
+                    // Aerodynamic drag visibly decelerates capsule through upper atmosphere
+                    const dragEase = 1 - Math.pow(1 - rT, 2.05);
+                    const pt = evalCubicBezier(
+                        pAtmEntry.x,
+                        pAtmEntry.y,
+                        pAtmEntry.x + pAtmEntry.tx * earth.discR * 0.34,
+                        pAtmEntry.y + pAtmEntry.ty * earth.discR * 0.34,
+                        pChute.x - pChute.tx * earth.discR * 0.24,
+                        pChute.y - pChute.ty * earth.discR * 0.24,
+                        pChute.x,
+                        pChute.y,
+                        dragEase,
+                    );
+                    state.x = pt.x;
+                    state.y = pt.y;
+                    state.zDepth = 1;
+                    // Heat-shield forward (retrograde) facing incoming hypersonic airflow
+                    state.angle = Math.atan2(pt.vy, pt.vx) + Math.PI;
+                    state.reentryGlow = Math.sin(rT * Math.PI);
+                    state.phaseName = "EARTH_REENTRY";
+                    return state;
+                }
+
+                // Drogue/main parachute descent & ocean splashdown ripple on Earth
+                const sT = clamp01((localU - 0.87) / 0.13);
+                const chuteEase = 1 - Math.pow(1 - sT, 1.7);
+                state.x = pChute.x + (splashX - pChute.x) * chuteEase;
+                state.y = pChute.y + (splashY - pChute.y) * chuteEase;
+                state.zDepth = 1;
+                state.angle = Math.atan2(
+                    splashY - pChute.y,
+                    splashX - pChute.x,
+                ) + Math.PI;
+                state.parachuteDeploy =
+                    sT < 0.68 ? Math.sin((sT / 0.68) * Math.PI) : 0;
+                state.earthSplashPulse =
+                    sT > 0.48 ? (sT - 0.48) / 0.52 : 0;
+                state.earthSplashX = splashX;
+                state.earthSplashY = splashY;
+                state.alpha = 1 - smoothstep(0.54, 0.96, sT);
+                state.phaseName = "EARTH_SPLASHDOWN";
+                return state;
+            };
+
             const tliCp2X = pEntry.x - pEntry.tx * outHandle;
             const tliCp2Y = pEntry.y - pEntry.ty * outHandle;
-
-            // Distinct curved return corridor control points
             const retCp1X = pReturnExit.x + pReturnExit.tx * retHandle;
             const retCp1Y = pReturnExit.y + pReturnExit.ty * retHandle;
-            const retCp2X =
-                returnX -
-                (returnX - moon.x) * (0.26 - profile.returnLoft * 0.22);
-            const retCp2Y =
-                returnY -
-                (returnY - moon.y) * (0.42 + profile.returnLoft * 0.5) -
-                profile.returnLoft * height * 0.2;
 
-            // Reusable Direct-to-Moon Express Landing sequence (zero orbit:
-            // Earth -> direct intercept -> tail-down retro-burn -> touchdown with
-            // lunar regolith dust -> surface beacon rest -> vertical liftoff -> distinct return!)
+            // Reusable Direct-to-Moon Express Landing sequence (zero lunar orbit:
+            // Earth liftoff -> LEO -> Vis-Viva transfer -> direct retro-burn touchdown ->
+            // lunar regolith dust -> surface beacon -> vertical liftoff -> Earth reentry & splashdown!)
             const runDirectExpressLanding = (): CraftRenderState => {
                 // Choose an Earth-facing landing site on the Moon's right/lower rim
                 const directSiteAngle =
@@ -2019,52 +3829,21 @@ export function PaperTexture() {
 
                 if (u < 0.34) {
                     const localU = u / 0.34;
-                    const eased = gravityTransferEase(localU);
-                    const dCp1X =
-                        launchX -
-                        (launchX - hoverX) * (0.36 + profile.outboundLoft * 0.2);
-                    const dCp1Y =
-                        launchY -
-                        (launchY - hoverY) * (0.52 - profile.outboundLoft * 0.45);
                     const dCp2X =
                         hoverX + Math.cos(dRadialOut) * moon.discR * 1.65;
                     const dCp2Y =
                         hoverY +
                         Math.sin(dRadialOut) * moon.discR * 1.65 +
                         profile.outboundLoft * height * 0.14;
-
-                    const pt = evalCubicBezier(
-                        launchX,
-                        launchY,
-                        dCp1X,
-                        dCp1Y,
-                        dCp2X,
-                        dCp2Y,
+                    return runEarthDeparture(
+                        localU,
                         hoverX,
                         hoverY,
-                        eased,
+                        dCp2X,
+                        dCp2Y,
+                        "direct",
+                        dRadialOut,
                     );
-                    const prograde = Math.atan2(pt.vy, pt.vx);
-                    state.x = pt.x;
-                    state.y = pt.y;
-                    state.zDepth = 1;
-                    state.alpha = smoothstep(0.0, 0.08, localU);
-
-                    if (localU < 0.26) {
-                        state.angle = prograde;
-                        state.burnStrength =
-                            Math.sin((localU / 0.26) * Math.PI) * 0.95;
-                        state.phaseName = "TLI_BURN";
-                    } else if (localU < 0.74) {
-                        state.angle = prograde;
-                        state.phaseName = "DIRECT_APPROACH";
-                    } else {
-                        const flipT = smoothstep(0.74, 1.0, localU);
-                        state.angle = lerpAngle(prograde, dRadialOut, flipT);
-                        state.rcsPulse = Math.sin(flipT * Math.PI);
-                        state.phaseName = "DIRECT_APPROACH";
-                    }
-                    return state;
                 }
 
                 if (u < 0.48) {
@@ -2103,62 +3882,27 @@ export function PaperTexture() {
                     return state;
                 }
 
-                // Direct vertical ascent off the Moon -> pitch onto a DIFFERENT return path!
+                // Direct vertical ascent off Moon -> Vis-Viva return -> Earth Reentry & Splashdown!
                 const localU = (u - 0.6) / 0.36;
-                const eased = 1 - Math.pow(1 - clamp01(localU), 1.32);
                 const liftCp1X =
                     dLandX + Math.cos(dRadialOut) * moon.discR * 2.15;
                 const liftCp1Y =
                     dLandY + Math.sin(dRadialOut) * moon.discR * 2.15;
-                const liftCp2X =
-                    returnX -
-                    (returnX - dLandX) * (0.3 - profile.returnLoft * 0.25);
-                const liftCp2Y =
-                    returnY -
-                    (returnY - dLandY) * (0.45 + profile.returnLoft * 0.45);
-
-                const pt = evalCubicBezier(
+                return runEarthReturn(
+                    localU,
                     dLandX,
                     dLandY,
                     liftCp1X,
                     liftCp1Y,
-                    liftCp2X,
-                    liftCp2Y,
-                    returnX,
-                    returnY,
-                    eased,
-                );
-                state.x = pt.x;
-                state.y = pt.y;
-                state.zDepth = 1;
-                state.angle = lerpAngle(
+                    true,
                     dRadialOut,
-                    Math.atan2(pt.vy, pt.vx),
-                    smoothstep(0.06, 0.36, localU),
+                    directSiteAngle,
                 );
-                state.landingGear = 1 - smoothstep(0.02, 0.14, localU);
-                state.alpha = 1 - smoothstep(0.82, 1.0, localU);
-                state.reentryGlow =
-                    localU > 0.72
-                        ? Math.sin(((localU - 0.72) / 0.28) * Math.PI)
-                        : 0;
-                if (localU < 0.28) {
-                    state.burnStrength =
-                        0.48 + 0.52 * Math.sin((localU / 0.28) * Math.PI);
-                    // Initial liftoff dust cloud sweeping off lunar crust
-                    state.surfaceDust =
-                        localU < 0.1 ? (1 - localU / 0.1) * 0.95 : 0;
-                    state.dustSiteAngle = directSiteAngle;
-                    state.phaseName = "DIRECT_LIFTOFF";
-                } else {
-                    state.phaseName = "EARTH_RETURN";
-                }
-                return state;
             };
 
             // =================================================================
             // ERA I (Missions 1..5): APOLLO LUNAR PROGRAM
-            // - Missions 1 & 4: Direct Express Moon Landings (zero orbit!)
+            // - Missions 1 & 4: Direct Express Moon Landings (zero lunar orbit!)
             // - Mission 2: Gravity Orbit -> Zero-Clip Powered Touchdown -> Return
             // - Missions 3 & 5: Full Apollo CSM Orbit + Gold-Foil LEM Touchdown
             // =================================================================
@@ -2170,45 +3914,14 @@ export function PaperTexture() {
                 const isDirectLanding = missionInEra === 2;
 
                 if (u < 0.26) {
-                    const localU = u / 0.26;
-                    const eased = gravityTransferEase(localU);
-                    const pt = evalCubicBezier(
-                        launchX,
-                        launchY,
-                        tliCp1X,
-                        tliCp1Y,
-                        tliCp2X,
-                        tliCp2Y,
+                    return runEarthDeparture(
+                        u / 0.26,
                         pEntry.x,
                         pEntry.y,
-                        eased,
+                        tliCp2X,
+                        tliCp2Y,
+                        "loi",
                     );
-                    const prograde = Math.atan2(pt.vy, pt.vx);
-                    state.x = pt.x;
-                    state.y = pt.y;
-                    state.zDepth = 1;
-                    state.alpha = smoothstep(0.0, 0.08, localU);
-
-                    if (localU < 0.3) {
-                        state.angle = prograde;
-                        state.burnStrength =
-                            Math.sin((localU / 0.3) * Math.PI) * 0.95;
-                        state.phaseName = "TLI_BURN";
-                    } else if (localU < 0.76) {
-                        state.angle = prograde;
-                        state.phaseName = "COAST";
-                    } else if (localU < 0.88) {
-                        const flipT = smoothstep(0.76, 0.88, localU);
-                        state.angle = prograde + Math.PI * flipT;
-                        state.rcsPulse = Math.sin(flipT * Math.PI);
-                        state.phaseName = "COAST";
-                    } else {
-                        const loiT = (localU - 0.88) / 0.12;
-                        state.angle = prograde + Math.PI;
-                        state.burnStrength = Math.sin(loiT * Math.PI) * 0.72;
-                        state.phaseName = "LOI_BURN";
-                    }
-                    return state;
                 }
 
                 if (isDirectLanding && u < 0.74) {
@@ -2491,36 +4204,14 @@ export function PaperTexture() {
                     return state;
                 }
 
-                // Trans-Earth Injection (TEI) Gravity-Slingshot Return on a DIFFERENT path!
-                const localU = (u - 0.74) / 0.22;
-                const eased = gravitySlingshotEase(localU);
-                const pt = evalCubicBezier(
+                // Trans-Earth Injection (TEI) -> Vis-Viva Return -> Earth Reentry & Splashdown
+                return runEarthReturn(
+                    (u - 0.74) / 0.22,
                     pReturnExit.x,
                     pReturnExit.y,
                     retCp1X,
                     retCp1Y,
-                    retCp2X,
-                    retCp2Y,
-                    returnX,
-                    returnY,
-                    eased,
                 );
-                state.x = pt.x;
-                state.y = pt.y;
-                state.angle = Math.atan2(pt.vy, pt.vx);
-                state.zDepth = 1;
-                state.alpha = 1 - smoothstep(0.8, 1.0, localU);
-                state.reentryGlow =
-                    localU > 0.74
-                        ? Math.sin(((localU - 0.74) / 0.26) * Math.PI)
-                        : 0;
-                if (localU < 0.22) {
-                    state.burnStrength = (1 - localU / 0.22) * 0.95;
-                    state.phaseName = "SLINGSHOT_BURN";
-                } else {
-                    state.phaseName = "EARTH_RETURN";
-                }
-                return state;
             }
 
             // =================================================================
@@ -2543,34 +4234,16 @@ export function PaperTexture() {
                 );
 
                 if (u < 0.28) {
-                    const localU = u / 0.28;
-                    const eased = gravityTransferEase(localU);
                     const gCp2X = pGwApproach.x - pGwApproach.tx * outHandle;
                     const gCp2Y = pGwApproach.y - pGwApproach.ty * outHandle;
-                    const pt = evalCubicBezier(
-                        launchX,
-                        launchY,
-                        tliCp1X,
-                        tliCp1Y,
-                        gCp2X,
-                        gCp2Y,
+                    return runEarthDeparture(
+                        u / 0.28,
                         pGwApproach.x,
                         pGwApproach.y,
-                        eased,
+                        gCp2X,
+                        gCp2Y,
+                        "prograde",
                     );
-                    state.x = pt.x;
-                    state.y = pt.y;
-                    state.angle = Math.atan2(pt.vy, pt.vx);
-                    state.zDepth = 1;
-                    state.alpha = smoothstep(0.0, 0.08, localU);
-                    if (localU < 0.28) {
-                        state.burnStrength =
-                            Math.sin((localU / 0.28) * Math.PI) * 0.9;
-                        state.phaseName = "TLI_BURN";
-                    } else {
-                        state.phaseName = "COAST";
-                    }
-                    return state;
                 }
 
                 if (u < 0.44) {
@@ -2629,40 +4302,20 @@ export function PaperTexture() {
                     return state;
                 }
 
-                // Exit smoothly from Gateway's live departure tangent toward distinct return corridor!
+                // Exit smoothly from Gateway's live departure tangent -> Earth Reentry & Splashdown!
                 const pGwDepart = evalLunarOrbit(
                     moon,
                     gatewayPhi - 0.95,
                     1.9,
                     1.32,
                 );
-                const localU = (u - 0.72) / 0.24;
-                const eased = gravitySlingshotEase(localU);
-                const pt = evalCubicBezier(
+                return runEarthReturn(
+                    (u - 0.72) / 0.24,
                     pGwDepart.x,
                     pGwDepart.y,
                     pGwDepart.x + pGwDepart.tx * retHandle,
                     pGwDepart.y + pGwDepart.ty * retHandle,
-                    retCp2X,
-                    retCp2Y,
-                    returnX,
-                    returnY,
-                    eased,
                 );
-                state.x = pt.x;
-                state.y = pt.y;
-                state.angle = Math.atan2(pt.vy, pt.vx);
-                state.zDepth = 1;
-                state.alpha = 1 - smoothstep(0.8, 1.0, localU);
-                state.reentryGlow =
-                    localU > 0.74
-                        ? Math.sin(((localU - 0.74) / 0.26) * Math.PI)
-                        : 0;
-                state.burnStrength =
-                    localU < 0.2 ? (1 - localU / 0.2) * 0.9 : 0;
-                state.phaseName =
-                    localU < 0.2 ? "SLINGSHOT_BURN" : "EARTH_RETURN";
-                return state;
             }
 
             // =================================================================
@@ -2679,44 +4332,14 @@ export function PaperTexture() {
 
                 // Missions 12 & 14: High-inclination Lunar Gravity Orbit + Surface Touchdown
                 if (u < 0.26) {
-                    const localU = u / 0.26;
-                    const eased = gravityTransferEase(localU);
-                    const pt = evalCubicBezier(
-                        launchX,
-                        launchY,
-                        tliCp1X,
-                        tliCp1Y,
-                        tliCp2X,
-                        tliCp2Y,
+                    return runEarthDeparture(
+                        u / 0.26,
                         pEntry.x,
                         pEntry.y,
-                        eased,
+                        tliCp2X,
+                        tliCp2Y,
+                        "loi",
                     );
-                    const prograde = Math.atan2(pt.vy, pt.vx);
-                    state.x = pt.x;
-                    state.y = pt.y;
-                    state.zDepth = 1;
-                    state.alpha = smoothstep(0.0, 0.08, localU);
-                    if (localU < 0.28) {
-                        state.angle = prograde;
-                        state.burnStrength =
-                            Math.sin((localU / 0.28) * Math.PI) * 0.94;
-                        state.phaseName = "TLI_BURN";
-                    } else if (localU < 0.78) {
-                        state.angle = prograde;
-                        state.phaseName = "COAST";
-                    } else if (localU < 0.9) {
-                        const flipT = smoothstep(0.78, 0.9, localU);
-                        state.angle = prograde + Math.PI * flipT;
-                        state.rcsPulse = Math.sin(flipT * Math.PI);
-                        state.phaseName = "COAST";
-                    } else {
-                        const loiT = (localU - 0.9) / 0.1;
-                        state.angle = prograde + Math.PI;
-                        state.burnStrength = Math.sin(loiT * Math.PI) * 0.7;
-                        state.phaseName = "LOI_BURN";
-                    }
-                    return state;
                 }
 
                 if (u < 0.74) {
@@ -2843,37 +4466,17 @@ export function PaperTexture() {
                     return state;
                 }
 
-                const localU = (u - 0.74) / 0.22;
-                const eased = gravitySlingshotEase(localU);
-                const pt = evalCubicBezier(
+                return runEarthReturn(
+                    (u - 0.74) / 0.22,
                     pReturnExit.x,
                     pReturnExit.y,
                     retCp1X,
                     retCp1Y,
-                    retCp2X,
-                    retCp2Y,
-                    returnX,
-                    returnY,
-                    eased,
                 );
-                state.x = pt.x;
-                state.y = pt.y;
-                state.angle = Math.atan2(pt.vy, pt.vx);
-                state.zDepth = 1;
-                state.alpha = 1 - smoothstep(0.8, 1.0, localU);
-                state.reentryGlow =
-                    localU > 0.74
-                        ? Math.sin(((localU - 0.74) / 0.26) * Math.PI)
-                        : 0;
-                state.burnStrength =
-                    localU < 0.22 ? (1 - localU / 0.22) * 0.94 : 0;
-                state.phaseName =
-                    localU < 0.22 ? "SLINGSHOT_BURN" : "EARTH_RETURN";
-                return state;
             }
 
             // MISSION 15 ONLY (1 rare mission per 15-mission cycle):
-            // Moon Gravity Slingshot -> Single Dhumketu Comet Flyby -> Earth Return
+            // Earth -> Moon Gravity Slingshot -> Single Dhumketu Comet Flyby -> Earth Splashdown
             const pSlingshot = evalLunarOrbit(
                 moon,
                 slingshotExitPhi,
@@ -2889,28 +4492,14 @@ export function PaperTexture() {
             const cometExitY = comet.y + passSign * 26 * comet.scale;
 
             if (u < 0.24) {
-                const localU = u / 0.24;
-                const eased = gravityTransferEase(localU);
-                const pt = evalCubicBezier(
-                    launchX,
-                    launchY,
-                    tliCp1X,
-                    tliCp1Y,
-                    tliCp2X,
-                    tliCp2Y,
+                return runEarthDeparture(
+                    u / 0.24,
                     pEntry.x,
                     pEntry.y,
-                    eased,
+                    tliCp2X,
+                    tliCp2Y,
+                    "prograde",
                 );
-                state.x = pt.x;
-                state.y = pt.y;
-                state.angle = Math.atan2(pt.vy, pt.vx);
-                state.zDepth = 1;
-                state.alpha = smoothstep(0.0, 0.08, localU);
-                state.burnStrength =
-                    localU < 0.3 ? Math.sin((localU / 0.3) * Math.PI) * 0.92 : 0;
-                state.phaseName = localU < 0.3 ? "TLI_BURN" : "COAST";
-                return state;
             }
 
             if (u < 0.44) {
@@ -2999,32 +4588,13 @@ export function PaperTexture() {
                 return state;
             }
 
-            const localU = (u - 0.78) / 0.18;
-            const eased = smoothstep(0.0, 1.0, localU);
-            const pt = evalCubicBezier(
+            return runEarthReturn(
+                (u - 0.78) / 0.18,
                 cometExitX,
                 cometExitY,
-                cometExitX + width * 0.06,
-                cometExitY + height * 0.18,
-                returnX + width * 0.04,
-                returnY - height * 0.18,
-                returnX,
-                returnY,
-                eased,
+                cometExitX + width * 0.05,
+                cometExitY + height * 0.16,
             );
-            state.x = pt.x;
-            state.y = pt.y;
-            state.angle = Math.atan2(pt.vy, pt.vx);
-            state.zDepth = 1;
-            state.alpha = 1 - smoothstep(0.8, 1.0, localU);
-            state.reentryGlow =
-                localU > 0.72
-                    ? Math.sin(((localU - 0.72) / 0.28) * Math.PI)
-                    : 0;
-            state.burnStrength =
-                localU < 0.18 ? Math.sin((localU / 0.18) * Math.PI) * 0.65 : 0;
-            state.phaseName = "EARTH_RETURN";
-            return state;
         };
 
         const drawOrbitalTrail = (
@@ -3321,6 +4891,7 @@ export function PaperTexture() {
         const drawSpacecraft = (
             mission: CraftRenderState,
             moon: MoonAnchor,
+            earth: EarthAnchor,
             elapsedSec: number,
         ) => {
             const s = moon.isCompact ? 0.66 : 1.0;
@@ -3328,7 +4899,7 @@ export function PaperTexture() {
                 (moon.isCompact ? 0.72 : 0.94) * mission.alpha;
             if (baseAlpha <= 0.01) return;
 
-            // Subtle phase-aware lunar reflection & shadow dimming when near Moon's night side
+            // Subtle phase-aware lunar & Earth-umbra shadow dimming
             const relX = mission.x - moon.x;
             const relY = mission.y - moon.y;
             const distToMoon = Math.hypot(relX, relY);
@@ -3339,9 +4910,32 @@ export function PaperTexture() {
                 isNearMoon &&
                 moon.illumination < 0.85 &&
                 relX * sunDirX < -moon.discR * 0.2;
-            const shadowDim = onDarkSide
+            const moonShadowDim = onDarkSide
                 ? 0.56 + 0.44 * moon.illumination
                 : 1.0;
+
+            // Real Earth cylindrical shadow dimming when coasting through Earth's night side in LEO
+            const eRelX = (mission.x - earth.x) / earth.discR;
+            const eRelY = (mission.y - earth.y) / earth.discR;
+            const eDist = Math.hypot(eRelX, eRelY);
+            let earthShadowDim = 1.0;
+            if (eDist < 2.2 && mission.burnStrength < 0.15 && mission.reentryGlow < 0.1) {
+                const eRelZ = mission.zDepth < 0 ? -0.65 : 0.45;
+                const alongSun =
+                    eRelX * earth.sunX + eRelY * earth.sunY + eRelZ * earth.sunZ;
+                if (alongSun < -0.1) {
+                    const perp = Math.sqrt(
+                        Math.max(
+                            0,
+                            eRelX * eRelX + eRelY * eRelY + eRelZ * eRelZ -
+                                alongSun * alongSun,
+                        ),
+                    );
+                    const inEarthUmbra = 1 - smoothstep(0.84, 1.06, perp);
+                    earthShadowDim = 1 - inEarthUmbra * 0.48;
+                }
+            }
+            const shadowDim = Math.min(moonShadowDim, earthShadowDim);
 
             ctx.save();
             ctx.globalAlpha = baseAlpha * shadowDim;
@@ -3591,29 +5185,68 @@ export function PaperTexture() {
                 ctx.fill();
             }
 
-            // 6. Subtle atmospheric reentry bow shimmer near Earth return horizon
+            // 6. Physically accurate blunt-body bow-shock atmospheric reentry plasma
+            // (Craft flies retrograde heat-shield-first at -7.5*s into Earth's upper atmosphere)
             if (mission.reentryGlow > 0.03) {
-                const rR = 11 * s * (0.65 + 0.35 * mission.reentryGlow);
+                const rg = mission.reentryGlow;
+                const shockR = 12.5 * s * (0.68 + 0.32 * rg);
                 const rGrad = ctx.createRadialGradient(
-                    7.2 * s,
+                    -7.4 * s,
                     0,
                     0,
-                    7.2 * s,
+                    -7.4 * s,
                     0,
-                    rR,
+                    shockR,
                 );
-                rGrad.addColorStop(
-                    0,
-                    `rgba(255, 224, 186, ${0.65 * mission.reentryGlow})`,
-                );
-                rGrad.addColorStop(
-                    0.45,
-                    `rgba(245, 108, 76, ${0.32 * mission.reentryGlow})`,
-                );
-                rGrad.addColorStop(1, "rgba(220, 62, 58, 0)");
+                rGrad.addColorStop(0, `rgba(242, 212, 166, ${0.78 * rg})`);
+                rGrad.addColorStop(0.38, `rgba(228, 128, 72, ${0.46 * rg})`);
+                rGrad.addColorStop(0.72, `rgba(196, 76, 48, ${0.18 * rg})`);
+                rGrad.addColorStop(1, "rgba(168, 52, 38, 0)");
                 ctx.fillStyle = rGrad;
                 ctx.beginPath();
-                ctx.arc(7.2 * s, 0, rR, 0, Math.PI * 2);
+                ctx.arc(-7.4 * s, 0, shockR, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Curved ionized shockwave bow arc ahead of heat shield
+                ctx.strokeStyle = `rgba(240, 186, 122, ${0.74 * rg})`;
+                ctx.lineWidth = 1.35 * s;
+                ctx.beginPath();
+                ctx.arc(
+                    -5.2 * s,
+                    0,
+                    4.4 * s,
+                    Math.PI * 0.62,
+                    Math.PI * 1.38,
+                );
+                ctx.stroke();
+            }
+
+            // 6b. Miniature drogue/main parachute canopy during final Earth descent
+            if (mission.parachuteDeploy > 0.04) {
+                const pd = mission.parachuteDeploy;
+                const chuteDist = (10.5 + pd * 4.5) * s;
+                const chuteR = (3.4 + pd * 2.2) * s;
+                // Delicate suspension risers trailing aft (+X since craft points heat-shield toward splashdown)
+                ctx.strokeStyle = `rgba(206, 194, 174, ${0.52 * pd})`;
+                ctx.lineWidth = 0.55 * s;
+                ctx.beginPath();
+                ctx.moveTo(6.5 * s, 0);
+                ctx.lineTo(chuteDist, -chuteR * 0.72);
+                ctx.moveTo(6.5 * s, 0);
+                ctx.lineTo(chuteDist, chuteR * 0.72);
+                ctx.stroke();
+
+                // Warm muted canopy dome (soft champagne-terracotta)
+                ctx.fillStyle = `rgba(214, 176, 134, ${0.76 * pd})`;
+                ctx.beginPath();
+                ctx.arc(
+                    chuteDist,
+                    0,
+                    chuteR,
+                    -Math.PI * 0.48,
+                    Math.PI * 0.48,
+                );
+                ctx.closePath();
                 ctx.fill();
             }
 
@@ -3642,6 +5275,97 @@ export function PaperTexture() {
             ctx.restore();
         };
 
+        /**
+         * Renders subtle Earth surface interactions:
+         * - Warm coastal launchpad liftoff glow during initial booster ascent
+         * - Expanding muted sea-foam ocean splashdown ripple upon capsule recovery
+         */
+        const drawEarthSurfaceEffects = (
+            mission: CraftRenderState,
+            earth: EarthAnchor,
+        ) => {
+            const s = earth.isCompact ? 0.6 : 1.0;
+
+            if (mission.earthLaunchFlash > 0.02) {
+                const lf = mission.earthLaunchFlash;
+                const r = (6 + lf * 9) * s;
+                const lGrad = ctx.createRadialGradient(
+                    mission.earthLaunchX,
+                    mission.earthLaunchY,
+                    0,
+                    mission.earthLaunchX,
+                    mission.earthLaunchY,
+                    r,
+                );
+                lGrad.addColorStop(0, `rgba(236, 206, 152, ${0.55 * lf})`);
+                lGrad.addColorStop(0.5, `rgba(218, 152, 92, ${0.22 * lf})`);
+                lGrad.addColorStop(1, "rgba(196, 118, 68, 0)");
+                ctx.save();
+                ctx.fillStyle = lGrad;
+                ctx.beginPath();
+                ctx.arc(
+                    mission.earthLaunchX,
+                    mission.earthLaunchY,
+                    r,
+                    0,
+                    Math.PI * 2,
+                );
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // Spent Stage-1 booster separation tumble & residual glow during upper-atmosphere staging
+            if (mission.stageSepPulse > 0.03) {
+                const sep = mission.stageSepPulse;
+                ctx.save();
+                ctx.globalAlpha = sep * (earth.isCompact ? 0.58 : 0.84);
+                ctx.translate(mission.stageSepX, mission.stageSepY);
+                ctx.rotate(mission.stageSepAngle);
+                ctx.fillStyle = "#b8b2a6";
+                ctx.fillRect(-3.1 * s, -0.95 * s, 6.2 * s, 1.9 * s);
+                // Residual warm interstage/nozzle glint
+                ctx.fillStyle = `rgba(232, 186, 126, ${0.72 * sep})`;
+                ctx.beginPath();
+                ctx.arc(-3.2 * s, 0, 1.8 * s * sep, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            if (mission.earthSplashPulse > 0.02) {
+                const sp = mission.earthSplashPulse;
+                const fade = 1 - sp;
+                const ringR = (2.5 + sp * 11) * s;
+                ctx.save();
+                ctx.strokeStyle = `rgba(176, 212, 228, ${0.62 * fade})`;
+                ctx.lineWidth = Math.max(0.6, 1.1 * s * fade);
+                ctx.beginPath();
+                ctx.arc(
+                    mission.earthSplashX,
+                    mission.earthSplashY,
+                    ringR,
+                    0,
+                    Math.PI * 2,
+                );
+                ctx.stroke();
+
+                if (sp < 0.72) {
+                    const innerFade = 1 - sp / 0.72;
+                    ctx.strokeStyle = `rgba(214, 224, 232, ${0.42 * innerFade})`;
+                    ctx.lineWidth = Math.max(0.5, 0.8 * s * innerFade);
+                    ctx.beginPath();
+                    ctx.arc(
+                        mission.earthSplashX,
+                        mission.earthSplashY,
+                        ringR * 0.54,
+                        0,
+                        Math.PI * 2,
+                    );
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+        };
+
         const updateAndDrawSparks = (
             dt: number,
             mission: CraftRenderState,
@@ -3651,7 +5375,29 @@ export function PaperTexture() {
 
             if (!reducedMotion && mission.visible) {
                 sparkEmitAccum += dt;
-                if (mission.burnStrength > 0.12 && sparkEmitAccum >= 0.045) {
+                if (mission.reentryGlow > 0.16 && sparkEmitAccum >= 0.04) {
+                    sparkEmitAccum = 0;
+                    // Ionized reentry plasma embers stream aft (+angle since craft flies retrograde)
+                    const shieldX =
+                        mission.x - Math.cos(mission.angle) * 6.5 * s;
+                    const shieldY =
+                        mission.y - Math.sin(mission.angle) * 6.5 * s;
+                    const spread = (Math.random() - 0.5) * 0.55;
+                    const ejectAngle = mission.angle + spread;
+                    const speed = (22 + Math.random() * 34) * s;
+                    emitSpark(
+                        shieldX,
+                        shieldY,
+                        Math.cos(ejectAngle) * speed,
+                        Math.sin(ejectAngle) * speed,
+                        0.3 + Math.random() * 0.24,
+                        0.7 + Math.random() * 0.8,
+                        "reentry",
+                    );
+                } else if (
+                    mission.burnStrength > 0.12 &&
+                    sparkEmitAccum >= 0.045
+                ) {
                     sparkEmitAccum = 0;
                     const backX = mission.x - Math.cos(mission.angle) * 8.5 * s;
                     const backY = mission.y - Math.sin(mission.angle) * 8.5 * s;
@@ -3711,16 +5457,441 @@ export function PaperTexture() {
                 sp.y += sp.vy * dt;
                 const fade = 1 - sp.age / sp.life;
                 ctx.fillStyle =
-                    sp.kind === "plume"
-                        ? `rgba(255, 224, 178, ${0.58 * fade})`
-                        : sp.kind === "sample"
-                          ? `rgba(176, 228, 255, ${0.65 * fade})`
-                          : `rgba(232, 240, 255, ${0.42 * fade})`;
+                    sp.kind === "reentry"
+                        ? `rgba(232, 146, 86, ${0.64 * fade})`
+                        : sp.kind === "plume"
+                          ? `rgba(232, 206, 162, ${0.56 * fade})`
+                          : sp.kind === "sample"
+                            ? `rgba(176, 220, 238, ${0.62 * fade})`
+                            : `rgba(216, 224, 236, ${0.42 * fade})`;
                 ctx.beginPath();
                 ctx.arc(sp.x, sp.y, sp.size * s * (0.4 + fade * 0.6), 0, Math.PI * 2);
                 ctx.fill();
             }
             ctx.restore();
+        };
+
+        /**
+         * Evaluates a rare, cinematic, physics-defying Alien / UAP Deep-Space Encounter:
+         * - Gravitational micro-warp lensing entry (zero rocket exhaust!)
+         * - Effortless non-ballistic hover & volumetric cyan-emerald reconnaissance scan
+         *   over Earth (with subtle polar aurora response), the Moon, or Dhumketu
+         * - Signature instantaneous right-angle non-inertial vector dart & silent warp-out
+         */
+        const computeAlienEncounter = (
+            elapsedSec: number,
+            moon: MoonAnchor,
+            earth: EarthAnchor,
+            comet: CometAnchor,
+        ): AlienEncounterState => {
+            const inactive: AlienEncounterState = {
+                active: false,
+                phase: "INACTIVE",
+                targetKind: "earth",
+                x: 0,
+                y: 0,
+                tilt: 0,
+                alpha: 0,
+                scale: 1,
+                warpRing: 0,
+                warpX: 0,
+                warpY: 0,
+                scanStrength: 0,
+                scanTargetX: 0,
+                scanTargetY: 0,
+                dartTailX: 0,
+                dartTailY: 0,
+                dartStrength: 0,
+                earthAurora: 0,
+                rimPhase: 0,
+            };
+
+            if (reducedMotion) return inactive;
+
+            let cycleIdx: number;
+            let t: number;
+            if (alienPreviewMode) {
+                cycleIdx = Math.floor(elapsedSec / ALIEN_WINDOW_SEC);
+                t = (elapsedSec % ALIEN_WINDOW_SEC) / ALIEN_WINDOW_SEC;
+            } else {
+                cycleIdx = Math.floor(elapsedSec / ALIEN_CYCLE_SEC);
+                const cycleTime = elapsedSec % ALIEN_CYCLE_SEC;
+                const windowStart = 18;
+                if (
+                    cycleTime < windowStart ||
+                    cycleTime >= windowStart + ALIEN_WINDOW_SEC
+                ) {
+                    return inactive;
+                }
+                t = (cycleTime - windowStart) / ALIEN_WINDOW_SEC;
+            }
+
+            const targetRoll = cycleIdx % 3;
+            const targetKind: "earth" | "moon" | "comet" =
+                targetRoll === 0
+                    ? "earth"
+                    : targetRoll === 1
+                      ? "moon"
+                      : "comet";
+
+            const isCompact = width < 768;
+            const scale = isCompact ? 0.64 : 1.0;
+
+            let warpInX: number;
+            let warpInY: number;
+            let hoverX: number;
+            let hoverY: number;
+            let scanTargetX: number;
+            let scanTargetY: number;
+            let dartEndX: number;
+            let dartEndY: number;
+
+            if (targetKind === "earth") {
+                warpInX = earth.x - earth.discR * 2.55;
+                warpInY = earth.y - earth.discR * 2.15;
+                hoverX = earth.x - earth.discR * 0.58;
+                hoverY = earth.y - earth.discR * 1.48;
+                scanTargetX = earth.x - earth.discR * 0.16;
+                scanTargetY = earth.y - earth.discR * 0.35;
+                // Sharp ~90° right-angle non-inertial escape dart upward-right
+                dartEndX = Math.min(width - 42, hoverX + earth.discR * 2.35);
+                dartEndY = Math.max(48, hoverY - earth.discR * 1.85);
+            } else if (targetKind === "moon") {
+                warpInX = moon.x + moon.discR * 3.1;
+                warpInY = moon.y + moon.discR * 2.2;
+                hoverX = moon.x + moon.discR * 1.55;
+                hoverY = moon.y - moon.discR * 0.92;
+                scanTargetX = moon.x + moon.discR * 0.36;
+                scanTargetY = moon.y - moon.discR * 0.18;
+                dartEndX = Math.min(width - 48, hoverX + moon.discR * 2.8);
+                dartEndY = Math.max(46, hoverY - moon.discR * 1.7);
+            } else {
+                warpInX = comet.x - 190 * scale;
+                warpInY = comet.y + 135 * scale;
+                hoverX = comet.x - 58 * scale;
+                hoverY = comet.y - 46 * scale;
+                scanTargetX = comet.x;
+                scanTargetY = comet.y;
+                dartEndX = Math.max(48, hoverX - 185 * scale);
+                dartEndY = Math.max(46, hoverY - 125 * scale);
+            }
+
+            const hoverBob = Math.sin(elapsedSec * 3.4) * 2.4 * scale;
+            const hoverSway = Math.cos(elapsedSec * 2.1) * 1.6 * scale;
+            const baseState: AlienEncounterState = {
+                ...inactive,
+                active: true,
+                targetKind,
+                scale,
+                scanTargetX,
+                scanTargetY,
+                rimPhase: elapsedSec * 5.2,
+            };
+
+            if (t < 0.14) {
+                const u = t / 0.14;
+                baseState.phase = "WARP_IN";
+                baseState.x = warpInX;
+                baseState.y = warpInY;
+                baseState.alpha = smoothstep(0.18, 0.92, u);
+                baseState.warpRing = Math.sin(u * Math.PI);
+                baseState.warpX = warpInX;
+                baseState.warpY = warpInY;
+                baseState.tilt = -0.08 * (1 - u);
+                return baseState;
+            }
+
+            if (t < 0.34) {
+                const u = smoothstep(0.14, 0.34, t);
+                // Effortless curved anti-gravity glide into silent observation hover
+                const midX = (warpInX + hoverX) * 0.5 + 24 * scale;
+                const midY = (warpInY + hoverY) * 0.5 - 26 * scale;
+                const inv = 1 - u;
+                baseState.phase = "GLIDE_APPROACH";
+                baseState.x =
+                    inv * inv * warpInX + 2 * inv * u * midX + u * u * hoverX;
+                baseState.y =
+                    inv * inv * warpInY + 2 * inv * u * midY + u * u * hoverY;
+                baseState.alpha = 1;
+                baseState.tilt =
+                    Math.sin(u * Math.PI) *
+                    (hoverX >= warpInX ? 0.16 : -0.16);
+                return baseState;
+            }
+
+            if (t < 0.72) {
+                const u = (t - 0.34) / 0.38;
+                const scanEnv =
+                    smoothstep(0.06, 0.24, u) * (1 - smoothstep(0.78, 0.96, u));
+                baseState.phase = "SCAN_HOVER";
+                baseState.x = hoverX + hoverSway;
+                baseState.y = hoverY + hoverBob;
+                baseState.alpha = 1;
+                baseState.tilt = Math.sin(elapsedSec * 1.9) * 0.055;
+                baseState.scanStrength = scanEnv;
+                baseState.earthAurora =
+                    targetKind === "earth" ? scanEnv * 0.9 : 0;
+                return baseState;
+            }
+
+            if (t < 0.88) {
+                // Signature instantaneous right-angle non-inertial UAP vector dart!
+                const u = (t - 0.72) / 0.16;
+                const snapEase = 1 - Math.pow(1 - u, 3.2);
+                const startX = hoverX + hoverSway;
+                const startY = hoverY + hoverBob;
+                const curX = startX + (dartEndX - startX) * snapEase;
+                const curY = startY + (dartEndY - startY) * snapEase;
+                const tailEase = Math.max(0, snapEase - 0.34);
+                baseState.phase = "VECTOR_DART";
+                baseState.x = curX;
+                baseState.y = curY;
+                baseState.dartTailX = startX + (dartEndX - startX) * tailEase;
+                baseState.dartTailY = startY + (dartEndY - startY) * tailEase;
+                baseState.dartStrength = Math.sin(u * Math.PI);
+                baseState.alpha = 1;
+                baseState.tilt = Math.atan2(dartEndY - startY, dartEndX - startX) * 0.18;
+                return baseState;
+            }
+
+            const u = (t - 0.88) / 0.12;
+            baseState.phase = "WARP_OUT";
+            baseState.x = dartEndX;
+            baseState.y = dartEndY;
+            baseState.alpha = 1 - smoothstep(0.1, 0.78, u);
+            baseState.warpRing = Math.sin(u * Math.PI);
+            baseState.warpX = dartEndX;
+            baseState.warpY = dartEndY;
+            return baseState;
+        };
+
+        /**
+         * Renders subtle, cinema-grade Alien / UAP phenomena:
+         * - Gravitational micro-warp lensing rings
+         * - Soft polar emerald-teal aurora shimmer along Earth's magnetic limb
+         * - Volumetric cyan-emerald reconnaissance scan beam with sweeping rings
+         * - Sleek obsidian-iridescent lenticular UAP craft with counter-rotating rim nodes
+         */
+        const drawAlienEncounter = (
+            alien: AlienEncounterState,
+            earth: EarthAnchor,
+            elapsedSec: number,
+        ) => {
+            if (!alien.active) return;
+            const s = alien.scale;
+
+            // 1. Subtle Earth magnetic polar aurora response when UAP scans Earth
+            if (alien.earthAurora > 0.02) {
+                const au = alien.earthAurora;
+                ctx.save();
+                ctx.translate(earth.x, earth.y);
+                ctx.rotate(EARTH_OBLIQUITY_RAD);
+                const arcR = earth.discR * 1.03;
+                const shimmer = 0.78 + 0.22 * Math.sin(elapsedSec * 5.6);
+                const aurGrad = ctx.createRadialGradient(
+                    0,
+                    -earth.discR * 0.88,
+                    earth.discR * 0.06,
+                    0,
+                    -earth.discR * 0.88,
+                    earth.discR * 0.56,
+                );
+                aurGrad.addColorStop(
+                    0,
+                    `rgba(116, 218, 198, ${0.34 * au * shimmer})`,
+                );
+                aurGrad.addColorStop(
+                    0.5,
+                    `rgba(136, 178, 224, ${0.14 * au * shimmer})`,
+                );
+                aurGrad.addColorStop(1, "rgba(104, 152, 210, 0)");
+                ctx.strokeStyle = aurGrad;
+                ctx.lineWidth = Math.max(1.8, 3.4 * earth.scale);
+                ctx.lineCap = "round";
+                ctx.beginPath();
+                ctx.arc(0, 0, arcR, -Math.PI * 0.72, -Math.PI * 0.28);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // 2. Gravitational micro-warp lensing rings on entry & exit
+            if (alien.warpRing > 0.02) {
+                const w = alien.warpRing;
+                const ringR = (6 + (1 - w * 0.45) * 18) * s;
+                ctx.save();
+                const wGrad = ctx.createRadialGradient(
+                    alien.warpX,
+                    alien.warpY,
+                    ringR * 0.2,
+                    alien.warpX,
+                    alien.warpY,
+                    ringR * 1.35,
+                );
+                wGrad.addColorStop(0, `rgba(142, 224, 212, ${0.42 * w})`);
+                wGrad.addColorStop(0.55, `rgba(136, 168, 224, ${0.22 * w})`);
+                wGrad.addColorStop(1, "rgba(110, 146, 210, 0)");
+                ctx.fillStyle = wGrad;
+                ctx.beginPath();
+                ctx.arc(alien.warpX, alien.warpY, ringR * 1.35, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = `rgba(154, 228, 214, ${0.58 * w})`;
+                ctx.lineWidth = 0.95 * s;
+                ctx.beginPath();
+                ctx.ellipse(
+                    alien.warpX,
+                    alien.warpY,
+                    ringR,
+                    ringR * 0.56,
+                    -0.32,
+                    0,
+                    Math.PI * 2,
+                );
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // 3. Sharp right-angle non-inertial vector dart ionized trail
+            if (alien.dartStrength > 0.02) {
+                const ds = alien.dartStrength;
+                ctx.save();
+                const dGrad = ctx.createLinearGradient(
+                    alien.x,
+                    alien.y,
+                    alien.dartTailX,
+                    alien.dartTailY,
+                );
+                dGrad.addColorStop(0, `rgba(152, 230, 216, ${0.68 * ds})`);
+                dGrad.addColorStop(0.45, `rgba(122, 198, 212, ${0.28 * ds})`);
+                dGrad.addColorStop(1, "rgba(96, 164, 206, 0)");
+                ctx.strokeStyle = dGrad;
+                ctx.lineWidth = 1.8 * s;
+                ctx.lineCap = "round";
+                ctx.beginPath();
+                ctx.moveTo(alien.x, alien.y);
+                ctx.lineTo(alien.dartTailX, alien.dartTailY);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // 4. Translucent volumetric cyan-emerald reconnaissance scan cone
+            if (alien.scanStrength > 0.02) {
+                const sc = alien.scanStrength;
+                const dx = alien.scanTargetX - alien.x;
+                const dy = alien.scanTargetY - alien.y;
+                const len = Math.hypot(dx, dy) || 1;
+                const perpX = -dy / len;
+                const perpY = dx / len;
+                const halfBase = Math.min(26 * s, len * 0.24);
+                const pulse = 0.85 + 0.15 * Math.sin(elapsedSec * 7.5);
+
+                ctx.save();
+                const beamGrad = ctx.createLinearGradient(
+                    alien.x,
+                    alien.y,
+                    alien.scanTargetX,
+                    alien.scanTargetY,
+                );
+                beamGrad.addColorStop(
+                    0,
+                    `rgba(138, 224, 208, ${0.34 * sc * pulse})`,
+                );
+                beamGrad.addColorStop(
+                    0.65,
+                    `rgba(108, 204, 192, ${0.14 * sc * pulse})`,
+                );
+                beamGrad.addColorStop(1, "rgba(92, 184, 178, 0)");
+                ctx.fillStyle = beamGrad;
+                ctx.beginPath();
+                ctx.moveTo(alien.x - perpX * 2.2 * s, alien.y - perpY * 2.2 * s);
+                ctx.lineTo(alien.x + perpX * 2.2 * s, alien.y + perpY * 2.2 * s);
+                ctx.lineTo(
+                    alien.scanTargetX + perpX * halfBase,
+                    alien.scanTargetY + perpY * halfBase,
+                );
+                ctx.lineTo(
+                    alien.scanTargetX - perpX * halfBase,
+                    alien.scanTargetY - perpY * halfBase,
+                );
+                ctx.closePath();
+                ctx.fill();
+
+                // Sweeping holographic scan wave moving down the beam
+                const sweepU = (elapsedSec * 1.15) % 1;
+                const sx = alien.x + dx * sweepU;
+                const sy = alien.y + dy * sweepU;
+                const sw = (2.4 + (halfBase - 2.4) * sweepU) * 0.92;
+                ctx.strokeStyle = `rgba(164, 232, 220, ${0.42 * sc * Math.sin(sweepU * Math.PI)})`;
+                ctx.lineWidth = 0.9 * s;
+                ctx.beginPath();
+                ctx.moveTo(sx - perpX * sw, sy - perpY * sw);
+                ctx.lineTo(sx + perpX * sw, sy + perpY * sw);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // 5. Sleek obsidian-iridescent lenticular UAP craft (zero rocket exhaust!)
+            if (alien.alpha > 0.02) {
+                ctx.save();
+                ctx.globalAlpha = alien.alpha * (earth.isCompact ? 0.78 : 0.92);
+                ctx.translate(alien.x, alien.y);
+                ctx.rotate(alien.tilt);
+
+                // Subtle anti-gravity ion aura beneath craft
+                const auraR = 11.5 * s;
+                const aura = ctx.createRadialGradient(0, 0, 0, 0, 0, auraR);
+                aura.addColorStop(0, "rgba(132, 220, 206, 0.34)");
+                aura.addColorStop(0.55, "rgba(112, 178, 210, 0.12)");
+                aura.addColorStop(1, "rgba(96, 152, 200, 0)");
+                ctx.fillStyle = aura;
+                ctx.beginPath();
+                ctx.arc(0, 0, auraR, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Upper translucent cupola dome
+                const domeGrad = ctx.createLinearGradient(0, -4.4 * s, 0, 0);
+                domeGrad.addColorStop(0, "#d4dedc");
+                domeGrad.addColorStop(1, "#6c868a");
+                ctx.fillStyle = domeGrad;
+                ctx.beginPath();
+                ctx.ellipse(0, -1.0 * s, 4.2 * s, 2.5 * s, 0, Math.PI, Math.PI * 2);
+                ctx.fill();
+
+                // Sleek metallic obsidian-silver lenticular disc hull
+                const hullGrad = ctx.createLinearGradient(
+                    -8.5 * s,
+                    0,
+                    8.5 * s,
+                    0,
+                );
+                hullGrad.addColorStop(0, "#5e6a74");
+                hullGrad.addColorStop(0.35, "#c6cec8");
+                hullGrad.addColorStop(0.55, "#d8d0be");
+                hullGrad.addColorStop(1, "#4e5862");
+                ctx.fillStyle = hullGrad;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 8.2 * s, 2.35 * s, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Counter-rotating bioluminescent cyan-teal & warm-gold perimeter nodes
+                for (let n = 0; n < 5; n++) {
+                    const ang = alien.rimPhase + (n * Math.PI * 2) / 5;
+                    const front = Math.sin(ang);
+                    if (front < -0.15) continue;
+                    const nx = Math.cos(ang) * 6.4 * s;
+                    const ny = front * 1.15 * s;
+                    const nodeAlpha = 0.45 + 0.55 * Math.max(0, front);
+                    ctx.fillStyle =
+                        n % 2 === 0
+                            ? `rgba(136, 226, 210, ${nodeAlpha})`
+                            : `rgba(218, 194, 146, ${nodeAlpha})`;
+                    ctx.beginPath();
+                    ctx.arc(nx, ny, 0.85 * s, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                ctx.restore();
+            }
         };
 
         const renderFrame = (dt: number, elapsedSec: number) => {
@@ -3739,10 +5910,20 @@ export function PaperTexture() {
             smoothPointerY += (targetPointerY - smoothPointerY) * ease;
             smoothScrollY += (targetScrollY - smoothScrollY) * ease;
 
-            // Compute live celestial anchors & spacecraft mission state
+            // Compute live celestial anchors, LEO satellite & Earth <-> Moon mission state
+            const nowMs = Date.now();
             const moon = computeMoonAnchor(elapsedSec);
             const comet = computeCometAnchor(elapsedSec);
-            const mission = computeMissionState(elapsedSec, moon, comet);
+            const earth = computeEarthAnchor(elapsedSec);
+            updateEarthSurface(nowMs, earth, lastEarthShadeMs === 0);
+            const leoSat = computeLeoSatellite(elapsedSec, earth);
+            const mission = computeMissionState(elapsedSec, moon, comet, earth);
+            const alien = computeAlienEncounter(
+                elapsedSec,
+                moon,
+                earth,
+                comet,
+            );
 
             // Reset orbital trail cleanly on new mission start
             if (mission.missionNumber !== lastMissionKey || !mission.visible) {
@@ -3755,12 +5936,11 @@ export function PaperTexture() {
             }
 
             // Sample spacecraft flight path into zero-alloc ring buffer
-            // (pause sampling while calmly landed on the Moon so descent trail fades cleanly)
-            if (
-                !reducedMotion &&
-                mission.visible &&
-                mission.phaseName !== "LUNAR_SURFACE"
-            ) {
+            // (pause sampling while landed on Moon or parachuting into Earth's ocean so trail dissolves cleanly)
+            const isRestingOrChute =
+                mission.phaseName === "LUNAR_SURFACE" ||
+                mission.phaseName === "EARTH_SPLASHDOWN";
+            if (!reducedMotion && mission.visible && !isRestingOrChute) {
                 trailSampleAccum += dt;
                 if (trailSampleAccum >= 0.085) {
                     trailSampleAccum = 0;
@@ -3771,7 +5951,7 @@ export function PaperTexture() {
                     slot.valid = true;
                     trailHead = (trailHead + 1) % TRAIL_CAPACITY;
                 }
-            } else if (mission.phaseName === "LUNAR_SURFACE") {
+            } else if (isRestingOrChute) {
                 trailSampleAccum += dt;
                 if (trailSampleAccum >= 0.14) {
                     trailSampleAccum = 0;
@@ -3782,7 +5962,7 @@ export function PaperTexture() {
             }
 
             // Update non-intrusive DOM telemetry attributes only on state change
-            const telemetrySig = `${mission.missionNumber}:${mission.phaseName}`;
+            const telemetrySig = `${mission.missionNumber}:${mission.phaseName}:${mission.launchSiteName}:${alien.phase}`;
             if (containerRef.current && telemetrySig !== lastTelemetrySig) {
                 lastTelemetrySig = telemetrySig;
                 containerRef.current.dataset.missionEra = mission.eraName;
@@ -3791,6 +5971,11 @@ export function PaperTexture() {
                     mission.missionNumber,
                 );
                 containerRef.current.dataset.missionPhase = mission.phaseName;
+                containerRef.current.dataset.launchSpaceport =
+                    mission.launchSiteName;
+                containerRef.current.dataset.alienEvent = alien.active
+                    ? `${alien.phase}:${alien.targetKind}`
+                    : "idle";
             }
 
             const spanW = width + BLEED * 2;
@@ -3885,25 +6070,33 @@ export function PaperTexture() {
                 }
             }
 
-            // Pass A (2.5D Occlusion): Far-side orbital trail, Gateway station & spacecraft behind Moon
+            // Pass A (2.5D Occlusion): Far-side trail, LEO satellite, Lunar Gateway & spacecraft behind Moon/Earth
             ctx.globalAlpha = 1;
             drawOrbitalTrail("behind", moon.isCompact);
+            if (leoSat.zDepth < 0) {
+                drawLeoSatellite(leoSat, earth);
+            }
             if (mission.gatewayVisible && mission.gatewayZ < 0) {
                 drawLunarGateway(mission, moon, elapsedSec);
             }
             if (mission.visible && mission.zDepth < 0) {
-                drawSpacecraft(mission, moon, elapsedSec);
+                drawSpacecraft(mission, moon, earth, elapsedSec);
             }
 
-            // Pass B: Live 10-minute lunar cycle Moon (left) & Dhumketu comet (right)
+            // Pass B: Live 3D Moon (top-left), Dhumketu comet (upper-right) & rotating 3D Planet Earth + ships (bottom-right)
             ctx.globalAlpha = 1;
             drawMoon(elapsedSec, moon);
             drawDhumketu(dt, elapsedSec, comet);
+            drawEarthAndOceanShips(elapsedSec, earth);
 
-            // Pass C: Lunar surface dust/shadow, near-side trail, Gateway, Apollo LEM, spacecraft & sparks
+            // Pass C: Lunar & Earth surface effects, near-side trail, LEO satellite, Gateway, Apollo LEM, spacecraft, sparks & rare UAP
             ctx.globalAlpha = 1;
             drawSurfaceDustAndShadow(mission, moon);
+            drawEarthSurfaceEffects(mission, earth);
             drawOrbitalTrail("front", moon.isCompact);
+            if (leoSat.zDepth >= 0) {
+                drawLeoSatellite(leoSat, earth);
+            }
             if (mission.gatewayVisible && mission.gatewayZ >= 0) {
                 drawLunarGateway(mission, moon, elapsedSec);
             }
@@ -3911,9 +6104,10 @@ export function PaperTexture() {
                 drawLunarModule(mission, moon);
             }
             if (mission.visible && mission.zDepth >= 0) {
-                drawSpacecraft(mission, moon, elapsedSec);
+                drawSpacecraft(mission, moon, earth, elapsedSec);
             }
             updateAndDrawSparks(dt, mission, moon);
+            drawAlienEncounter(alien, earth, elapsedSec);
 
             // Occasional distant gliding star / faint cosmic streak
             if (!reducedMotion) {
