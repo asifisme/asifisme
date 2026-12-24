@@ -82,63 +82,6 @@ export default function HomePage() {
                 <p className="mt-3 font-serif text-base font-medium tracking-[0.04em] sm:mt-3.5 sm:text-xl">
                     {siteConfig.subtitle}
                 </p>
-
-                {/* Direct verifiable identity & social proof strip */}
-                <nav
-                    aria-label="Direct profiles and contact"
-                    className="mt-3.5 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 font-serif text-xs tracking-[0.11em] uppercase text-[var(--ink-muted)] sm:mt-4 sm:gap-x-3 sm:text-[0.82rem]"
-                >
-                    <a
-                        href="https://github.com/asifisme"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex min-h-[32px] items-center transition-colors duration-200 hover:text-[var(--ink-bright)] hover:underline hover:decoration-1 hover:underline-offset-4 sm:min-h-0"
-                    >
-                        GitHub
-                    </a>
-                    <span aria-hidden="true" className="opacity-45">
-                        ·
-                    </span>
-                    <a
-                        href="https://www.linkedin.com/in/asifisme"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex min-h-[32px] items-center transition-colors duration-200 hover:text-[var(--ink-bright)] hover:underline hover:decoration-1 hover:underline-offset-4 sm:min-h-0"
-                    >
-                        LinkedIn
-                    </a>
-                    <span aria-hidden="true" className="opacity-45">
-                        ·
-                    </span>
-                    <a
-                        href="https://cloudsnow.ca"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex min-h-[32px] items-center transition-colors duration-200 hover:text-[var(--ink-bright)] hover:underline hover:decoration-1 hover:underline-offset-4 sm:min-h-0"
-                    >
-                        CloudSnow
-                    </a>
-                    <span aria-hidden="true" className="opacity-45">
-                        ·
-                    </span>
-                    <a
-                        href="https://www.leetcode.com/asifisme"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex min-h-[32px] items-center transition-colors duration-200 hover:text-[var(--ink-bright)] hover:underline hover:decoration-1 hover:underline-offset-4 sm:min-h-0"
-                    >
-                        LeetCode
-                    </a>
-                    <span aria-hidden="true" className="opacity-45">
-                        ·
-                    </span>
-                    <a
-                        href={`mailto:${siteConfig.email}`}
-                        className="inline-flex min-h-[32px] items-center transition-colors duration-200 hover:text-[var(--ink-bright)] hover:underline hover:decoration-1 hover:underline-offset-4 sm:min-h-0"
-                    >
-                        Email
-                    </a>
-                </nav>
             </header>
 
             <TableOfContents />
