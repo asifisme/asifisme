@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChapterLayout } from "@/components/ChapterLayout";
+import { JsonLd } from "@/components/JsonLd";
 import {
     archiveEditions,
     certifications,
@@ -8,17 +9,25 @@ import {
     milestones,
     systemExperiments,
 } from "@/lib/profile-data";
-import { siteConfig } from "@/lib/site-config";
+import { buildBreadcrumbJsonLd, buildPageMetadata } from "@/lib/seo";
 import { withBasePath } from "@/lib/utils";
 
-export const metadata: Metadata = {
-    title: "Archive",
+export const metadata: Metadata = buildPageMetadata({
+    title: "Archive — Editions, Systems Experiments & Milestones",
     description:
-        "Portfolio edition history, technical colophon, systems experiments, and chronological milestones of Asif Faisal.",
-    alternates: {
-        canonical: `${siteConfig.canonicalBaseUrl}/archive/`,
-    },
-};
+        "Portfolio edition archive, technical colophon, systems experiments, and engineering milestones of Asif Faisal.",
+    path: "/archive/",
+    keywords: [
+        "Asif Faisal Archive",
+        "Developer Portfolio Colophon",
+        "Systems Engineering Experiments",
+    ],
+});
+
+const archiveBreadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: "Home", path: "/" },
+    { name: "Archive", path: "/archive/" },
+]);
 
 export default function ArchivePage() {
     return (
@@ -29,6 +38,7 @@ export default function ArchivePage() {
             prev={{ label: "Thoughts", roman: "III", href: "/thoughts/" }}
             next={{ label: "Resume", roman: "V", href: "/resume/" }}
         >
+            <JsonLd data={archiveBreadcrumbJsonLd} />
             <p className="mb-12 text-[1.14rem] leading-[1.76] sm:text-[1.2rem]">
                 A ledger of how this corner of the web has evolved—recording
                 each portfolio edition, systems experiments, the craft choices

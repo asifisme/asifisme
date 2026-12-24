@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ChapterLayout } from "@/components/ChapterLayout";
+import { JsonLd } from "@/components/JsonLd";
 import { PrintResumeButton } from "@/components/PrintResumeButton";
 import {
     certifications,
@@ -10,16 +11,27 @@ import {
     skillGroups,
     workshops,
 } from "@/lib/profile-data";
+import { buildBreadcrumbJsonLd, buildPageMetadata } from "@/lib/seo";
 import { siteConfig } from "@/lib/site-config";
 
-export const metadata: Metadata = {
-    title: "Resume",
+export const metadata: Metadata = buildPageMetadata({
+    title: "Resume (CV) — Full-Stack Engineer & CloudSnow Co-Founder",
     description:
-        "Curriculum vitae of Asif Faisal — Programmer, Entrepreneur, and Co-Founder of CloudSnow specializing in Django, FastAPI, Rust, Go, Next.js, multi-tenant SaaS, and financial platforms.",
-    alternates: {
-        canonical: `${siteConfig.canonicalBaseUrl}/resume/`,
-    },
-};
+        "Curriculum vitae of Asif Faisal — Co-Founder of CloudSnow and Full-Stack / Backend Software Engineer specializing in Python, Django, FastAPI, Rust, Go, Next.js, multi-tenant SaaS, and financial platforms.",
+    path: "/resume/",
+    ogType: "profile",
+    keywords: [
+        "Asif Faisal Resume",
+        "Asif Faisal CV",
+        "Full-Stack Software Developer Resume",
+        "Backend Engineer CV Python Django Rust",
+    ],
+});
+
+const resumeBreadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: "Home", path: "/" },
+    { name: "Resume", path: "/resume/" },
+]);
 
 export default function ResumePage() {
     return (
@@ -31,6 +43,7 @@ export default function ResumePage() {
             hideChapterHeaderOnPrint
             prev={{ label: "Archive", roman: "IV", href: "/archive/" }}
         >
+            <JsonLd data={resumeBreadcrumbJsonLd} />
             {/* On-screen print utility row */}
             <div className="no-print mb-10 flex flex-wrap items-center justify-between gap-4 border-y border-[var(--rule)] py-4">
                 <p className="font-serif text-sm italic text-[var(--ink-muted)]">

@@ -7,6 +7,7 @@ import { FloatingChapterDock } from "@/components/FloatingChapterDock";
 import { JourneyTracker } from "@/components/JourneyTracker";
 import { JsonLd } from "@/components/JsonLd";
 import { PaperTexture } from "@/components/PaperTexture";
+import { ServiceWorkerRegistrar } from "@/components/ServiceWorkerRegistrar";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { siteConfig } from "@/lib/site-config";
 import { withBasePath } from "@/lib/utils";
@@ -34,37 +35,46 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 const ogImageUrl = `${siteConfig.canonicalBaseUrl}/og-image.png`;
+const googleVerification =
+    process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || undefined;
 
 export const metadata: Metadata = {
     metadataBase: new URL(siteConfig.siteUrl),
     title: {
-        default: `${siteConfig.name} — ${siteConfig.subtitle}`,
+        default: `${siteConfig.name} — Tech Founder, Full-Stack Engineer & Systems Architect`,
         template: `%s — ${siteConfig.name}`,
     },
     description: siteConfig.description,
+    applicationName: `${siteConfig.name} Portfolio`,
     keywords: [
         "Asif Faisal",
         "asifisme",
+        "Asif Faisal Portfolio",
+        "CloudSnow Co-Founder",
+        "Tech Founder & Entrepreneur",
+        "Startup Founder Bangladesh Canada",
         "Full-Stack Software Developer",
-        "Backend Engineer",
-        "System Design",
-        "CloudSnow",
-        "Django",
-        "Django REST Framework",
-        "FastAPI",
-        "PostgreSQL",
-        "Rust",
-        "Go",
-        "Next.js",
-        "Multi-Tenant SaaS",
-        "Financial Technology",
-        "Dhaka Bangladesh",
+        "Senior Backend Engineer",
+        "Systems Architect",
+        "System Design Portfolio",
+        "Best Developer Portfolio",
+        "Creative Software Engineer Portfolio",
+        "Python Django FastAPI Developer",
+        "Rust Go Microservices Engineer",
+        "Next.js TypeScript Engineer",
+        "PostgreSQL Multi-Tenant SaaS Architect",
+        "Financial Technology & Double-Entry Ledgers",
+        "Dhaka Bangladesh Software Engineer",
     ],
-    authors: [{ name: siteConfig.name, url: siteConfig.canonicalBaseUrl }],
+    authors: [{ name: siteConfig.name, url: `${siteConfig.canonicalBaseUrl}/` }],
     creator: siteConfig.name,
     publisher: siteConfig.name,
     category: "Technology",
+    classification: "Software Engineering & Entrepreneurship Portfolio",
     referrer: "origin-when-cross-origin",
+    ...(googleVerification
+        ? { verification: { google: googleVerification } }
+        : {}),
     robots: {
         index: true,
         follow: true,
@@ -87,20 +97,20 @@ export const metadata: Metadata = {
         locale: "en_US",
         url: `${siteConfig.canonicalBaseUrl}/`,
         siteName: siteConfig.name,
-        title: `${siteConfig.name} — ${siteConfig.subtitle}`,
+        title: `${siteConfig.name} — Tech Founder, Full-Stack Engineer & Systems Architect`,
         description: siteConfig.description,
         images: [
             {
                 url: ogImageUrl,
                 width: 1200,
                 height: 630,
-                alt: `${siteConfig.name} — ${siteConfig.subtitle}`,
+                alt: `${siteConfig.name} — ${siteConfig.subtitle} & CloudSnow Co-Founder`,
             },
         ],
     },
     twitter: {
         card: "summary_large_image",
-        title: `${siteConfig.name} — ${siteConfig.subtitle}`,
+        title: `${siteConfig.name} — Tech Founder, Full-Stack Engineer & Systems Architect`,
         description: siteConfig.description,
         images: [ogImageUrl],
     },
@@ -117,12 +127,36 @@ const globalJsonLd = {
     "@context": "https://schema.org",
     "@graph": [
         {
+            "@type": "Organization",
+            "@id": `${siteConfig.canonicalBaseUrl}/#cloudsnow`,
+            name: "CloudSnow",
+            url: "https://cloudsnow.ca",
+            description:
+                "Canada-based software development and technology solutions company specializing in business automation, multi-tenant SaaS platforms, e-commerce engineering, and digital transformation.",
+            founder: {
+                "@id": `${siteConfig.canonicalBaseUrl}/#person`,
+            },
+            areaServed: ["Canada", "Bangladesh", "Worldwide"],
+            knowsAbout: [
+                "Multi-Tenant SaaS",
+                "Business Automation",
+                "E-Commerce Platforms",
+                "Financial Technology",
+                "Backend Architecture",
+            ],
+        },
+        {
             "@type": "Person",
             "@id": `${siteConfig.canonicalBaseUrl}/#person`,
             name: siteConfig.name,
-            jobTitle: siteConfig.subtitle,
+            alternateName: ["asifisme", "Asif Faisal CloudSnow"],
+            jobTitle:
+                "Co-Founder & Tech Entrepreneur · Full-Stack & Backend Software Engineer",
             description: siteConfig.headline,
             url: `${siteConfig.canonicalBaseUrl}/`,
+            mainEntityOfPage: {
+                "@id": `${siteConfig.canonicalBaseUrl}/#profilepage`,
+            },
             image: `${siteConfig.canonicalBaseUrl}${siteConfig.portraitPath}`,
             email: `mailto:${siteConfig.email}`,
             address: {
@@ -131,36 +165,81 @@ const globalJsonLd = {
                 addressCountry: "BD",
             },
             worksFor: {
-                "@type": "Organization",
-                name: "CloudSnow",
-                url: "https://cloudsnow.ca",
+                "@id": `${siteConfig.canonicalBaseUrl}/#cloudsnow`,
             },
+            hasOccupation: [
+                {
+                    "@type": "Occupation",
+                    name: "Technology Founder & Entrepreneur",
+                    description:
+                        "Co-Founder leading software architecture, product engineering, and remote delivery at CloudSnow (cloudsnow.ca).",
+                },
+                {
+                    "@type": "Occupation",
+                    name: "Full-Stack & Backend Software Engineer",
+                    description:
+                        "Architecting distributed backends, multi-tenant SaaS platforms, and double-entry financial ledgers using Python, Django, FastAPI, Rust, Go, PostgreSQL, and Next.js.",
+                },
+            ],
             alumniOf: {
                 "@type": "CollegeOrUniversity",
                 name: "Jashore University of Science and Technology",
+                sameAs: "https://just.edu.bd",
             },
+            hasCredential: [
+                {
+                    "@type": "EducationalOccupationalCredential",
+                    name: "BBA in Finance and Banking",
+                    credentialCategory: "degree",
+                    recognizedBy: {
+                        "@type": "CollegeOrUniversity",
+                        name: "Jashore University of Science and Technology",
+                    },
+                },
+                {
+                    "@type": "EducationalOccupationalCredential",
+                    name: "Data Analysis with Python (EDGE Project)",
+                    credentialCategory: "certificate",
+                    recognizedBy: {
+                        "@type": "Organization",
+                        name: "Bangladesh Computer Council (BCC), ICT Division",
+                    },
+                },
+            ],
             sameAs: siteConfig.socials.map((s) => s.href),
             knowsAbout: [
+                "Entrepreneurship",
+                "SaaS Architecture",
                 "Backend Engineering",
                 "System Design",
                 "Distributed Systems",
                 "Python",
                 "Django",
+                "Django REST Framework",
                 "FastAPI",
                 "Rust",
                 "Go",
+                "TypeScript",
+                "Next.js",
                 "PostgreSQL",
+                "Redis",
                 "Multi-Tenant SaaS",
+                "Double-Entry Accounting Ledgers",
                 "Financial Technology",
+                "Docker & Linux DevOps",
             ],
         },
         {
             "@type": "WebSite",
             "@id": `${siteConfig.canonicalBaseUrl}/#website`,
             name: `${siteConfig.name} — ${siteConfig.subtitle}`,
+            alternateName: "asifisme",
             url: `${siteConfig.canonicalBaseUrl}/`,
             description: siteConfig.description,
             inLanguage: "en",
+            publisher: {
+                "@id": `${siteConfig.canonicalBaseUrl}/#person`,
+            },
             author: {
                 "@id": `${siteConfig.canonicalBaseUrl}/#person`,
             },
@@ -198,6 +277,7 @@ export default function RootLayout({
                 <ThemeProvider>
                     <AmbientAudioProvider>
                         <JourneyTracker />
+                        <ServiceWorkerRegistrar />
                         <AmbientAudioPlayer />
                         <FloatingChapterDock />
                         <div className="relative z-10 min-h-dvh">

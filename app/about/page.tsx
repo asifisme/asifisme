@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ChapterLayout } from "@/components/ChapterLayout";
 import { CopyEmailButton } from "@/components/CopyEmailButton";
+import { JsonLd } from "@/components/JsonLd";
 import {
     certifications,
     education,
@@ -10,17 +11,40 @@ import {
     skillGroups,
     workshops,
 } from "@/lib/profile-data";
+import { buildBreadcrumbJsonLd, buildPageMetadata } from "@/lib/seo";
 import { siteConfig } from "@/lib/site-config";
 import portraitImg from "@/public/asif.jpeg";
 
-export const metadata: Metadata = {
-    title: "About",
+export const metadata: Metadata = buildPageMetadata({
+    title: "About — Tech Founder & Full-Stack Engineer",
     description:
-        "Background, CloudSnow co-founder story, Finance & Banking foundation, teaching, credentials, and correspondence of Asif Faisal.",
-    alternates: {
-        canonical: `${siteConfig.canonicalBaseUrl}/about/`,
+        "Meet Asif Faisal — Co-Founder of CloudSnow, Full-Stack & Backend Software Engineer, and Finance & Banking graduate building SaaS platforms, automation, and financial systems.",
+    path: "/about/",
+    ogType: "profile",
+    keywords: [
+        "About Asif Faisal",
+        "CloudSnow Co-Founder",
+        "Finance and Banking Software Engineer",
+        "JUST Alumni Developer",
+        "Full-Stack Engineer Bangladesh",
+    ],
+});
+
+const aboutJsonLd = [
+    buildBreadcrumbJsonLd([
+        { name: "Home", path: "/" },
+        { name: "About", path: "/about/" },
+    ]),
+    {
+        "@context": "https://schema.org",
+        "@type": "ProfilePage",
+        url: `${siteConfig.canonicalBaseUrl}/about/`,
+        name: `About ${siteConfig.name}`,
+        mainEntity: {
+            "@id": `${siteConfig.canonicalBaseUrl}/#person`,
+        },
     },
-};
+];
 
 export default function AboutPage() {
     return (
@@ -30,6 +54,7 @@ export default function AboutPage() {
             chapterSlug="about"
             next={{ label: "Work", roman: "II", href: "/work/" }}
         >
+            <JsonLd data={aboutJsonLd} />
             {/* Opening Narrative with Floated Monochrome Portrait & Two-Line Drop Cap */}
             <section
                 aria-label="Biography"

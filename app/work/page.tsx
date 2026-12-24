@@ -1,22 +1,61 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChapterLayout } from "@/components/ChapterLayout";
+import { JsonLd } from "@/components/JsonLd";
 import {
     activeProjects,
     experiences,
     selectedWork,
     workshops,
 } from "@/lib/profile-data";
+import { buildBreadcrumbJsonLd, buildPageMetadata } from "@/lib/seo";
 import { siteConfig } from "@/lib/site-config";
 
-export const metadata: Metadata = {
-    title: "Work",
+export const metadata: Metadata = buildPageMetadata({
+    title: "Work & Ventures — CloudSnow, SaaS Platforms & Backend Systems",
     description:
-        "CloudSnow ventures, selected production platforms, active 2026 initiatives, and engineering chronicle of Asif Faisal.",
-    alternates: {
-        canonical: `${siteConfig.canonicalBaseUrl}/work/`,
+        "Selected engineering portfolio of Asif Faisal: CloudSnow ventures, multi-tenant SaaS e-commerce, double-entry accounting ledgers, bilingual GovTech portals, Rust microservices, and healthcare APIs.",
+    path: "/work/",
+    keywords: [
+        "Asif Faisal Projects",
+        "CloudSnow SaaS Portfolio",
+        "Multi-Tenant SaaS Architecture",
+        "Double-Entry Accounting Engine",
+        "Backend Software Developer Portfolio",
+    ],
+});
+
+const workJsonLd = [
+    buildBreadcrumbJsonLd([
+        { name: "Home", path: "/" },
+        { name: "Work", path: "/work/" },
+    ]),
+    {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        url: `${siteConfig.canonicalBaseUrl}/work/`,
+        name: `Work & Production Systems — ${siteConfig.name}`,
+        description:
+            "Production software platforms, SaaS ventures, and distributed backend systems engineered by Asif Faisal.",
+        author: { "@id": `${siteConfig.canonicalBaseUrl}/#person` },
+        mainEntity: {
+            "@type": "ItemList",
+            itemListElement: selectedWork.map((project, index) => ({
+                "@type": "ListItem",
+                position: index + 1,
+                item: {
+                    "@type": "SoftwareApplication",
+                    name: project.title,
+                    applicationCategory: project.context,
+                    operatingSystem: "Web / Cloud",
+                    description: project.summary,
+                    author: { "@id": `${siteConfig.canonicalBaseUrl}/#person` },
+                    ...(project.href ? { url: project.href } : {}),
+                },
+            })),
+        },
     },
-};
+];
 
 export default function WorkPage() {
     return (
@@ -27,6 +66,7 @@ export default function WorkPage() {
             prev={{ label: "About", roman: "I", href: "/about/" }}
             next={{ label: "Thoughts", roman: "III", href: "/thoughts/" }}
         >
+            <JsonLd data={workJsonLd} />
             {/* Opening Epigraph */}
             <p className="mb-12 text-[1.15rem] leading-[1.76] sm:text-[1.22rem]">
                 As Co-Founder of{" "}
