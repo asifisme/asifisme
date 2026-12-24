@@ -165,7 +165,7 @@ const TOTAL_STORY_ERAS = 3;
 const ERA_NAMES: readonly string[] = [
     "Apollo Lunar Program",
     "Lunar Gateway Resupply",
-    "Dhumketu Gravity Slingshot",
+    "Artemis Lunar & Dhumketu Finale",
 ];
 const TRAIL_CAPACITY = 30;
 const SPARK_POOL_SIZE = 24;
@@ -1894,11 +1894,11 @@ export function PaperTexture() {
                 dustSiteAngle: 0,
                 reentryGlow: 0,
                 variant:
-                    eraIdx === 0
-                        ? "apollo"
-                        : eraIdx === 1
-                          ? "capsule"
-                          : "probe",
+                    eraIdx === 1
+                        ? "capsule"
+                        : eraIdx === 2 && missionInEra === 5
+                          ? "probe"
+                          : "apollo",
                 eraName,
                 missionInEra,
                 missionNumber,
@@ -2666,10 +2666,214 @@ export function PaperTexture() {
             }
 
             // =================================================================
-            // ERA III (Missions 11..15): MOON GRAVITY SLINGSHOT -> DHUMKETU COMET
-            // - Mission 13 (3/5): Direct Lunar Surface Refuel -> Launch to Dhumketu!
-            // - Missions 11, 12, 14, 15: Powered Lunar Gravity Slingshot -> Dhumketu
+            // ERA III (Missions 11..15): ARTEMIS DEEP LUNAR PROGRAM
+            // - Missions 11, 12, 13, 14: Pure Earth <-> Moon missions (varied
+            //   direct landings & gravity-assisted lunar expeditions)
+            // - Mission 15 ONLY (1 rare mission per 15-mission cycle!):
+            //   Grand Finale — Moon Gravity Slingshot -> Single Dhumketu Flyby!
             // =================================================================
+            if (eraIdx === 2 && missionInEra < 5) {
+                if (missionInEra === 1 || missionInEra === 3) {
+                    return runDirectExpressLanding();
+                }
+
+                // Missions 12 & 14: High-inclination Lunar Gravity Orbit + Surface Touchdown
+                if (u < 0.26) {
+                    const localU = u / 0.26;
+                    const eased = gravityTransferEase(localU);
+                    const pt = evalCubicBezier(
+                        launchX,
+                        launchY,
+                        tliCp1X,
+                        tliCp1Y,
+                        tliCp2X,
+                        tliCp2Y,
+                        pEntry.x,
+                        pEntry.y,
+                        eased,
+                    );
+                    const prograde = Math.atan2(pt.vy, pt.vx);
+                    state.x = pt.x;
+                    state.y = pt.y;
+                    state.zDepth = 1;
+                    state.alpha = smoothstep(0.0, 0.08, localU);
+                    if (localU < 0.28) {
+                        state.angle = prograde;
+                        state.burnStrength =
+                            Math.sin((localU / 0.28) * Math.PI) * 0.94;
+                        state.phaseName = "TLI_BURN";
+                    } else if (localU < 0.78) {
+                        state.angle = prograde;
+                        state.phaseName = "COAST";
+                    } else if (localU < 0.9) {
+                        const flipT = smoothstep(0.78, 0.9, localU);
+                        state.angle = prograde + Math.PI * flipT;
+                        state.rcsPulse = Math.sin(flipT * Math.PI);
+                        state.phaseName = "COAST";
+                    } else {
+                        const loiT = (localU - 0.9) / 0.1;
+                        state.angle = prograde + Math.PI;
+                        state.burnStrength = Math.sin(loiT * Math.PI) * 0.7;
+                        state.phaseName = "LOI_BURN";
+                    }
+                    return state;
+                }
+
+                if (u < 0.74) {
+                    const localU = (u - 0.26) / 0.48;
+                    const totalSweep =
+                        returnExitPhi - entryPhi + orbitDir * Math.PI * 2;
+                    const keplerU =
+                        localU + 0.035 * Math.sin(localU * Math.PI * 2);
+                    const phi = entryPhi + totalSweep * keplerU;
+                    const orb = evalLunarOrbit(
+                        moon,
+                        phi,
+                        rxMult,
+                        ryMult,
+                        orbitTilt,
+                        orbitDir,
+                    );
+                    const prograde = Math.atan2(orb.ty, orb.tx);
+                    const flipBack = smoothstep(0.0, 0.1, localU);
+                    state.x = orb.x;
+                    state.y = orb.y;
+                    state.zDepth = orb.zDepth;
+                    state.angle = prograde + Math.PI * (1 - flipBack);
+                    state.phaseName = "LUNAR_ORBIT";
+
+                    if (localU >= 0.2 && localU <= 0.82) {
+                        const sepPhi = entryPhi + totalSweep * 0.2;
+                        const dockPhi = entryPhi + totalSweep * 0.82;
+                        const pSep = evalLunarOrbit(
+                            moon,
+                            sepPhi,
+                            rxMult,
+                            ryMult,
+                            orbitTilt,
+                            orbitDir,
+                        );
+                        const pDock = evalLunarOrbit(
+                            moon,
+                            dockPhi,
+                            rxMult,
+                            ryMult,
+                            orbitTilt,
+                            orbitDir,
+                        );
+                        const lemSiteAngle = landingSiteAngle;
+                        const lemLandX =
+                            moon.x + Math.cos(lemSiteAngle) * lemTouchdownR;
+                        const lemLandY =
+                            moon.y + Math.sin(lemSiteAngle) * lemTouchdownR;
+                        const lemHoverX =
+                            lemLandX +
+                            Math.cos(lemSiteAngle) * moon.discR * 0.48;
+                        const lemHoverY =
+                            lemLandY +
+                            Math.sin(lemSiteAngle) * moon.discR * 0.48;
+
+                        state.lemVisible = true;
+                        if (localU < 0.42) {
+                            const dT = smoothstep(0.2, 0.42, localU);
+                            const brakeEase = 1 - Math.pow(1 - dT, 1.75);
+                            const pt = evalCubicBezier(
+                                pSep.x,
+                                pSep.y,
+                                pSep.x + pSep.tx * moon.discR * 0.45,
+                                pSep.y + pSep.ty * moon.discR * 0.45,
+                                lemHoverX,
+                                lemHoverY,
+                                lemLandX,
+                                lemLandY,
+                                brakeEase,
+                            );
+                            state.lemX = pt.x;
+                            state.lemY = pt.y;
+                            state.lemAngle = lemSiteAngle;
+                            state.lemBurn =
+                                (1 - smoothstep(0.86, 1.0, dT)) *
+                                (0.5 + 0.5 * Math.sin(dT * Math.PI));
+                            state.surfaceDust =
+                                smoothstep(0.55, 0.94, dT) *
+                                (1 - smoothstep(0.94, 1.0, dT) * 0.65);
+                            state.dustSiteAngle = lemSiteAngle;
+                            state.phaseName = "LEM_DESCENT";
+                        } else if (localU < 0.62) {
+                            const sT = (localU - 0.42) / 0.2;
+                            state.lemX = lemLandX;
+                            state.lemY = lemLandY;
+                            state.lemAngle = lemSiteAngle;
+                            state.lemBurn = 0;
+                            state.lemSurfaceGlow = Math.sin(sT * Math.PI);
+                            state.dustSiteAngle = lemSiteAngle;
+                            state.phaseName = "LUNAR_SURFACE";
+                        } else {
+                            const aT = smoothstep(0.62, 0.82, localU);
+                            const pt = evalCubicBezier(
+                                lemLandX,
+                                lemLandY,
+                                lemHoverX,
+                                lemHoverY,
+                                pDock.x - pDock.tx * moon.discR * 0.45,
+                                pDock.y - pDock.ty * moon.discR * 0.45,
+                                pDock.x,
+                                pDock.y,
+                                aT,
+                            );
+                            state.lemX = pt.x;
+                            state.lemY = pt.y;
+                            state.lemAngle = lerpAngle(
+                                lemSiteAngle,
+                                Math.atan2(pt.vy, pt.vx),
+                                smoothstep(0.15, 0.85, aT),
+                            );
+                            state.lemBurn = Math.sin(aT * Math.PI) * 0.88;
+                            state.surfaceDust =
+                                aT < 0.22 ? (1 - aT / 0.22) * 0.85 : 0;
+                            state.dustSiteAngle = lemSiteAngle;
+                            state.phaseName = "LEM_ASCENT";
+                        }
+                    }
+
+                    if (localU > 0.92) {
+                        state.burnStrength = ((localU - 0.92) / 0.08) * 0.92;
+                        state.phaseName = "SLINGSHOT_BURN";
+                    }
+                    return state;
+                }
+
+                const localU = (u - 0.74) / 0.22;
+                const eased = gravitySlingshotEase(localU);
+                const pt = evalCubicBezier(
+                    pReturnExit.x,
+                    pReturnExit.y,
+                    retCp1X,
+                    retCp1Y,
+                    retCp2X,
+                    retCp2Y,
+                    returnX,
+                    returnY,
+                    eased,
+                );
+                state.x = pt.x;
+                state.y = pt.y;
+                state.angle = Math.atan2(pt.vy, pt.vx);
+                state.zDepth = 1;
+                state.alpha = 1 - smoothstep(0.8, 1.0, localU);
+                state.reentryGlow =
+                    localU > 0.74
+                        ? Math.sin(((localU - 0.74) / 0.26) * Math.PI)
+                        : 0;
+                state.burnStrength =
+                    localU < 0.22 ? (1 - localU / 0.22) * 0.94 : 0;
+                state.phaseName =
+                    localU < 0.22 ? "SLINGSHOT_BURN" : "EARTH_RETURN";
+                return state;
+            }
+
+            // MISSION 15 ONLY (1 rare mission per 15-mission cycle):
+            // Moon Gravity Slingshot -> Single Dhumketu Comet Flyby -> Earth Return
             const pSlingshot = evalLunarOrbit(
                 moon,
                 slingshotExitPhi,
@@ -2683,124 +2887,6 @@ export function PaperTexture() {
             const cometPassY = comet.y - passSign * 14 * comet.scale;
             const cometExitX = comet.x + 14 * comet.scale;
             const cometExitY = comet.y + passSign * 26 * comet.scale;
-
-            if (missionInEra === 3 && u < 0.68) {
-                // Direct Lunar Refuel Stop -> Direct Launch Straight to Dhumketu!
-                const refuelSiteAngle = 0.14;
-                const rLandX =
-                    moon.x + Math.cos(refuelSiteAngle) * craftTouchdownR;
-                const rLandY =
-                    moon.y + Math.sin(refuelSiteAngle) * craftTouchdownR;
-                const rRadialOut = refuelSiteAngle;
-                const rHoverX =
-                    rLandX + Math.cos(rRadialOut) * moon.discR * 0.72;
-                const rHoverY =
-                    rLandY + Math.sin(rRadialOut) * moon.discR * 0.72;
-
-                if (u < 0.24) {
-                    const localU = u / 0.24;
-                    const eased = gravityTransferEase(localU);
-                    const pt = evalCubicBezier(
-                        launchX,
-                        launchY,
-                        launchX - (launchX - rHoverX) * 0.35,
-                        launchY - (launchY - rHoverY) * 0.55,
-                        rHoverX + Math.cos(rRadialOut) * moon.discR * 1.6,
-                        rHoverY + Math.sin(rRadialOut) * moon.discR * 1.6,
-                        rHoverX,
-                        rHoverY,
-                        eased,
-                    );
-                    const prograde = Math.atan2(pt.vy, pt.vx);
-                    state.x = pt.x;
-                    state.y = pt.y;
-                    state.zDepth = 1;
-                    state.alpha = smoothstep(0.0, 0.08, localU);
-                    if (localU < 0.28) {
-                        state.angle = prograde;
-                        state.burnStrength =
-                            Math.sin((localU / 0.28) * Math.PI) * 0.92;
-                        state.phaseName = "TLI_BURN";
-                    } else if (localU < 0.74) {
-                        state.angle = prograde;
-                        state.phaseName = "DIRECT_APPROACH";
-                    } else {
-                        const flipT = smoothstep(0.74, 1.0, localU);
-                        state.angle = lerpAngle(prograde, rRadialOut, flipT);
-                        state.rcsPulse = Math.sin(flipT * Math.PI);
-                        state.phaseName = "DIRECT_APPROACH";
-                    }
-                    return state;
-                }
-
-                if (u < 0.34) {
-                    const dT = smoothstep(0.24, 0.34, u);
-                    const brakeEase = 1 - Math.pow(1 - dT, 2.0);
-                    state.x = rHoverX + (rLandX - rHoverX) * brakeEase;
-                    state.y = rHoverY + (rLandY - rHoverY) * brakeEase;
-                    state.angle = rRadialOut;
-                    state.zDepth = 1;
-                    state.burnStrength =
-                        (1 - smoothstep(0.86, 1.0, dT)) *
-                        (0.45 + 0.55 * Math.sin(dT * Math.PI));
-                    state.landingGear = smoothstep(0.35, 0.85, dT);
-                    state.surfaceDust =
-                        smoothstep(0.5, 0.94, dT) *
-                        (1 - smoothstep(0.94, 1.0, dT) * 0.7);
-                    state.dustSiteAngle = refuelSiteAngle;
-                    state.phaseName = "DIRECT_DESCENT";
-                    return state;
-                }
-
-                if (u < 0.43) {
-                    const sT = (u - 0.34) / 0.09;
-                    state.x = rLandX;
-                    state.y = rLandY;
-                    state.angle = rRadialOut;
-                    state.zDepth = 1;
-                    state.landingGear = 1;
-                    state.surfaceBeacon = Math.sin(sT * Math.PI);
-                    state.dustSiteAngle = refuelSiteAngle;
-                    state.phaseName = "LUNAR_SURFACE";
-                    return state;
-                }
-
-                // Direct liftoff off the Moon straight across the galaxy toward Dhumketu!
-                const localU = (u - 0.43) / 0.25;
-                const eased = gravitySlingshotEase(localU);
-                const pt = evalCubicBezier(
-                    rLandX,
-                    rLandY,
-                    rLandX + Math.cos(rRadialOut) * moon.discR * 2.6,
-                    rLandY +
-                        Math.sin(rRadialOut) * moon.discR * 2.6 +
-                        passSign * height * 0.08,
-                    cometPassX - width * 0.16,
-                    cometPassY + passSign * height * 0.07,
-                    cometPassX,
-                    cometPassY,
-                    eased,
-                );
-                state.x = pt.x;
-                state.y = pt.y;
-                state.zDepth = 1;
-                state.angle = lerpAngle(
-                    rRadialOut,
-                    Math.atan2(pt.vy, pt.vx),
-                    smoothstep(0.05, 0.32, localU),
-                );
-                state.landingGear = 1 - smoothstep(0.02, 0.14, localU);
-                state.burnStrength =
-                    localU < 0.3
-                        ? 0.45 + 0.55 * Math.sin((localU / 0.3) * Math.PI)
-                        : 0;
-                state.surfaceDust =
-                    localU < 0.12 ? (1 - localU / 0.12) * 0.9 : 0;
-                state.dustSiteAngle = refuelSiteAngle;
-                state.phaseName =
-                    localU < 0.3 ? "DIRECT_LIFTOFF" : "COMET_INTERCEPT";
-                return state;
-            }
 
             if (u < 0.24) {
                 const localU = u / 0.24;
@@ -2945,7 +3031,8 @@ export function PaperTexture() {
             targetLayer: "behind" | "front",
             isCompact: boolean,
         ) => {
-            const baseOpacity = isCompact ? 0.095 : 0.145;
+            // Keep orbital path an ultra-fine navigational hairline (never a comet tail)
+            const baseOpacity = isCompact ? 0.065 : 0.095;
             ctx.save();
             ctx.lineCap = "round";
             ctx.lineWidth = isCompact ? 0.65 : 0.85;
