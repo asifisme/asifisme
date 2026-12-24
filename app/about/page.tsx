@@ -11,7 +11,7 @@ import {
     workshops,
 } from "@/lib/profile-data";
 import { siteConfig } from "@/lib/site-config";
-import { withBasePath } from "@/lib/utils";
+import portraitImg from "@/public/asif.jpeg";
 
 export const metadata: Metadata = {
     title: "About",
@@ -37,7 +37,7 @@ export default function AboutPage() {
             >
                 <figure className="mx-auto mb-6 aspect-square w-[156px] overflow-hidden rounded-none border border-[var(--ink)] sm:float-left sm:mx-0 sm:mt-1.5 sm:mr-6 sm:mb-2 sm:w-[168px]">
                     <Image
-                        src={withBasePath(siteConfig.portraitPath)}
+                        src={portraitImg}
                         alt="Portrait of Asif Faisal"
                         width={336}
                         height={336}

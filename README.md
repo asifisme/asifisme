@@ -6,6 +6,9 @@
 <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=22&duration=3000&pause=1000&color=2F81F7&center=true&vCenter=true&width=600&lines=Full+Stack+Software+Developer;Microservices+%7C+APIs+%7C+Cloud;Python+%7C+Go+%7C+Rust+%7C+React" alt="Typing animation" />
 
 <p>
+  <a href="https://asifisme.github.io/asifisme/">
+    <img src="https://img.shields.io/badge/Portfolio-Live_Site-F54242?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Portfolio" />
+  </a>
   <a href="https://www.linkedin.com/in/asifisme">
     <img src="https://img.shields.io/badge/LinkedIn-asifisme-0077B5?style=for-the-badge&logo=linkedin" alt="LinkedIn" />
   </a>
@@ -123,6 +126,16 @@ I focus on writing clean, maintainable code, designing efficient system architec
 Feel free to contact me for software development, collaborations, or professional opportunities.
 
 </div>
+
+### 🌐 Portfolio Website
+
+Explore my live personal portfolio, projects, and backend system design essays:
+
+<a href="https://asifisme.github.io/asifisme/">
+  <img src="https://img.shields.io/badge/Visit_Portfolio-asifisme.github.io%2Fasifisme-F54242?style=for-the-badge&logo=githubpages&logoColor=white" alt="Visit Portfolio" />
+</a>
+
+- **Live URL:** [https://asifisme.github.io/asifisme/](https://asifisme.github.io/asifisme/)
 
 ### 📧 Email Address
 
