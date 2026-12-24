@@ -1,0 +1,136 @@
+import Link from "next/link";
+import { JourneyFooterNote } from "@/components/JourneyFooterNote";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { siteConfig } from "@/lib/site-config";
+import { cn } from "@/lib/utils";
+
+export interface ChapterNavTarget {
+    label: string;
+    roman: string;
+    href: string;
+}
+
+interface ChapterFooterProps {
+    prev?: ChapterNavTarget;
+    next?: ChapterNavTarget;
+    wide?: boolean;
+    chapterSlug?: string;
+}
+
+export function ChapterFooter({
+    prev,
+    next,
+    wide = false,
+    chapterSlug,
+}: ChapterFooterProps) {
+    return (
+        <footer
+            className={cn(
+                "no-print mx-auto mt-16 w-full px-5 pb-28 sm:mt-24 sm:px-6 sm:pb-28",
+                wide ? "max-w-[728px]" : "max-w-[668px]",
+            )}
+        >
+            <nav
+                aria-label="Chapter navigation"
+                className="border-t border-[var(--rule)] pt-7 sm:pt-8"
+            >
+                <JourneyFooterNote
+                    variant="chapter"
+                    chapterSlug={chapterSlug}
+                />
+
+                {/* Mobile-first comfortable prev/next tap controls */}
+                {(prev || next) && (
+                    <div className="mb-7 flex items-center justify-between gap-3 sm:hidden">
+                        <div className="min-w-0">
+                            {prev && (
+                                <Link
+                                    href={prev.href}
+                                    className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[var(--rule)] bg-[#110608]/75 px-3.5 py-2 font-serif text-xs tracking-[0.1em] uppercase text-[var(--ink)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink-bright)] active:scale-[0.98]"
+                                >
+                                    <span aria-hidden="true">←</span>
+                                    <span>
+                                        {prev.roman} · {prev.label}
+                                    </span>
+                                </Link>
+                            )}
+                        </div>
+                        <div className="min-w-0 text-right">
+                            {next && (
+                                <Link
+                                    href={next.href}
+                                    className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[var(--rule)] bg-[#110608]/75 px-3.5 py-2 font-serif text-xs tracking-[0.1em] uppercase text-[var(--ink)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink-bright)] active:scale-[0.98]"
+                                >
+                                    <span>
+                                        {next.roman} · {next.label}
+                                    </span>
+                                    <span aria-hidden="true">→</span>
+                                </Link>
+                            )}
+                        </div>
+                    </div>
+                )}
+
+                {/* Desktop 3-column book folio footer */}
+                <div className="grid grid-cols-1 items-center sm:grid-cols-3 sm:gap-4">
+                    <div className="hidden sm:block">
+                        {prev && (
+                            <Link
+                                href={prev.href}
+                                className="group inline-flex items-baseline gap-2 font-serif text-sm tracking-[0.09em] uppercase text-[var(--ink)] transition-colors hover:text-[var(--ink-bright)]"
+                            >
+                                <span
+                                    aria-hidden="true"
+                                    className="transition-transform duration-200 group-hover:-translate-x-0.5"
+                                >
+                                    ←
+                                </span>
+                                <span>
+                                    {prev.roman} · {prev.label}
+                                </span>
+                            </Link>
+                        )}
+                    </div>
+
+                    <div className="flex flex-col items-center gap-2 text-center">
+                        <Link
+                            href="/"
+                            className="editorial-link inline-flex min-h-[40px] items-center px-3 font-serif text-sm tracking-[0.12em] uppercase sm:min-h-0 sm:px-0"
+                        >
+                            Contents
+                        </Link>
+                        <div className="flex items-center gap-2.5 text-xs text-[var(--ink-muted)]">
+                            <Link
+                                href="/archive/"
+                                className="inline-flex min-h-[36px] items-center px-1.5 font-serif tracking-[0.08em] transition-colors hover:text-[var(--ink-bright)] sm:min-h-0 sm:px-0"
+                            >
+                                {siteConfig.edition}
+                            </Link>
+                            <span aria-hidden="true">·</span>
+                            <ThemeToggle className="h-8 w-8 sm:h-7 sm:w-7" />
+                        </div>
+                    </div>
+
+                    <div className="hidden text-right sm:block">
+                        {next && (
+                            <Link
+                                href={next.href}
+                                className="group inline-flex items-baseline gap-2 font-serif text-sm tracking-[0.09em] uppercase text-[var(--ink)] transition-colors hover:text-[var(--ink-bright)]"
+                            >
+                                <span>
+                                    {next.roman} · {next.label}
+                                </span>
+                                <span
+                                    aria-hidden="true"
+                                    className="transition-transform duration-200 group-hover:translate-x-0.5"
+                                >
+                                    →
+                                </span>
+                            </Link>
+                        )}
+                    </div>
+                </div>
+            </nav>
+        </footer>
+    );
+}
