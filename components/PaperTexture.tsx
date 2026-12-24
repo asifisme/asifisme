@@ -258,7 +258,7 @@ const ECLIPSE_REFRESH_STEP_MS = 120; // Silky real-time shadow glide during ecli
 const GALAXY_SEED = 0xa51f2026; // Deterministic starfield seed so stars never jump on refresh
 
 // Apollo / Gateway / Dhumketu 3-Era x 5-Mission Space Exploration Story
-const MISSION_DURATION_SEC = 48;
+const MISSION_DURATION_SEC = 76;
 const MISSIONS_PER_ERA = 5;
 const TOTAL_STORY_ERAS = 3;
 const ERA_NAMES: readonly string[] = [
@@ -266,7 +266,7 @@ const ERA_NAMES: readonly string[] = [
     "Lunar Gateway Resupply",
     "Artemis Lunar & Dhumketu Finale",
 ];
-const TRAIL_CAPACITY = 30;
+const TRAIL_CAPACITY = 86;
 const SPARK_POOL_SIZE = 32;
 const MOON_ORBIT_TILT = -0.24;
 
@@ -722,6 +722,126 @@ function visVivaOutboundEase(u: number): number {
  */
 function visVivaReturnEase(u: number): number {
     return 1 - visVivaOutboundEase(1 - clamp01(u));
+}
+
+/**
+ * Solves Kepler's Equation (M = E + e * sin(E)) via 4-step Newton-Raphson
+ * where E = PI is Perigee/Perilune (fastest angular velocity 1/(1-e)) and
+ * E = 0 is Apogee/Apolune (slowest angular velocity 1/(1+e)).
+ */
+function solveKeplerApogeeZero(M: number, e: number): number {
+    const ecc = Math.max(0, Math.min(0.68, e));
+    let E = M;
+    for (let i = 0; i < 4; i++) {
+        const denom = 1 + ecc * Math.cos(E);
+        E -= (E + ecc * Math.sin(E) - M) / (Math.abs(denom) < 0.05 ? 0.05 : denom);
+    }
+    return E;
+}
+
+/**
+ * Evaluates a true Keplerian off-center focal-point spiral orbit (Kepler's 1st & 2nd Laws):
+ * - The parent planet/Moon sits at ONE FOCUS of the ellipse (not the center!).
+ * - Perigee/Perilune stays close to the body while Apogee/Apolune stretches dramatically
+ *   outward along `axisAngle` (Chandrayaan-3 / Apollo gravity-raising & lunar capture spirals).
+ * - Computes exact finite-difference spiral velocity tangent so expanding/contracting loops
+ *   remain 100% C1 smooth with authentic gravitational whip at every perigee/perilune!
+ */
+function evalFocalSpiral(
+    body: { x: number; y: number; discR: number },
+    u: number,
+    startM: number,
+    totalSweepM: number,
+    rPeriStart: number,
+    rPeriEnd: number,
+    rApoStart: number,
+    rApoEnd: number,
+    axisAngle: number,
+    minorFlatten = 0.88,
+): {
+    x: number;
+    y: number;
+    tx: number;
+    ty: number;
+    zDepth: number;
+    perigeePulse: number;
+    distR: number;
+} {
+    const samplePos = (tRaw: number) => {
+        const t = Math.max(-0.02, Math.min(1.02, tRaw));
+        const tc = clamp01(t);
+        const rP = (rPeriStart + (rPeriEnd - rPeriStart) * tc) * body.discR;
+        const rA = (rApoStart + (rApoEnd - rApoStart) * tc) * body.discR;
+        const a = (rP + rA) * 0.5;
+        const c = (rA - rP) * 0.5; // Focal shift toward apogee along axisAngle
+        const b = Math.sqrt(Math.max(1, rP * rA)) * minorFlatten;
+        const ecc = Math.max(0.04, Math.min(0.62, c / Math.max(1, a)));
+
+        const M = startM + totalSweepM * t;
+        const E = solveKeplerApogeeZero(M, ecc);
+
+        const cosA = Math.cos(axisAngle);
+        const sinA = Math.sin(axisAngle);
+        const lx = c + a * Math.cos(E);
+        const ly = b * Math.sin(E);
+
+        const x = body.x + lx * cosA - ly * sinA;
+        const y = body.y + lx * sinA + ly * cosA;
+        return { x, y, E, distR: Math.hypot(x - body.x, y - body.y) / body.discR };
+    };
+
+    const t = clamp01(u);
+    const eps = 0.0018;
+    const pCur = samplePos(t);
+    const pPrev = samplePos(t - eps);
+    const pNext = samplePos(t + eps);
+    const vx = pNext.x - pPrev.x;
+    const vy = pNext.y - pPrev.y;
+    const vMag = Math.hypot(vx, vy) || 1;
+
+    // Peaks sharply at E = PI (perigee/perilune: cos(E) = -1)
+    const perigeePulse = Math.pow(0.5 - 0.5 * Math.cos(pCur.E), 4);
+    // Subtle 2.5D far-side occlusion when closely grazing behind the body's upper-back side
+    const zDepth =
+        Math.sin(pCur.E) < -0.15 && pCur.distR < 1.24
+            ? Math.sin(pCur.E)
+            : 1;
+
+    return {
+        x: pCur.x,
+        y: pCur.y,
+        tx: vx / vMag,
+        ty: vy / vMag,
+        zDepth,
+        perigeePulse,
+        distR: pCur.distR,
+    };
+}
+
+/**
+ * Kepler's 2nd Law (Equal Areas in Equal Times) orbital anomaly sweep:
+ * Visibly accelerates the spacecraft on every close perigee/perilune pass and
+ * slows gracefully out at high apogee/apolune, while staying strictly monotonic
+ * and matching exact endpoints at u = 0 and u = 1.
+ */
+function evalKeplerSweep(
+    u: number,
+    startPhi: number,
+    totalSweep: number,
+    ecc: number,
+): { phi: number; perigeePulse: number } {
+    const t = clamp01(u);
+    const absSweep = Math.abs(totalSweep);
+    const dir = totalSweep < 0 ? -1 : 1;
+    const meanAnom = absSweep * t;
+    const endSin = Math.sin(absSweep);
+    const phi =
+        startPhi +
+        totalSweep * t +
+        dir * ecc * (Math.sin(meanAnom) - t * endSin);
+    // Peaks sharply once per revolution right at closest gravitational approach (perigee/perilune)
+    const perigeePulse = Math.pow(0.5 + 0.5 * Math.cos(meanAnom), 4);
+    return { phi, perigeePulse };
 }
 
 function gravitySlingshotEase(u: number): number {
@@ -3227,7 +3347,6 @@ export function PaperTexture() {
 
             const {
                 entryPhi,
-                returnExitPhi,
                 slingshotExitPhi,
                 rxMult,
                 ryMult,
@@ -3239,49 +3358,43 @@ export function PaperTexture() {
             const pEntry = evalLunarOrbit(
                 moon,
                 entryPhi,
-                rxMult,
-                ryMult,
-                orbitTilt,
-                orbitDir,
-            );
-            const pReturnExit = evalLunarOrbit(
-                moon,
-                returnExitPhi,
-                rxMult,
-                ryMult,
+                rxMult * 1.22,
+                ryMult * 1.22,
                 orbitTilt,
                 orbitDir,
             );
 
-            // Real Earth-anchored orbital departure geometry (distinct site & inclination per mission)
+            // Real Earth-anchored OFF-CENTER FOCAL GRAVITY SPIRAL (Chandrayaan-3 / Apollo style!)
+            // Earth sits at the close perigee focus while each loop stretches dramatically outward
+            // toward the Moon before peeling off tangentially along a sweeping cislunar arc!
             const earthLaunchDir: -1 | 1 = profile.orbitDir;
-            const earthOrbitTilt =
-                -0.28 + (((missionNumber * 31) % 100) / 100) * 0.56;
-            // Keep LEO ellipse cleanly outside Earth's limb so TLI exit never pops 2.5D depth
-            const earthRxMult = 1.3;
-            const earthRyMult = 1.1;
-            // Tangent-matched LEO TLI exit aimed cleanly upper-left toward Moon
-            const earthTliExitPhi =
-                earthLaunchDir === -1
-                    ? -0.82 + profile.outboundLoft * 0.32
-                    : 2.32 + profile.outboundLoft * 0.32;
-            const earthLeoStartPhi =
-                earthTliExitPhi - earthLaunchDir * 1.48;
-            const pLeoStart = evalLunarOrbit(
-                earth,
-                earthLeoStartPhi,
-                earthRxMult,
-                earthRyMult,
-                earthOrbitTilt,
-                earthLaunchDir,
+            const earthToMoonAxis = Math.atan2(
+                moon.y - earth.y,
+                moon.x - earth.x,
             );
-            const pEarthTli = evalLunarOrbit(
+            const earthAxisAngle =
+                earthToMoonAxis + profile.outboundLoft * 0.35;
+            const earthPeriStart = 1.15;
+            const earthPeriEnd = 1.18;
+            const earthApoStart = 1.48;
+            const earthApoEnd = earth.isCompact ? 2.28 : 2.95;
+
+            // Exit at the upper-crest tangent of Earth's outermost spiral aimed cleanly toward Moon
+            const earthExitM = earthLaunchDir === -1 ? 0.56 : -0.56;
+            const earthSpiralTurns = 2 + (missionNumber % 2); // 2 or 3 dramatic expanding loops!
+            const previewEarthSweep =
+                earthLaunchDir * Math.PI * 2 * (earthSpiralTurns + 0.35);
+            const previewEarthStartM = earthExitM - previewEarthSweep;
+            const pLeoStart = evalFocalSpiral(
                 earth,
-                earthTliExitPhi,
-                earthRxMult,
-                earthRyMult,
-                earthOrbitTilt,
-                earthLaunchDir,
+                0,
+                previewEarthStartM,
+                previewEarthSweep,
+                earthPeriStart,
+                earthPeriEnd,
+                earthApoStart,
+                earthApoEnd,
+                earthAxisAngle,
             );
 
             // Pick a VERIFIED LAND-BASED SPACEPORT visible on Earth's front hemisphere at mission start!
@@ -3384,41 +3497,114 @@ export function PaperTexture() {
                     : -0.55;
             state.launchSiteName = padSiteName;
 
-            // Place LEO insertion directly downstream of the verified continental spaceport
-            // so liftoff ALWAYS arcs monotonically forward into orbit with zero S-curves!
-            const leoInsertPhi =
-                padAngle - earthOrbitTilt + earthLaunchDir * 0.42;
-            let leoSweepDelta = earthTliExitPhi - leoInsertPhi;
+            // Place spiral insertion directly downstream of the verified continental spaceport
+            // and expand outward across 2-3 dramatic off-center Keplerian loops around Earth!
+            const rawStartM =
+                padAngle - earthAxisAngle + earthLaunchDir * 0.45;
+            let baseEarthDelta = earthExitM - rawStartM;
             if (earthLaunchDir === -1) {
-                while (leoSweepDelta > -0.62) leoSweepDelta -= Math.PI * 2;
-                while (leoSweepDelta < -Math.PI * 2.05) leoSweepDelta += Math.PI * 2;
+                while (baseEarthDelta > -0.8) baseEarthDelta -= Math.PI * 2;
+                while (baseEarthDelta < -Math.PI * 2.15)
+                    baseEarthDelta += Math.PI * 2;
             } else {
-                while (leoSweepDelta < 0.62) leoSweepDelta += Math.PI * 2;
-                while (leoSweepDelta > Math.PI * 2.05) leoSweepDelta -= Math.PI * 2;
+                while (baseEarthDelta < 0.8) baseEarthDelta += Math.PI * 2;
+                while (baseEarthDelta > Math.PI * 2.15)
+                    baseEarthDelta -= Math.PI * 2;
             }
-            const pLeoInsert = evalLunarOrbit(
+            const earthSpiralStartM = rawStartM;
+            const earthSpiralSweepM =
+                baseEarthDelta +
+                earthLaunchDir * Math.PI * 2 * earthSpiralTurns;
+
+            const pLeoInsert = evalFocalSpiral(
                 earth,
-                leoInsertPhi,
-                earthRxMult,
-                earthRyMult,
-                earthOrbitTilt,
-                earthLaunchDir,
+                0,
+                earthSpiralStartM,
+                earthSpiralSweepM,
+                earthPeriStart,
+                earthPeriEnd,
+                earthApoStart,
+                earthApoEnd,
+                earthAxisAngle,
+            );
+            const pEarthTli = evalFocalSpiral(
+                earth,
+                1,
+                earthSpiralStartM,
+                earthSpiralSweepM,
+                earthPeriStart,
+                earthPeriEnd,
+                earthApoStart,
+                earthApoEnd,
+                earthAxisAngle,
             );
 
-            // Earth atmospheric reentry corridor on OPPOSITE limb from launch (never retraces path!)
+            // Earth return contracting focal gravity-capture spiral (2.55R -> 1.65R -> 1.16R -> Reentry!)
             const reentryDir: -1 | 1 = earthLaunchDir === -1 ? 1 : -1;
-            const reentryTilt = -earthOrbitTilt * 0.65;
-            const reentryEntryPhi =
-                reentryDir === -1
-                    ? 2.38 - profile.returnLoft * 0.22
-                    : -0.78 - profile.returnLoft * 0.22;
-            const pAtmEntry = evalLunarOrbit(
+            const reentryAxisAngle =
+                earthToMoonAxis - profile.returnLoft * 0.35;
+            const earthCapEndM = reentryDir === -1 ? 2.25 : -2.25;
+            const earthCapSweepM = reentryDir * Math.PI * 3.1; // 1.55 dramatic contracting capture spirals!
+            const earthCapStartM = earthCapEndM - earthCapSweepM;
+            const earthCapApoStart = earth.isCompact ? 2.05 : 2.55;
+            const pCaptureEntry = evalFocalSpiral(
                 earth,
-                reentryEntryPhi,
-                1.18,
-                1.08,
-                reentryTilt,
-                reentryDir,
+                0,
+                earthCapStartM,
+                earthCapSweepM,
+                1.24,
+                1.14,
+                earthCapApoStart,
+                1.22,
+                reentryAxisAngle,
+            );
+            const pAtmEntry = evalFocalSpiral(
+                earth,
+                1,
+                earthCapStartM,
+                earthCapSweepM,
+                1.24,
+                1.14,
+                earthCapApoStart,
+                1.22,
+                reentryAxisAngle,
+            );
+
+            // Moon WIDE-TO-TIGHT 3-ring focal gravity capture spiral (3.1R -> 2.2R -> 1.38R!)
+            const moonAxisAngle =
+                earthToMoonAxis + Math.PI + profile.outboundLoft * 0.35;
+            const moonCapPeriStart = moon.isCompact ? 1.78 : 2.05;
+            const moonCapPeriEnd = 1.34;
+            const moonCapApoStart = moon.isCompact ? 2.48 : 3.12;
+            const moonCapApoEnd = 1.52;
+            // Enter Moon's wide outermost capture ring on the Earth-facing tangent crest!
+            const moonCapStartM = orbitDir === -1 ? -0.68 : 0.68;
+            const moonCapTurns = 3 + (missionNumber % 2); // 3 or 4 wide-to-tight spiral loops!
+            const moonCapSweepM = orbitDir * Math.PI * 2 * (moonCapTurns - 0.15);
+            const pMoonCapIn = evalFocalSpiral(
+                moon,
+                0,
+                moonCapStartM,
+                moonCapSweepM,
+                moonCapPeriStart,
+                moonCapPeriEnd,
+                moonCapApoStart,
+                moonCapApoEnd,
+                moonAxisAngle,
+            );
+            // Moon outward gravity-slingshot spiral back to Earth (1.34R -> 2.1R -> 2.9R!)
+            const moonExitStartM = moonCapStartM + moonCapSweepM;
+            const moonExitSweepM = orbitDir * Math.PI * 3.1; // 1.55 outward slingshot spirals!
+            const pMoonSlingOut = evalFocalSpiral(
+                moon,
+                1,
+                moonExitStartM,
+                moonExitSweepM,
+                moonCapPeriEnd,
+                1.72,
+                moonCapApoEnd,
+                moon.isCompact ? 2.35 : 2.92,
+                moonAxisAngle,
             );
 
             // Pick a VERIFIED OPEN-OCEAN SPLASHDOWN ZONE visible on Earth's front face at recovery time!
@@ -3512,10 +3698,10 @@ export function PaperTexture() {
             const retHandle = Math.min(cislunarSpan * 0.26, moon.discR * 3.6);
 
             /**
-             * Unified Earth-anchored departure:
-             * 0.00..0.17: Radial Liftoff & Physical Gravity Turn from Earth's surface
-             * 0.17..0.35: Inclined Low Earth Parking Orbit (LEO) -> Tangential TLI Ignition
-             * 0.35..1.00: Two-Body Vis-Viva Cislunar Transfer -> Lunar Capture / Direct Approach
+             * Unified Earth-anchored departure with multi-orbit Oberth gravity raising:
+             * 0.00..0.11: Radial Liftoff, Gravity Turn & Stage-1 Booster Separation
+             * 0.11..0.56: 2 to 3 FULL Keplerian Earth Orbit-Raising Spirals + Perigee Oberth Burns -> TLI
+             * 0.56..1.00: Two-Body Vis-Viva Cislunar Transfer -> Lunar Capture / Direct Approach
              */
             const runEarthDeparture = (
                 localU: number,
@@ -3526,8 +3712,8 @@ export function PaperTexture() {
                 arrivalMode: "loi" | "prograde" | "direct",
                 directRadialOut = 0,
             ): CraftRenderState => {
-                if (localU < 0.17) {
-                    const t = clamp01(localU / 0.17);
+                if (localU < 0.11) {
+                    const t = clamp01(localU / 0.11);
                     const climbEase = t * t * (2.2 - 1.2 * t);
                     const pt = evalCubicBezier(
                         padX,
@@ -3571,39 +3757,41 @@ export function PaperTexture() {
                     return state;
                 }
 
-                if (localU < 0.35) {
-                    const t = clamp01((localU - 0.17) / 0.18);
-                    const phi = leoInsertPhi + leoSweepDelta * t;
-                    const orb = evalLunarOrbit(
+                if (localU < 0.56) {
+                    const t = clamp01((localU - 0.11) / 0.45);
+                    // True Keplerian off-center focal spiral around Earth:
+                    // Perigee stays pinned close to Earth while Apogee stretches dramatically outward!
+                    const sp = evalFocalSpiral(
                         earth,
-                        phi,
-                        earthRxMult,
-                        earthRyMult,
-                        earthOrbitTilt,
-                        earthLaunchDir,
+                        t,
+                        earthSpiralStartM,
+                        earthSpiralSweepM,
+                        earthPeriStart,
+                        earthPeriEnd,
+                        earthApoStart,
+                        earthApoEnd,
+                        earthAxisAngle,
                     );
-                    state.x = orb.x;
-                    state.y = orb.y;
-                    // Only occlude behind Earth when physically inside/close to Earth's disc on the far side
-                    const radialDist = Math.hypot(
-                        orb.x - earth.x,
-                        orb.y - earth.y,
-                    );
-                    state.zDepth =
-                        orb.zDepth < 0 && radialDist < earth.discR * 1.08
-                            ? orb.zDepth
-                            : 1;
-                    state.angle = Math.atan2(orb.ty, orb.tx);
-                    if (t > 0.65) {
-                        state.burnStrength = smoothstep(0.65, 1.0, t) * 0.96;
+                    state.x = sp.x;
+                    state.y = sp.y;
+                    state.zDepth = sp.zDepth;
+                    state.angle = Math.atan2(sp.ty, sp.tx);
+                    if (t > 0.88) {
+                        // Full Trans-Lunar Injection (TLI) burn peeling off outermost spiral!
+                        state.burnStrength = smoothstep(0.88, 1.0, t) * 0.98;
                         state.phaseName = "TLI_BURN";
                     } else {
+                        // Crisp Oberth perigee boost burns as rocket whips closely past Earth!
+                        state.burnStrength =
+                            sp.perigeePulse > 0.55
+                                ? ((sp.perigeePulse - 0.55) / 0.45) * 0.72
+                                : 0;
                         state.phaseName = "EARTH_LEO";
                     }
                     return state;
                 }
 
-                const cT = clamp01((localU - 0.35) / 0.65);
+                const cT = clamp01((localU - 0.56) / 0.44);
                 const eased = visVivaOutboundEase(cT);
                 const tliHandle = Math.min(cislunarSpan * 0.32, earth.discR * 3.4);
                 const cp1X =
@@ -3668,7 +3856,7 @@ export function PaperTexture() {
                     } else {
                         const loiT = (cT - 0.87) / 0.13;
                         state.angle = prograde + Math.PI;
-                        state.burnStrength = Math.sin(loiT * Math.PI) * 0.74;
+                        state.burnStrength = Math.sin(loiT * Math.PI) * 0.76;
                         state.phaseName = "LOI_BURN";
                     }
                     return state;
@@ -3686,10 +3874,11 @@ export function PaperTexture() {
             };
 
             /**
-             * Unified Earth-anchored return & atmospheric recovery:
-             * 0.00..0.64: Vis-Viva Gravity Return + RCS Retrograde Heat-Shield Flip
-             * 0.64..0.87: Atmospheric Entry Interface, Aerodynamic Drag & Bow-Shock Plasma
-             * 0.87..1.00: Drogue/Main Parachute Descent & Expanding Ocean Splashdown Ripple
+             * Unified Earth-anchored return with gravitational capture & aerobraking orbit:
+             * 0.00..0.46: Vis-Viva Gravity Return plunging into Earth's deep gravity well
+             * 0.46..0.72: 1 FULL Keplerian Earth Gravity-Capture / Aerobraking Spiral + Retrograde Flip
+             * 0.72..0.89: Atmospheric Entry Interface, Aerodynamic Drag & Bow-Shock Plasma
+             * 0.89..1.00: Drogue/Main Parachute Descent & Expanding Open-Ocean Splashdown Ripple
              */
             const runEarthReturn = (
                 localU: number,
@@ -3701,18 +3890,18 @@ export function PaperTexture() {
                 directLiftAngle = 0,
                 directSiteAngle = 0,
             ): CraftRenderState => {
-                const atmHandle = Math.min(cislunarSpan * 0.24, earth.discR * 2.8);
+                const capHandle = Math.min(cislunarSpan * 0.26, earth.discR * 2.9);
                 const retCp2X =
-                    pAtmEntry.x -
-                    pAtmEntry.tx * atmHandle -
+                    pCaptureEntry.x -
+                    pCaptureEntry.tx * capHandle -
                     profile.returnLoft * width * 0.04;
                 const retCp2Y =
-                    pAtmEntry.y -
-                    pAtmEntry.ty * atmHandle -
+                    pCaptureEntry.y -
+                    pCaptureEntry.ty * capHandle -
                     profile.returnLoft * height * 0.11;
 
-                if (localU < 0.64) {
-                    const cT = clamp01(localU / 0.64);
+                if (localU < 0.44) {
+                    const cT = clamp01(localU / 0.44);
                     const eased = visVivaReturnEase(cT);
                     const pt = evalCubicBezier(
                         startX,
@@ -3721,8 +3910,8 @@ export function PaperTexture() {
                         cp1Y,
                         retCp2X,
                         retCp2Y,
-                        pAtmEntry.x,
-                        pAtmEntry.y,
+                        pCaptureEntry.x,
+                        pCaptureEntry.y,
                         eased,
                     );
                     const prograde = Math.atan2(pt.vy, pt.vx);
@@ -3730,29 +3919,23 @@ export function PaperTexture() {
                     state.y = pt.y;
                     state.zDepth = 1;
 
-                    if (isDirectLift && cT < 0.32) {
+                    if (isDirectLift && cT < 0.34) {
                         state.angle = lerpAngle(
                             directLiftAngle,
                             prograde,
-                            smoothstep(0.06, 0.32, cT),
+                            smoothstep(0.06, 0.34, cT),
                         );
                         state.landingGear = 1 - smoothstep(0.02, 0.16, cT);
                         state.burnStrength =
-                            0.5 + 0.5 * Math.sin((cT / 0.32) * Math.PI);
+                            0.5 + 0.5 * Math.sin((cT / 0.34) * Math.PI);
                         state.surfaceDust =
                             cT < 0.14 ? (1 - cT / 0.14) * 0.92 : 0;
                         state.dustSiteAngle = directSiteAngle;
                         state.phaseName = "DIRECT_LIFTOFF";
-                    } else if (cT < 0.22 && !isDirectLift) {
+                    } else if (cT < 0.24 && !isDirectLift) {
                         state.angle = prograde;
-                        state.burnStrength = (1 - cT / 0.22) * 0.92;
+                        state.burnStrength = (1 - cT / 0.24) * 0.94;
                         state.phaseName = "SLINGSHOT_BURN";
-                    } else if (cT > 0.8) {
-                        // Retrograde attitude slew so heat shield leads into Earth's atmosphere
-                        const flipT = smoothstep(0.8, 1.0, cT);
-                        state.angle = prograde + Math.PI * flipT;
-                        state.rcsPulse = Math.sin(flipT * Math.PI) * 0.85;
-                        state.phaseName = "EARTH_RETURN";
                     } else {
                         state.angle = prograde;
                         state.phaseName = "EARTH_RETURN";
@@ -3760,9 +3943,42 @@ export function PaperTexture() {
                     return state;
                 }
 
-                if (localU < 0.87) {
-                    const rT = clamp01((localU - 0.64) / 0.23);
-                    // Aerodynamic drag visibly decelerates capsule through upper atmosphere
+                if (localU < 0.74) {
+                    // 1.55 dramatic contracting Keplerian gravity-capture spirals around Earth!
+                    const aT = clamp01((localU - 0.44) / 0.3);
+                    const sp = evalFocalSpiral(
+                        earth,
+                        aT,
+                        earthCapStartM,
+                        earthCapSweepM,
+                        1.24,
+                        1.14,
+                        earthCapApoStart,
+                        1.22,
+                        reentryAxisAngle,
+                    );
+                    const prograde = Math.atan2(sp.ty, sp.tx);
+                    state.x = sp.x;
+                    state.y = sp.y;
+                    state.zDepth = sp.zDepth;
+                    // Retrograde heat-shield slew near end of capture spiral
+                    if (aT > 0.78) {
+                        const flipT = smoothstep(0.78, 1.0, aT);
+                        state.angle = prograde + Math.PI * flipT;
+                        state.rcsPulse = Math.sin(flipT * Math.PI) * 0.85;
+                    } else {
+                        state.angle = prograde;
+                    }
+                    // Faint upper-atmosphere grazing ionization shimmer near end of aerobraking loop
+                    state.reentryGlow =
+                        aT > 0.84 ? smoothstep(0.84, 1.0, aT) * 0.28 : 0;
+                    state.phaseName = "EARTH_RETURN";
+                    return state;
+                }
+
+                if (localU < 0.89) {
+                    const rT = clamp01((localU - 0.74) / 0.15);
+                    // Aerodynamic drag visibly decelerates capsule through dense atmosphere
                     const dragEase = 1 - Math.pow(1 - rT, 2.05);
                     const pt = evalCubicBezier(
                         pAtmEntry.x,
@@ -3780,21 +3996,20 @@ export function PaperTexture() {
                     state.zDepth = 1;
                     // Heat-shield forward (retrograde) facing incoming hypersonic airflow
                     state.angle = Math.atan2(pt.vy, pt.vx) + Math.PI;
-                    state.reentryGlow = Math.sin(rT * Math.PI);
+                    state.reentryGlow = 0.28 + 0.72 * Math.sin(rT * Math.PI);
                     state.phaseName = "EARTH_REENTRY";
                     return state;
                 }
 
-                // Drogue/main parachute descent & ocean splashdown ripple on Earth
-                const sT = clamp01((localU - 0.87) / 0.13);
+                // Drogue/main parachute descent & verified open-ocean splashdown ripple on Earth
+                const sT = clamp01((localU - 0.89) / 0.11);
                 const chuteEase = 1 - Math.pow(1 - sT, 1.7);
                 state.x = pChute.x + (splashX - pChute.x) * chuteEase;
                 state.y = pChute.y + (splashY - pChute.y) * chuteEase;
                 state.zDepth = 1;
-                state.angle = Math.atan2(
-                    splashY - pChute.y,
-                    splashX - pChute.x,
-                ) + Math.PI;
+                state.angle =
+                    Math.atan2(splashY - pChute.y, splashX - pChute.x) +
+                    Math.PI;
                 state.parachuteDeploy =
                     sT < 0.68 ? Math.sin((sT / 0.68) * Math.PI) : 0;
                 state.earthSplashPulse =
@@ -3806,10 +4021,180 @@ export function PaperTexture() {
                 return state;
             };
 
+            const moonCapCp2X = pMoonCapIn.x - pMoonCapIn.tx * outHandle;
+            const moonCapCp2Y = pMoonCapIn.y - pMoonCapIn.ty * outHandle;
+            const moonOutCp1X = pMoonSlingOut.x + pMoonSlingOut.tx * retHandle;
+            const moonOutCp1Y = pMoonSlingOut.y + pMoonSlingOut.ty * retHandle;
+
             const tliCp2X = pEntry.x - pEntry.tx * outHandle;
             const tliCp2Y = pEntry.y - pEntry.ty * outHandle;
-            const retCp1X = pReturnExit.x + pReturnExit.tx * retHandle;
-            const retCp1Y = pReturnExit.y + pReturnExit.ty * retHandle;
+
+            /**
+             * Reusable Wide-to-Tight 3-Ring Moon Gravity Capture Spiral + LEM + Outward Slingshot:
+             * - 0.00..0.72: Spirals inward from 3.12R -> 2.2R -> 1.34R across 3-4 Keplerian loops
+             *   while deploying, landing, and redocking the gold-foil Apollo LEM
+             * - 0.72..1.00: Spirals outward from 1.34R -> 2.1R -> 2.92R via perilune Oberth slingshots
+             */
+            const runMoonSpiralWithLem = (localU: number): CraftRenderState => {
+                if (localU < 0.72) {
+                    const capU = clamp01(localU / 0.72);
+                    const sp = evalFocalSpiral(
+                        moon,
+                        capU,
+                        moonCapStartM,
+                        moonCapSweepM,
+                        moonCapPeriStart,
+                        moonCapPeriEnd,
+                        moonCapApoStart,
+                        moonCapApoEnd,
+                        moonAxisAngle,
+                    );
+                    const prograde = Math.atan2(sp.ty, sp.tx);
+                    const flipBack = smoothstep(0.0, 0.08, capU);
+                    state.x = sp.x;
+                    state.y = sp.y;
+                    state.zDepth = sp.zDepth;
+                    state.angle = prograde + Math.PI * (1 - flipBack);
+                    state.rcsPulse =
+                        flipBack > 0.04 && flipBack < 0.95
+                            ? Math.sin(flipBack * Math.PI) * 0.65
+                            : 0;
+                    state.burnStrength =
+                        capU > 0.12 && sp.perigeePulse > 0.68
+                            ? ((sp.perigeePulse - 0.68) / 0.32) * 0.52
+                            : 0;
+                    state.phaseName = "LUNAR_ORBIT";
+
+                    // Deploy gold-foil Apollo LEM once spiral has tightened close to the Moon
+                    if (capU >= 0.42 && capU <= 0.96) {
+                        const pSep = evalFocalSpiral(
+                            moon,
+                            0.42,
+                            moonCapStartM,
+                            moonCapSweepM,
+                            moonCapPeriStart,
+                            moonCapPeriEnd,
+                            moonCapApoStart,
+                            moonCapApoEnd,
+                            moonAxisAngle,
+                        );
+                        const pDock = evalFocalSpiral(
+                            moon,
+                            0.96,
+                            moonCapStartM,
+                            moonCapSweepM,
+                            moonCapPeriStart,
+                            moonCapPeriEnd,
+                            moonCapApoStart,
+                            moonCapApoEnd,
+                            moonAxisAngle,
+                        );
+                        const lemSiteAngle = landingSiteAngle;
+                        const lemLandX =
+                            moon.x + Math.cos(lemSiteAngle) * lemTouchdownR;
+                        const lemLandY =
+                            moon.y + Math.sin(lemSiteAngle) * lemTouchdownR;
+                        const lemHoverX =
+                            lemLandX +
+                            Math.cos(lemSiteAngle) * moon.discR * 0.48;
+                        const lemHoverY =
+                            lemLandY +
+                            Math.sin(lemSiteAngle) * moon.discR * 0.48;
+
+                        state.lemVisible = true;
+                        if (capU < 0.6) {
+                            const dT = smoothstep(0.42, 0.6, capU);
+                            const brakeEase = 1 - Math.pow(1 - dT, 1.75);
+                            const pt = evalCubicBezier(
+                                pSep.x,
+                                pSep.y,
+                                pSep.x + pSep.tx * moon.discR * 0.45,
+                                pSep.y + pSep.ty * moon.discR * 0.45,
+                                lemHoverX,
+                                lemHoverY,
+                                lemLandX,
+                                lemLandY,
+                                brakeEase,
+                            );
+                            state.lemX = pt.x;
+                            state.lemY = pt.y;
+                            state.lemAngle = lemSiteAngle;
+                            state.lemBurn =
+                                (1 - smoothstep(0.86, 1.0, dT)) *
+                                (0.5 + 0.5 * Math.sin(dT * Math.PI));
+                            state.surfaceDust =
+                                smoothstep(0.55, 0.94, dT) *
+                                (1 - smoothstep(0.94, 1.0, dT) * 0.65);
+                            state.dustSiteAngle = lemSiteAngle;
+                            state.phaseName = "LEM_DESCENT";
+                        } else if (capU < 0.78) {
+                            const sT = (capU - 0.6) / 0.18;
+                            state.lemX = lemLandX;
+                            state.lemY = lemLandY;
+                            state.lemAngle = lemSiteAngle;
+                            state.lemBurn = 0;
+                            state.lemSurfaceGlow = Math.sin(sT * Math.PI);
+                            state.dustSiteAngle = lemSiteAngle;
+                            state.phaseName = "LUNAR_SURFACE";
+                        } else {
+                            const aT = smoothstep(0.78, 0.96, capU);
+                            const pt = evalCubicBezier(
+                                lemLandX,
+                                lemLandY,
+                                lemHoverX,
+                                lemHoverY,
+                                pDock.x - pDock.tx * moon.discR * 0.45,
+                                pDock.y - pDock.ty * moon.discR * 0.45,
+                                pDock.x,
+                                pDock.y,
+                                aT,
+                            );
+                            state.lemX = pt.x;
+                            state.lemY = pt.y;
+                            state.lemAngle = lerpAngle(
+                                lemSiteAngle,
+                                Math.atan2(pt.vy, pt.vx),
+                                smoothstep(0.15, 0.85, aT),
+                            );
+                            state.lemBurn = Math.sin(aT * Math.PI) * 0.88;
+                            state.surfaceDust =
+                                aT < 0.22 ? (1 - aT / 0.22) * 0.85 : 0;
+                            state.dustSiteAngle = lemSiteAngle;
+                            state.phaseName = "LEM_ASCENT";
+                        }
+                    }
+                    return state;
+                }
+
+                // Outward perilune gravity-slingshot spiral (1.34R -> 2.1R -> 2.92R!)
+                const outU = clamp01((localU - 0.72) / 0.28);
+                const sp = evalFocalSpiral(
+                    moon,
+                    outU,
+                    moonExitStartM,
+                    moonExitSweepM,
+                    moonCapPeriEnd,
+                    1.72,
+                    moonCapApoEnd,
+                    moon.isCompact ? 2.35 : 2.92,
+                    moonAxisAngle,
+                );
+                state.x = sp.x;
+                state.y = sp.y;
+                state.zDepth = sp.zDepth;
+                state.angle = Math.atan2(sp.ty, sp.tx);
+                if (outU > 0.78) {
+                    state.burnStrength = smoothstep(0.78, 1.0, outU) * 0.98;
+                    state.phaseName = "SLINGSHOT_BURN";
+                } else {
+                    state.burnStrength =
+                        sp.perigeePulse > 0.58
+                            ? ((sp.perigeePulse - 0.58) / 0.42) * 0.72
+                            : 0;
+                    state.phaseName = "LUNAR_ORBIT";
+                }
+                return state;
+            };
 
             // Reusable Direct-to-Moon Express Landing sequence (zero lunar orbit:
             // Earth liftoff -> LEO -> Vis-Viva transfer -> direct retro-burn touchdown ->
@@ -3827,8 +4212,8 @@ export function PaperTexture() {
                 const hoverX = dLandX + Math.cos(dRadialOut) * hoverDist;
                 const hoverY = dLandY + Math.sin(dRadialOut) * hoverDist;
 
-                if (u < 0.34) {
-                    const localU = u / 0.34;
+                if (u < 0.4) {
+                    const localU = u / 0.4;
                     const dCp2X =
                         hoverX + Math.cos(dRadialOut) * moon.discR * 1.65;
                     const dCp2Y =
@@ -3846,9 +4231,9 @@ export function PaperTexture() {
                     );
                 }
 
-                if (u < 0.48) {
+                if (u < 0.52) {
                     // Powered direct retro-descent ("suicide burn") with lunar regolith dust kick-up
-                    const dT = smoothstep(0.34, 0.48, u);
+                    const dT = smoothstep(0.4, 0.52, u);
                     const brakeEase = 1 - Math.pow(1 - dT, 2.15);
                     state.x = hoverX + (dLandX - hoverX) * brakeEase;
                     state.y = hoverY + (dLandY - hoverY) * brakeEase;
@@ -3867,9 +4252,9 @@ export function PaperTexture() {
                     return state;
                 }
 
-                if (u < 0.6) {
+                if (u < 0.62) {
                     // Calm touchdown pause on the Moon with warm surface beacon glint
-                    const sT = (u - 0.48) / 0.12;
+                    const sT = (u - 0.52) / 0.1;
                     state.x = dLandX;
                     state.y = dLandY;
                     state.angle = dRadialOut;
@@ -3882,8 +4267,8 @@ export function PaperTexture() {
                     return state;
                 }
 
-                // Direct vertical ascent off Moon -> Vis-Viva return -> Earth Reentry & Splashdown!
-                const localU = (u - 0.6) / 0.36;
+                // Direct vertical ascent off Moon -> Vis-Viva return -> Earth Aerobraking & Splashdown!
+                const localU = (u - 0.62) / 0.34;
                 const liftCp1X =
                     dLandX + Math.cos(dRadialOut) * moon.discR * 2.15;
                 const liftCp1Y =
@@ -3902,70 +4287,87 @@ export function PaperTexture() {
 
             // =================================================================
             // ERA I (Missions 1..5): APOLLO LUNAR PROGRAM
-            // - Missions 1 & 4: Direct Express Moon Landings (zero lunar orbit!)
-            // - Mission 2: Gravity Orbit -> Zero-Clip Powered Touchdown -> Return
-            // - Missions 3 & 5: Full Apollo CSM Orbit + Gold-Foil LEM Touchdown
+            // - Mission 1: Multi-Orbit Earth Raising -> Direct Express Moon Landing
+            // - Mission 2: 2-3 Earth Orbits -> 2 Moon Gravity Orbits -> Touchdown -> Moon Slingshot
+            // - Missions 3, 4, 5: 2-3 Earth Orbits -> 3-4 Keplerian Moon Orbits + Apollo LEM
             // =================================================================
             if (eraIdx === 0) {
-                if (missionInEra === 1 || missionInEra === 4) {
+                if (missionInEra === 1) {
                     return runDirectExpressLanding();
                 }
 
                 const isDirectLanding = missionInEra === 2;
 
-                if (u < 0.26) {
+                if (u < 0.32) {
                     return runEarthDeparture(
-                        u / 0.26,
-                        pEntry.x,
-                        pEntry.y,
-                        tliCp2X,
-                        tliCp2Y,
+                        u / 0.32,
+                        pMoonCapIn.x,
+                        pMoonCapIn.y,
+                        moonCapCp2X,
+                        moonCapCp2Y,
                         "loi",
                     );
                 }
 
                 if (isDirectLanding && u < 0.74) {
-                    // Mission 2: Smooth far-side lunar orbit -> zero-clip descent directly below orbital point!
-                    const approachPhi = entryPhi + orbitDir * Math.PI * 1.15;
-                    const pApproach = evalLunarOrbit(
+                    // Mission 2: Wide-to-tight 2.5-ring Moon capture spiral -> touchdown -> outward slingshot spiral!
+                    const m2SweepM = orbitDir * Math.PI * 5.2;
+                    const pApproach = evalFocalSpiral(
                         moon,
-                        approachPhi,
-                        rxMult,
-                        ryMult,
-                        orbitTilt,
-                        orbitDir,
+                        1,
+                        moonCapStartM,
+                        m2SweepM,
+                        moonCapPeriStart,
+                        1.36,
+                        moonCapApoStart,
+                        1.48,
+                        moonAxisAngle,
                     );
-                    // Derive exact surface touchdown point directly below the downstream orbital arc (never crosses Moon!)
-                    const m2SiteAngle = Math.atan2(
-                        pApproach.y - moon.y,
-                        pApproach.x - moon.x,
-                    ) + orbitDir * 0.24;
+                    const m2SiteAngle =
+                        Math.atan2(pApproach.y - moon.y, pApproach.x - moon.x) +
+                        orbitDir * 0.24;
                     const m2LandX =
                         moon.x + Math.cos(m2SiteAngle) * craftTouchdownR;
                     const m2LandY =
                         moon.y + Math.sin(m2SiteAngle) * craftTouchdownR;
                     const m2RadialOut = m2SiteAngle;
+                    const m2ExitStartM = moonCapStartM + m2SweepM;
+                    const m2ExitSweepM = orbitDir * Math.PI * 3.1;
+                    const pM2LiftTarget = evalFocalSpiral(
+                        moon,
+                        0,
+                        m2ExitStartM,
+                        m2ExitSweepM,
+                        1.36,
+                        1.72,
+                        1.48,
+                        moon.isCompact ? 2.35 : 2.92,
+                        moonAxisAngle,
+                    );
 
-                    if (u < 0.42) {
-                        const localU = (u - 0.26) / 0.16;
-                        const phi =
-                            entryPhi +
-                            (approachPhi - entryPhi) *
-                                (localU + 0.04 * Math.sin(localU * Math.PI));
-                        const orb = evalLunarOrbit(
+                    if (u < 0.5) {
+                        const localU = (u - 0.32) / 0.18;
+                        const sp = evalFocalSpiral(
                             moon,
-                            phi,
-                            rxMult,
-                            ryMult,
-                            orbitTilt,
-                            orbitDir,
+                            localU,
+                            moonCapStartM,
+                            m2SweepM,
+                            moonCapPeriStart,
+                            1.36,
+                            moonCapApoStart,
+                            1.48,
+                            moonAxisAngle,
                         );
-                        const prograde = Math.atan2(orb.ty, orb.tx);
-                        const flipBack = smoothstep(0.0, 0.22, localU);
-                        state.x = orb.x;
-                        state.y = orb.y;
-                        state.zDepth = orb.zDepth;
+                        const prograde = Math.atan2(sp.ty, sp.tx);
+                        const flipBack = smoothstep(0.0, 0.12, localU);
+                        state.x = sp.x;
+                        state.y = sp.y;
+                        state.zDepth = sp.zDepth;
                         state.angle = prograde + Math.PI * (1 - flipBack);
+                        state.burnStrength =
+                            localU > 0.14 && sp.perigeePulse > 0.65
+                                ? ((sp.perigeePulse - 0.65) / 0.35) * 0.55
+                                : 0;
                         state.rcsPulse =
                             flipBack > 0.05 && flipBack < 0.95
                                 ? Math.sin(flipBack * Math.PI) * 0.65
@@ -3974,9 +4376,8 @@ export function PaperTexture() {
                         return state;
                     }
 
-                    if (u < 0.53) {
-                        // Zero-clip curved braking descent directly down to m2LandX/m2LandY
-                        const dT = smoothstep(0.42, 0.53, u);
+                    if (u < 0.57) {
+                        const dT = smoothstep(0.5, 0.57, u);
                         const brakeEase = 1 - Math.pow(1 - dT, 1.85);
                         const descCp1X =
                             pApproach.x + pApproach.tx * moon.discR * 0.32;
@@ -4021,7 +4422,7 @@ export function PaperTexture() {
                     }
 
                     if (u < 0.63) {
-                        const sT = (u - 0.53) / 0.1;
+                        const sT = (u - 0.57) / 0.06;
                         state.x = m2LandX;
                         state.y = m2LandY;
                         state.angle = m2RadialOut;
@@ -4034,210 +4435,131 @@ export function PaperTexture() {
                         return state;
                     }
 
-                    // Liftoff smoothly upward from m2LandX/m2LandY into lunar gravity slingshot!
-                    const aT = smoothstep(0.63, 0.74, u);
-                    const liftCp1X =
-                        m2LandX + Math.cos(m2RadialOut) * moon.discR * 0.75;
-                    const liftCp1Y =
-                        m2LandY + Math.sin(m2RadialOut) * moon.discR * 0.75;
-                    const liftCp2X =
-                        pReturnExit.x - pReturnExit.tx * moon.discR * 0.65;
-                    const liftCp2Y =
-                        pReturnExit.y - pReturnExit.ty * moon.discR * 0.65;
-                    const pt = evalCubicBezier(
-                        m2LandX,
-                        m2LandY,
-                        liftCp1X,
-                        liftCp1Y,
-                        liftCp2X,
-                        liftCp2Y,
-                        pReturnExit.x,
-                        pReturnExit.y,
-                        aT,
+                    if (u < 0.67) {
+                        const aT = smoothstep(0.63, 0.67, u);
+                        const liftCp1X =
+                            m2LandX + Math.cos(m2RadialOut) * moon.discR * 0.75;
+                        const liftCp1Y =
+                            m2LandY + Math.sin(m2RadialOut) * moon.discR * 0.75;
+                        const liftCp2X =
+                            pM2LiftTarget.x - pM2LiftTarget.tx * moon.discR * 0.6;
+                        const liftCp2Y =
+                            pM2LiftTarget.y - pM2LiftTarget.ty * moon.discR * 0.6;
+                        const pt = evalCubicBezier(
+                            m2LandX,
+                            m2LandY,
+                            liftCp1X,
+                            liftCp1Y,
+                            liftCp2X,
+                            liftCp2Y,
+                            pM2LiftTarget.x,
+                            pM2LiftTarget.y,
+                            aT,
+                        );
+                        state.x = pt.x;
+                        state.y = pt.y;
+                        state.zDepth = 1;
+                        state.angle = lerpAngle(
+                            m2RadialOut,
+                            Math.atan2(pt.vy, pt.vx),
+                            smoothstep(0.14, 0.85, aT),
+                        );
+                        state.burnStrength = 0.55 + 0.45 * Math.sin(aT * Math.PI);
+                        state.landingGear = 1 - smoothstep(0.04, 0.32, aT);
+                        state.surfaceDust =
+                            aT < 0.25 ? (1 - aT / 0.25) * 0.9 : 0;
+                        state.dustSiteAngle = m2SiteAngle;
+                        state.phaseName = "LEM_ASCENT";
+                        return state;
+                    }
+
+                    // Expanding outward gravity-slingshot spiral around Moon (1.36R -> 2.92R!)
+                    const slT = clamp01((u - 0.67) / 0.07);
+                    const sp = evalFocalSpiral(
+                        moon,
+                        slT,
+                        m2ExitStartM,
+                        m2ExitSweepM,
+                        1.36,
+                        1.72,
+                        1.48,
+                        moon.isCompact ? 2.35 : 2.92,
+                        moonAxisAngle,
                     );
-                    state.x = pt.x;
-                    state.y = pt.y;
-                    state.zDepth = 1;
-                    state.angle = lerpAngle(
-                        m2RadialOut,
-                        Math.atan2(pt.vy, pt.vx),
-                        smoothstep(0.14, 0.82, aT),
-                    );
-                    state.burnStrength = 0.55 + 0.45 * Math.sin(aT * Math.PI);
-                    state.landingGear = 1 - smoothstep(0.04, 0.3, aT);
-                    state.surfaceDust =
-                        aT < 0.22 ? (1 - aT / 0.22) * 0.9 : 0;
-                    state.dustSiteAngle = m2SiteAngle;
+                    state.x = sp.x;
+                    state.y = sp.y;
+                    state.zDepth = sp.zDepth;
+                    state.angle = Math.atan2(sp.ty, sp.tx);
+                    state.burnStrength =
+                        slT > 0.72
+                            ? smoothstep(0.72, 1.0, slT) * 0.98
+                            : sp.perigeePulse > 0.6
+                              ? ((sp.perigeePulse - 0.6) / 0.4) * 0.68
+                              : 0;
                     state.phaseName =
-                        aT > 0.75 ? "SLINGSHOT_BURN" : "LEM_ASCENT";
+                        slT > 0.72 ? "SLINGSHOT_BURN" : "LUNAR_ORBIT";
                     return state;
                 }
 
                 if (!isDirectLanding && u < 0.74) {
-                    // Missions 3 & 5: Orbiting CSM + curved zero-clip gold-foil LEM descent/ascent!
-                    const localU = (u - 0.26) / 0.48;
-                    const totalSweep =
-                        returnExitPhi - entryPhi + orbitDir * Math.PI * 2;
-                    const keplerU =
-                        localU + 0.035 * Math.sin(localU * Math.PI * 2);
-                    const phi = entryPhi + totalSweep * keplerU;
-                    const orb = evalLunarOrbit(
-                        moon,
-                        phi,
-                        rxMult,
-                        ryMult,
-                        orbitTilt,
-                        orbitDir,
-                    );
-
-                    const prograde = Math.atan2(orb.ty, orb.tx);
-                    const flipBack = smoothstep(0.0, 0.1, localU);
-                    state.x = orb.x;
-                    state.y = orb.y;
-                    state.zDepth = orb.zDepth;
-                    state.angle = prograde + Math.PI * (1 - flipBack);
-                    state.rcsPulse =
-                        flipBack > 0.05 && flipBack < 0.95
-                            ? Math.sin(flipBack * Math.PI) * 0.7
-                            : 0;
-                    state.phaseName = "LUNAR_ORBIT";
-
-                    if (localU >= 0.18 && localU <= 0.84) {
-                        const sepPhi = entryPhi + totalSweep * 0.18;
-                        const dockPhi = entryPhi + totalSweep * 0.84;
-                        const pSep = evalLunarOrbit(
-                            moon,
-                            sepPhi,
-                            rxMult,
-                            ryMult,
-                            orbitTilt,
-                            orbitDir,
-                        );
-                        const pDock = evalLunarOrbit(
-                            moon,
-                            dockPhi,
-                            rxMult,
-                            ryMult,
-                            orbitTilt,
-                            orbitDir,
-                        );
-                        // Choose sunlit landing site cleanly aligned with the separation/dock arc
-                        const lemSiteAngle = landingSiteAngle;
-                        const lemLandX =
-                            moon.x + Math.cos(lemSiteAngle) * lemTouchdownR;
-                        const lemLandY =
-                            moon.y + Math.sin(lemSiteAngle) * lemTouchdownR;
-                        const lemHoverX =
-                            lemLandX +
-                            Math.cos(lemSiteAngle) * moon.discR * 0.48;
-                        const lemHoverY =
-                            lemLandY +
-                            Math.sin(lemSiteAngle) * moon.discR * 0.48;
-
-                        state.lemVisible = true;
-                        if (localU < 0.4) {
-                            const dT = smoothstep(0.18, 0.4, localU);
-                            const brakeEase = 1 - Math.pow(1 - dT, 1.75);
-                            const pt = evalCubicBezier(
-                                pSep.x,
-                                pSep.y,
-                                pSep.x + pSep.tx * moon.discR * 0.45,
-                                pSep.y + pSep.ty * moon.discR * 0.45,
-                                lemHoverX,
-                                lemHoverY,
-                                lemLandX,
-                                lemLandY,
-                                brakeEase,
-                            );
-                            state.lemX = pt.x;
-                            state.lemY = pt.y;
-                            state.lemAngle = lemSiteAngle;
-                            state.lemBurn =
-                                (1 - smoothstep(0.86, 1.0, dT)) *
-                                (0.5 + 0.5 * Math.sin(dT * Math.PI));
-                            state.surfaceDust =
-                                smoothstep(0.55, 0.94, dT) *
-                                (1 - smoothstep(0.94, 1.0, dT) * 0.65);
-                            state.dustSiteAngle = lemSiteAngle;
-                            state.phaseName = "LEM_DESCENT";
-                        } else if (localU < 0.62) {
-                            const sT = (localU - 0.4) / 0.22;
-                            state.lemX = lemLandX;
-                            state.lemY = lemLandY;
-                            state.lemAngle = lemSiteAngle;
-                            state.lemBurn = 0;
-                            state.lemSurfaceGlow = Math.sin(sT * Math.PI);
-                            state.dustSiteAngle = lemSiteAngle;
-                            state.phaseName = "LUNAR_SURFACE";
-                        } else {
-                            const aT = smoothstep(0.62, 0.84, localU);
-                            const pt = evalCubicBezier(
-                                lemLandX,
-                                lemLandY,
-                                lemHoverX,
-                                lemHoverY,
-                                pDock.x - pDock.tx * moon.discR * 0.45,
-                                pDock.y - pDock.ty * moon.discR * 0.45,
-                                pDock.x,
-                                pDock.y,
-                                aT,
-                            );
-                            state.lemX = pt.x;
-                            state.lemY = pt.y;
-                            state.lemAngle = lerpAngle(
-                                lemSiteAngle,
-                                Math.atan2(pt.vy, pt.vx),
-                                smoothstep(0.15, 0.85, aT),
-                            );
-                            state.lemBurn = Math.sin(aT * Math.PI) * 0.88;
-                            state.surfaceDust =
-                                aT < 0.22 ? (1 - aT / 0.22) * 0.85 : 0;
-                            state.dustSiteAngle = lemSiteAngle;
-                            state.phaseName = "LEM_ASCENT";
-                        }
-                    }
-
-                    if (localU > 0.92) {
-                        state.burnStrength = ((localU - 0.92) / 0.08) * 0.92;
-                        state.phaseName = "SLINGSHOT_BURN";
-                    }
-                    return state;
+                    return runMoonSpiralWithLem((u - 0.32) / 0.42);
                 }
 
-                // Trans-Earth Injection (TEI) -> Vis-Viva Return -> Earth Reentry & Splashdown
+                // Exit smoothly from Moon's outward slingshot spiral -> Earth Capture Spiral & Splashdown!
+                if (isDirectLanding) {
+                    const m2Out = evalFocalSpiral(
+                        moon,
+                        1,
+                        moonCapStartM + orbitDir * Math.PI * 5.2,
+                        orbitDir * Math.PI * 3.1,
+                        1.36,
+                        1.72,
+                        1.48,
+                        moon.isCompact ? 2.35 : 2.92,
+                        moonAxisAngle,
+                    );
+                    return runEarthReturn(
+                        (u - 0.74) / 0.22,
+                        m2Out.x,
+                        m2Out.y,
+                        m2Out.x + m2Out.tx * retHandle,
+                        m2Out.y + m2Out.ty * retHandle,
+                    );
+                }
                 return runEarthReturn(
                     (u - 0.74) / 0.22,
-                    pReturnExit.x,
-                    pReturnExit.y,
-                    retCp1X,
-                    retCp1Y,
+                    pMoonSlingOut.x,
+                    pMoonSlingOut.y,
+                    moonOutCp1X,
+                    moonOutCp1Y,
                 );
             }
 
             // =================================================================
             // ERA II (Missions 6..10): LUNAR GATEWAY STATION & SURFACE RESUPPLY
-            // - Mission 8 (3/5): Direct Express Surface Outpost Delivery!
-            // - Missions 6, 7, 9, 10: True Orbital Phasing -> Gateway Docking -> Return
+            // - Mission 8 (3/5): Multi-Orbit Earth Raising -> Direct Surface Outpost Landing
+            // - Missions 6, 7, 9, 10: 2-3 Earth Orbits -> 2 Phasing Moon Orbits -> Gateway Dock -> 1.5 Slingshot Orbits
             // =================================================================
             if (eraIdx === 1) {
                 if (missionInEra === 3) {
                     return runDirectExpressLanding();
                 }
 
-                // Target the Gateway's live outer lunar orbit directly so rendezvous NEVER clips Moon!
-                const gwRendezvousStartPhi = gatewayPhi + 0.95;
+                // 2.5 FULL wide-to-tight phasing gravity spirals catching up to Lunar Gateway!
+                const gwOuterScale = moon.isCompact ? 1.32 : 1.56;
+                const gwRendezvousStartPhi = gatewayPhi + Math.PI * 5.2;
                 const pGwApproach = evalLunarOrbit(
                     moon,
                     gwRendezvousStartPhi,
-                    1.9,
-                    1.32,
+                    1.9 * gwOuterScale,
+                    1.32 * gwOuterScale,
                 );
 
-                if (u < 0.28) {
+                if (u < 0.32) {
                     const gCp2X = pGwApproach.x - pGwApproach.tx * outHandle;
                     const gCp2Y = pGwApproach.y - pGwApproach.ty * outHandle;
                     return runEarthDeparture(
-                        u / 0.28,
+                        u / 0.32,
                         pGwApproach.x,
                         pGwApproach.y,
                         gCp2X,
@@ -4246,28 +4568,44 @@ export function PaperTexture() {
                     );
                 }
 
-                if (u < 0.44) {
-                    // Smooth orbital phasing directly along Gateway's own outer orbit ring!
-                    const localU = smoothstep(0.28, 0.44, u);
-                    const phasePhi =
-                        gwRendezvousStartPhi +
-                        (gatewayPhi - gwRendezvousStartPhi) * localU;
-                    const orb = evalLunarOrbit(moon, phasePhi, 1.9, 1.32);
-                    const dockOffset = 7.5 * craftScale * localU;
+                if (u < 0.5) {
+                    // 2.5 FULL wide-to-tight Keplerian phasing spirals onto Gateway's ring!
+                    const localU = (u - 0.32) / 0.18;
+                    const { phi: phasePhi, perigeePulse } = evalKeplerSweep(
+                        localU,
+                        gwRendezvousStartPhi,
+                        gatewayPhi - gwRendezvousStartPhi,
+                        0.26,
+                    );
+                    const spiralScale =
+                        gwOuterScale -
+                        (gwOuterScale - 1) * smoothstep(0.0, 0.88, localU);
+                    const orb = evalLunarOrbit(
+                        moon,
+                        phasePhi,
+                        1.9 * spiralScale,
+                        1.32 * spiralScale,
+                    );
+                    const dockOffset =
+                        7.5 * craftScale * smoothstep(0.7, 1.0, localU);
                     state.x = orb.x - orb.tx * dockOffset;
                     state.y = orb.y - orb.ty * dockOffset;
                     state.zDepth = orb.zDepth;
                     state.angle = Math.atan2(orb.ty, orb.tx);
+                    state.burnStrength =
+                        localU < 0.8 && perigeePulse > 0.72
+                            ? ((perigeePulse - 0.72) / 0.28) * 0.45
+                            : 0;
                     state.rcsPulse =
-                        localU > 0.72
-                            ? Math.sin(((localU - 0.72) / 0.28) * Math.PI)
+                        localU > 0.78
+                            ? Math.sin(((localU - 0.78) / 0.22) * Math.PI)
                             : 0;
                     state.phaseName = "LUNAR_ORBIT";
                     return state;
                 }
 
-                if (u < 0.58) {
-                    const dockT = (u - 0.44) / 0.14;
+                if (u < 0.6) {
+                    const dockT = (u - 0.5) / 0.1;
                     const dockOffset = 7.5 * craftScale;
                     state.x = gwPos.x - gwPos.tx * dockOffset;
                     state.y = gwPos.y - gwPos.ty * dockOffset;
@@ -4279,22 +4617,35 @@ export function PaperTexture() {
                     return state;
                 }
 
-                if (u < 0.72) {
-                    // Undock smoothly along the outer lunar orbit down to return exit!
-                    const localU = smoothstep(0.58, 0.72, u);
-                    const departPhi = gatewayPhi - localU * 0.95;
-                    const orb = evalLunarOrbit(moon, departPhi, 1.9, 1.32);
-                    const sepOffset = 7.5 * craftScale * (1 - localU);
+                if (u < 0.74) {
+                    // Undock + expanding 1.5-ring gravity slingshot spiral outward around Moon!
+                    const localU = (u - 0.6) / 0.14;
+                    const departSweep = -Math.PI * 3.1;
+                    const { phi: departPhi } = evalKeplerSweep(
+                        localU,
+                        gatewayPhi,
+                        departSweep,
+                        0.26,
+                    );
+                    const outScale = 1 + (gwOuterScale - 1) * localU;
+                    const orb = evalLunarOrbit(
+                        moon,
+                        departPhi,
+                        1.9 * outScale,
+                        1.32 * outScale,
+                    );
+                    const sepOffset =
+                        7.5 * craftScale * (1 - smoothstep(0.0, 0.2, localU));
                     state.x = orb.x - orb.tx * sepOffset;
                     state.y = orb.y - orb.ty * sepOffset;
                     state.zDepth = orb.zDepth;
                     state.angle = Math.atan2(orb.ty, orb.tx);
                     state.rcsPulse =
-                        localU < 0.26
-                            ? Math.sin((localU / 0.26) * Math.PI)
+                        localU < 0.22
+                            ? Math.sin((localU / 0.22) * Math.PI)
                             : 0;
                     if (localU > 0.8) {
-                        state.burnStrength = ((localU - 0.8) / 0.2) * 0.88;
+                        state.burnStrength = ((localU - 0.8) / 0.2) * 0.92;
                         state.phaseName = "SLINGSHOT_BURN";
                     } else {
                         state.phaseName = "LUNAR_ORBIT";
@@ -4302,15 +4653,15 @@ export function PaperTexture() {
                     return state;
                 }
 
-                // Exit smoothly from Gateway's live departure tangent -> Earth Reentry & Splashdown!
+                // Exit smoothly from Gateway's outward slingshot spiral -> Earth Capture Spiral & Splashdown!
                 const pGwDepart = evalLunarOrbit(
                     moon,
-                    gatewayPhi - 0.95,
-                    1.9,
-                    1.32,
+                    gatewayPhi - Math.PI * 3.1,
+                    1.9 * gwOuterScale,
+                    1.32 * gwOuterScale,
                 );
                 return runEarthReturn(
-                    (u - 0.72) / 0.24,
+                    (u - 0.74) / 0.22,
                     pGwDepart.x,
                     pGwDepart.y,
                     pGwDepart.x + pGwDepart.tx * retHandle,
@@ -4320,163 +4671,42 @@ export function PaperTexture() {
 
             // =================================================================
             // ERA III (Missions 11..15): ARTEMIS DEEP LUNAR PROGRAM
-            // - Missions 11, 12, 13, 14: Pure Earth <-> Moon missions (varied
-            //   direct landings & gravity-assisted lunar expeditions)
+            // - Mission 11: Multi-Orbit Earth Raising -> Direct Express Lunar Landing
+            // - Missions 12, 13, 14: Expanding Earth Spiral -> 3-Ring Contracting Moon Spiral + LEM -> Outward Slingshot
             // - Mission 15 ONLY (1 rare mission per 15-mission cycle!):
-            //   Grand Finale — Moon Gravity Slingshot -> Single Dhumketu Flyby!
+            //   Grand Finale — Expanding Earth Spiral -> 2.5 Moon Slingshot Spirals -> Dhumketu Flyby!
             // =================================================================
             if (eraIdx === 2 && missionInEra < 5) {
-                if (missionInEra === 1 || missionInEra === 3) {
+                if (missionInEra === 1) {
                     return runDirectExpressLanding();
                 }
 
-                // Missions 12 & 14: High-inclination Lunar Gravity Orbit + Surface Touchdown
-                if (u < 0.26) {
+                if (u < 0.32) {
                     return runEarthDeparture(
-                        u / 0.26,
-                        pEntry.x,
-                        pEntry.y,
-                        tliCp2X,
-                        tliCp2Y,
+                        u / 0.32,
+                        pMoonCapIn.x,
+                        pMoonCapIn.y,
+                        moonCapCp2X,
+                        moonCapCp2Y,
                         "loi",
                     );
                 }
 
                 if (u < 0.74) {
-                    const localU = (u - 0.26) / 0.48;
-                    const totalSweep =
-                        returnExitPhi - entryPhi + orbitDir * Math.PI * 2;
-                    const keplerU =
-                        localU + 0.035 * Math.sin(localU * Math.PI * 2);
-                    const phi = entryPhi + totalSweep * keplerU;
-                    const orb = evalLunarOrbit(
-                        moon,
-                        phi,
-                        rxMult,
-                        ryMult,
-                        orbitTilt,
-                        orbitDir,
-                    );
-                    const prograde = Math.atan2(orb.ty, orb.tx);
-                    const flipBack = smoothstep(0.0, 0.1, localU);
-                    state.x = orb.x;
-                    state.y = orb.y;
-                    state.zDepth = orb.zDepth;
-                    state.angle = prograde + Math.PI * (1 - flipBack);
-                    state.phaseName = "LUNAR_ORBIT";
-
-                    if (localU >= 0.2 && localU <= 0.82) {
-                        const sepPhi = entryPhi + totalSweep * 0.2;
-                        const dockPhi = entryPhi + totalSweep * 0.82;
-                        const pSep = evalLunarOrbit(
-                            moon,
-                            sepPhi,
-                            rxMult,
-                            ryMult,
-                            orbitTilt,
-                            orbitDir,
-                        );
-                        const pDock = evalLunarOrbit(
-                            moon,
-                            dockPhi,
-                            rxMult,
-                            ryMult,
-                            orbitTilt,
-                            orbitDir,
-                        );
-                        const lemSiteAngle = landingSiteAngle;
-                        const lemLandX =
-                            moon.x + Math.cos(lemSiteAngle) * lemTouchdownR;
-                        const lemLandY =
-                            moon.y + Math.sin(lemSiteAngle) * lemTouchdownR;
-                        const lemHoverX =
-                            lemLandX +
-                            Math.cos(lemSiteAngle) * moon.discR * 0.48;
-                        const lemHoverY =
-                            lemLandY +
-                            Math.sin(lemSiteAngle) * moon.discR * 0.48;
-
-                        state.lemVisible = true;
-                        if (localU < 0.42) {
-                            const dT = smoothstep(0.2, 0.42, localU);
-                            const brakeEase = 1 - Math.pow(1 - dT, 1.75);
-                            const pt = evalCubicBezier(
-                                pSep.x,
-                                pSep.y,
-                                pSep.x + pSep.tx * moon.discR * 0.45,
-                                pSep.y + pSep.ty * moon.discR * 0.45,
-                                lemHoverX,
-                                lemHoverY,
-                                lemLandX,
-                                lemLandY,
-                                brakeEase,
-                            );
-                            state.lemX = pt.x;
-                            state.lemY = pt.y;
-                            state.lemAngle = lemSiteAngle;
-                            state.lemBurn =
-                                (1 - smoothstep(0.86, 1.0, dT)) *
-                                (0.5 + 0.5 * Math.sin(dT * Math.PI));
-                            state.surfaceDust =
-                                smoothstep(0.55, 0.94, dT) *
-                                (1 - smoothstep(0.94, 1.0, dT) * 0.65);
-                            state.dustSiteAngle = lemSiteAngle;
-                            state.phaseName = "LEM_DESCENT";
-                        } else if (localU < 0.62) {
-                            const sT = (localU - 0.42) / 0.2;
-                            state.lemX = lemLandX;
-                            state.lemY = lemLandY;
-                            state.lemAngle = lemSiteAngle;
-                            state.lemBurn = 0;
-                            state.lemSurfaceGlow = Math.sin(sT * Math.PI);
-                            state.dustSiteAngle = lemSiteAngle;
-                            state.phaseName = "LUNAR_SURFACE";
-                        } else {
-                            const aT = smoothstep(0.62, 0.82, localU);
-                            const pt = evalCubicBezier(
-                                lemLandX,
-                                lemLandY,
-                                lemHoverX,
-                                lemHoverY,
-                                pDock.x - pDock.tx * moon.discR * 0.45,
-                                pDock.y - pDock.ty * moon.discR * 0.45,
-                                pDock.x,
-                                pDock.y,
-                                aT,
-                            );
-                            state.lemX = pt.x;
-                            state.lemY = pt.y;
-                            state.lemAngle = lerpAngle(
-                                lemSiteAngle,
-                                Math.atan2(pt.vy, pt.vx),
-                                smoothstep(0.15, 0.85, aT),
-                            );
-                            state.lemBurn = Math.sin(aT * Math.PI) * 0.88;
-                            state.surfaceDust =
-                                aT < 0.22 ? (1 - aT / 0.22) * 0.85 : 0;
-                            state.dustSiteAngle = lemSiteAngle;
-                            state.phaseName = "LEM_ASCENT";
-                        }
-                    }
-
-                    if (localU > 0.92) {
-                        state.burnStrength = ((localU - 0.92) / 0.08) * 0.92;
-                        state.phaseName = "SLINGSHOT_BURN";
-                    }
-                    return state;
+                    return runMoonSpiralWithLem((u - 0.32) / 0.42);
                 }
 
                 return runEarthReturn(
                     (u - 0.74) / 0.22,
-                    pReturnExit.x,
-                    pReturnExit.y,
-                    retCp1X,
-                    retCp1Y,
+                    pMoonSlingOut.x,
+                    pMoonSlingOut.y,
+                    moonOutCp1X,
+                    moonOutCp1Y,
                 );
             }
 
             // MISSION 15 ONLY (1 rare mission per 15-mission cycle):
-            // Earth -> Moon Gravity Slingshot -> Single Dhumketu Comet Flyby -> Earth Splashdown
+            // 2-3 Earth Orbits -> 2.5 Moon Gravity Slingshot Orbits -> Single Dhumketu Flyby -> Earth Splashdown
             const pSlingshot = evalLunarOrbit(
                 moon,
                 slingshotExitPhi,
@@ -4491,9 +4721,9 @@ export function PaperTexture() {
             const cometExitX = comet.x + 14 * comet.scale;
             const cometExitY = comet.y + passSign * 26 * comet.scale;
 
-            if (u < 0.24) {
+            if (u < 0.3) {
                 return runEarthDeparture(
-                    u / 0.24,
+                    u / 0.3,
                     pEntry.x,
                     pEntry.y,
                     tliCp2X,
@@ -4502,16 +4732,23 @@ export function PaperTexture() {
                 );
             }
 
-            if (u < 0.44) {
-                const localU = (u - 0.24) / 0.2;
-                const keplerU = localU + 0.06 * Math.sin(localU * Math.PI);
-                const phi =
-                    entryPhi + (slingshotExitPhi - entryPhi) * clamp01(keplerU);
+            if (u < 0.52) {
+                // 2.5 accelerating Keplerian gravity-slingshot orbits around Moon building escape velocity!
+                const localU = (u - 0.3) / 0.22;
+                const slingSweep =
+                    slingshotExitPhi - entryPhi + orbitDir * Math.PI * 4;
+                const { phi, perigeePulse } = evalKeplerSweep(
+                    localU,
+                    entryPhi,
+                    slingSweep,
+                    0.28,
+                );
+                const spiralScale = 1.22 - 0.22 * smoothstep(0.0, 0.5, localU);
                 const orb = evalLunarOrbit(
                     moon,
                     phi,
-                    rxMult,
-                    ryMult,
+                    rxMult * spiralScale,
+                    ryMult * spiralScale,
                     orbitTilt,
                     orbitDir,
                 );
@@ -4519,17 +4756,21 @@ export function PaperTexture() {
                 state.y = orb.y;
                 state.angle = Math.atan2(orb.ty, orb.tx);
                 state.zDepth = orb.zDepth;
-                if (localU > 0.72) {
-                    state.burnStrength = smoothstep(0.72, 1.0, localU) * 1.0;
+                if (localU > 0.76) {
+                    state.burnStrength = smoothstep(0.76, 1.0, localU) * 1.0;
                     state.phaseName = "SLINGSHOT_BURN";
                 } else {
+                    state.burnStrength =
+                        perigeePulse > 0.65
+                            ? ((perigeePulse - 0.65) / 0.35) * 0.65
+                            : 0;
                     state.phaseName = "LUNAR_ORBIT";
                 }
                 return state;
             }
 
-            if (u < 0.68) {
-                const localU = (u - 0.44) / 0.24;
+            if (u < 0.69) {
+                const localU = (u - 0.52) / 0.17;
                 const eased = gravitySlingshotEase(localU);
                 const slingHandle = Math.min(width * 0.24, moon.discR * 4.5);
                 const sCp1X = pSlingshot.x + pSlingshot.tx * slingHandle;
@@ -4562,8 +4803,8 @@ export function PaperTexture() {
                 return state;
             }
 
-            if (u < 0.78) {
-                const localU = (u - 0.68) / 0.1;
+            if (u < 0.77) {
+                const localU = (u - 0.69) / 0.08;
                 const pt = evalCubicBezier(
                     cometPassX,
                     cometPassY,
@@ -4589,7 +4830,7 @@ export function PaperTexture() {
             }
 
             return runEarthReturn(
-                (u - 0.78) / 0.18,
+                (u - 0.77) / 0.19,
                 cometExitX,
                 cometExitY,
                 cometExitX + width * 0.05,
@@ -4601,11 +4842,11 @@ export function PaperTexture() {
             targetLayer: "behind" | "front",
             isCompact: boolean,
         ) => {
-            // Keep orbital path an ultra-fine navigational hairline (never a comet tail)
-            const baseOpacity = isCompact ? 0.065 : 0.095;
+            // Ultra-delicate moonlit-silver navigational hairline revealing the sweeping gravity spirals
+            const baseOpacity = isCompact ? 0.11 : 0.16;
             ctx.save();
             ctx.lineCap = "round";
-            ctx.lineWidth = isCompact ? 0.65 : 0.85;
+            ctx.lineWidth = isCompact ? 0.72 : 0.92;
 
             for (let step = 1; step < TRAIL_CAPACITY; step++) {
                 const idxA =
@@ -4628,7 +4869,7 @@ export function PaperTexture() {
                 }
 
                 const ageFade = 1 - step / TRAIL_CAPACITY;
-                ctx.strokeStyle = `rgba(210, 226, 255, ${baseOpacity * ageFade * ageFade})`;
+                ctx.strokeStyle = `rgba(214, 206, 188, ${baseOpacity * Math.pow(ageFade, 1.38)})`;
                 ctx.beginPath();
                 ctx.moveTo(pA.x, pA.y);
                 ctx.lineTo(pB.x, pB.y);
