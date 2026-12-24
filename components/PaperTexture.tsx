@@ -62,9 +62,11 @@ interface MoonRenderer {
 
 const SYNODIC_MONTH_DAYS = 29.530588853;
 const LUNAR_CYCLE_DURATION_MS = 10 * 60 * 1000; // 1 full lunar month + eclipses every 10 minutes
-const START_MOON_DAY = 1.5; // Begin on Day 1 (crisp visible Waxing Crescent) upon landing
+const START_MOON_DAY = 1.5; // Begin on Day 1 (crisp visible Waxing Crescent) on initial landing
+const MOON_SESSION_KEY = "asifisme-moon-cycle-start";
 const MOON_REFRESH_STEP_MS = 1200; // Normal phase shading cadence
 const ECLIPSE_REFRESH_STEP_MS = 120; // Silky real-time shadow glide during eclipses
+const GALAXY_SEED = 0xa51f2026; // Deterministic starfield seed so stars never jump on refresh
 
 // Eclipse windows inside the 10-minute circular cycle (0.0 -> 1.0 -> 0.0)
 const BLOOD_ECLIPSE_START = 0.415; // ~4:09 (Full Moon lunar eclipse begins)
@@ -73,6 +75,44 @@ const CLOSING_ECLIPSE_START = 0.915; // ~9:09 (Month-closing Total Eclipse begin
 const CLOSING_ECLIPSE_END = 0.985; // ~9:51 (Fades smoothly back into Day 1 at 10:00)
 
 type MoonPreviewMode = "eclipse" | "closing" | null;
+
+/**
+ * Fast deterministic Mulberry32 PRNG so the starfield layout and drift remain
+ * visually continuous across browser refreshes instead of scattering randomly.
+ */
+function createSeededRandom(seed: number): () => number {
+    let state = seed >>> 0;
+    return () => {
+        state = (state + 0x6d2b79f5) >>> 0;
+        let t = Math.imul(state ^ (state >>> 15), 1 | state);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+/**
+ * Persists the landing timestamp in sessionStorage so:
+ * - A fresh tab/visit always begins on Day 1 (Waxing Crescent).
+ * - Reloading / refreshing the browser NEVER resets the Moon phase, eclipse,
+ *   circular orbit, or starfield back to zero.
+ */
+function getOrInitCycleStartMs(): number {
+    const now = Date.now();
+    if (typeof window === "undefined") return now;
+    try {
+        const stored = window.sessionStorage.getItem(MOON_SESSION_KEY);
+        if (stored) {
+            const parsed = Number(stored);
+            if (Number.isFinite(parsed) && parsed > 0 && parsed <= now) {
+                return parsed;
+            }
+        }
+        window.sessionStorage.setItem(MOON_SESSION_KEY, String(now));
+    } catch {
+        // Ignore storage restrictions in private browsing
+    }
+    return now;
+}
 
 function getLunarPhaseName(
     phase: number,
@@ -687,30 +727,38 @@ function createMoonRenderer(): MoonRenderer {
 }
 
 function createCometParticles(): CometParticle[] {
+    const rand = createSeededRandom(GALAXY_SEED ^ 0x434f4d45);
     const count = 32;
     const particles: CometParticle[] = [];
 
     for (let i = 0; i < count; i++) {
         particles.push({
-            dist: Math.random(),
-            spread: (Math.random() - 0.5) * 2,
-            speed: 0.13 + Math.random() * 0.24,
-            size: 0.55 + Math.random() * 1.15,
-            alpha: 0.24 + Math.random() * 0.48,
-            shimmerPhase: Math.random() * Math.PI * 2,
+            dist: rand(),
+            spread: (rand() - 0.5) * 2,
+            speed: 0.13 + rand() * 0.24,
+            size: 0.55 + rand() * 1.15,
+            alpha: 0.24 + rand() * 0.48,
+            shimmerPhase: rand() * Math.PI * 2,
         });
     }
 
     return particles;
 }
 
-function createStarField(width: number, height: number): Star[] {
+function createStarField(
+    width: number,
+    height: number,
+    initialElapsedSec = 0,
+): Star[] {
+    const rand = createSeededRandom(GALAXY_SEED);
     const area = width * height;
     const count = Math.round(Math.min(295, Math.max(105, area / 6200)));
+    const spanW = width + BLEED * 2;
+    const spanH = height + BLEED * 2;
     const stars: Star[] = [];
 
     for (let i = 0; i < count; i++) {
-        const roll = Math.random();
+        const roll = rand();
         let layer: 0 | 1 | 2 | 3;
         let z: number;
         let radius: number;
@@ -719,45 +767,47 @@ function createStarField(width: number, height: number): Star[] {
 
         if (roll < 0.46) {
             layer = 0;
-            z = 0.14 + Math.random() * 0.16;
-            radius = 0.42 + Math.random() * 0.36;
-            speed = 1.4 + Math.random() * 2.2;
-            baseAlpha = 0.24 + Math.random() * 0.34;
+            z = 0.14 + rand() * 0.16;
+            radius = 0.42 + rand() * 0.36;
+            speed = 1.4 + rand() * 2.2;
+            baseAlpha = 0.24 + rand() * 0.34;
         } else if (roll < 0.77) {
             layer = 1;
-            z = 0.34 + Math.random() * 0.22;
-            radius = 0.68 + Math.random() * 0.46;
-            speed = 2.8 + Math.random() * 3.6;
-            baseAlpha = 0.38 + Math.random() * 0.36;
+            z = 0.34 + rand() * 0.22;
+            radius = 0.68 + rand() * 0.46;
+            speed = 2.8 + rand() * 3.6;
+            baseAlpha = 0.38 + rand() * 0.36;
         } else if (roll < 0.93) {
             layer = 2;
-            z = 0.58 + Math.random() * 0.22;
-            radius = 1.05 + Math.random() * 0.55;
-            speed = 4.6 + Math.random() * 4.8;
-            baseAlpha = 0.52 + Math.random() * 0.34;
+            z = 0.58 + rand() * 0.22;
+            radius = 1.05 + rand() * 0.55;
+            speed = 4.6 + rand() * 4.8;
+            baseAlpha = 0.52 + rand() * 0.34;
         } else {
             layer = 3;
-            z = 0.82 + Math.random() * 0.18;
-            radius = 1.38 + Math.random() * 0.62;
-            speed = 6.8 + Math.random() * 5.6;
-            baseAlpha = 0.65 + Math.random() * 0.28;
+            z = 0.82 + rand() * 0.18;
+            radius = 1.38 + rand() * 0.62;
+            speed = 6.8 + rand() * 5.6;
+            baseAlpha = 0.65 + rand() * 0.28;
         }
 
         // Bias ~28% of faint backdrop stars along a gentle diagonal Milky Way band
-        let x: number;
-        let y: number;
-        if (layer === 0 && Math.random() < 0.28) {
-            const t = Math.random();
-            const scatter = (Math.random() - 0.5) * Math.min(width, height) * 0.36;
-            x = t * (width + BLEED * 2) - BLEED + scatter * 0.6;
-            y = (1 - t) * (height + BLEED * 2) - BLEED + scatter;
+        let x0: number;
+        let y0: number;
+        if (layer === 0 && rand() < 0.28) {
+            const t = rand();
+            const scatter = (rand() - 0.5) * Math.min(width, height) * 0.36;
+            x0 = t * spanW - BLEED + scatter * 0.6;
+            y0 = (1 - t) * spanH - BLEED + scatter;
         } else {
-            x = Math.random() * (width + BLEED * 2) - BLEED;
-            y = Math.random() * (height + BLEED * 2) - BLEED;
+            x0 = rand() * spanW - BLEED;
+            y0 = rand() * spanH - BLEED;
         }
 
-        const angle = Math.random() * Math.PI * 2;
-        const tintRoll = Math.random();
+        const angle = rand() * Math.PI * 2;
+        const vx = Math.cos(angle) * speed;
+        const vy = Math.sin(angle) * speed;
+        const tintRoll = rand();
         const spriteIndex =
             tintRoll < 0.44
                 ? 1
@@ -767,23 +817,33 @@ function createStarField(width: number, height: number): Star[] {
                     ? 2
                     : 3;
 
+        // Project forward by initialElapsedSec so stars resume exact positions on refresh
+        const x =
+            ((((x0 + vx * initialElapsedSec + BLEED) % spanW) + spanW) %
+                spanW) -
+            BLEED;
+        const y =
+            ((((y0 + vy * initialElapsedSec + BLEED) % spanH) + spanH) %
+                spanH) -
+            BLEED;
+
         stars.push({
             x,
             y,
             z,
             layer,
             radius,
-            vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed,
-            wanderPhase: Math.random() * Math.PI * 2,
-            wanderSpeed: 0.12 + Math.random() * 0.28,
-            wanderStrength: (0.6 + Math.random() * 1.4) * z,
+            vx,
+            vy,
+            wanderPhase: rand() * Math.PI * 2,
+            wanderSpeed: 0.12 + rand() * 0.28,
+            wanderStrength: (0.6 + rand() * 1.4) * z,
             baseAlpha,
-            twinklePhase: Math.random() * Math.PI * 2,
-            twinkleSpeed: 0.45 + Math.random() * 1.45,
-            twinkleAmp: 0.16 + Math.random() * 0.34,
+            twinklePhase: rand() * Math.PI * 2,
+            twinkleSpeed: 0.45 + rand() * 1.45,
+            twinkleAmp: 0.16 + rand() * 0.34,
             spriteIndex,
-            hasCrossFlare: layer === 3 && Math.random() < 0.45,
+            hasCrossFlare: layer === 3 && rand() < 0.45,
         });
     }
 
@@ -850,10 +910,11 @@ export function PaperTexture() {
         const cometParticles = createCometParticles();
         let stars: Star[] = [];
 
-        // Start right at Day 1 upon landing; stays live across all chapter routes
-        // (since root layout never unmounts) and completes 1 full circling lunar
-        // month + eclipses every 10 minutes before restarting Day 1.
-        const cycleStartMs = Date.now();
+        // Persist landing anchor in sessionStorage so a fresh tab starts on Day 1,
+        // while browser reloads/refreshes NEVER reset the Moon, orbit, or starfield.
+        const cycleStartMs = getOrInitCycleStartMs();
+        const getSessionElapsedSec = () =>
+            Math.max(0, (Date.now() - cycleStartMs) * 0.001);
         const moonDayOverride = parseMoonDayOverride();
         const moonPreviewMode = parseMoonPreviewMode();
         let lastMoonShadeMs = 0;
@@ -920,7 +981,7 @@ export function PaperTexture() {
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
             if (rebuildStars || stars.length === 0) {
-                stars = createStarField(width, height);
+                stars = createStarField(width, height, getSessionElapsedSec());
             }
         };
 
@@ -1524,7 +1585,7 @@ export function PaperTexture() {
             const dt = Math.min((now - lastTime) / 1000, 0.05);
             lastTime = now;
 
-            renderFrame(dt, now * 0.001);
+            renderFrame(dt, getSessionElapsedSec());
 
             if (!reducedMotion && !document.hidden) {
                 rafId = window.requestAnimationFrame(tick);
@@ -1537,7 +1598,7 @@ export function PaperTexture() {
             if (rafId !== null) return;
             lastTime = performance.now();
             if (reducedMotion) {
-                renderFrame(0, lastTime * 0.001);
+                renderFrame(0, getSessionElapsedSec());
             } else if (!document.hidden) {
                 rafId = window.requestAnimationFrame(tick);
             }
@@ -1556,7 +1617,7 @@ export function PaperTexture() {
             resizeTimer = setTimeout(() => {
                 configureCanvas(true);
                 if (reducedMotion) {
-                    renderFrame(0, performance.now() * 0.001);
+                    renderFrame(0, getSessionElapsedSec());
                 }
             }, 140);
         };
