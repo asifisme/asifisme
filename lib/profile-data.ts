@@ -583,7 +583,7 @@ export const archiveEditions: ArchiveEdition[] = [
         year: "2026",
         current: true,
         summary:
-            "An intimate literary and cosmic engineering monograph — italic cover typography, centered Table of Contents, deep-space starfield canvas with a live circling lunar cycle, crimson typography, backend & AI agent essays, static RSS syndication, smart versioned Service Worker caching, and native print CSS.",
+            "An intimate literary and cosmic engineering monograph — italic cover typography, centered Table of Contents, deep-space starfield canvas with a live circling lunar cycle, eye-friendly moonlit sand & shadcn/ui dark stone typography, backend & AI agent essays, static RSS syndication, smart versioned Service Worker caching, and native print CSS.",
         details: [
             "Typeset in Metamorphous, EB Garamond (roman & italic), and JetBrains Mono.",
             "Static Next.js 16 export with zero runtime server dependencies and versioned offline caching.",

@@ -61,7 +61,7 @@ export default function HomePage() {
             <JsonLd data={homeProfileJsonLd} />
 
             <header className="flex flex-col items-center text-center">
-                <h1 className="signature-name inline-block px-2 font-serif text-[clamp(3rem,9.5vw,4.95rem)] leading-[1.06] font-normal italic tracking-[0.02em] text-[var(--ink)] sm:px-4">
+                <h1 className="signature-name inline-block px-2 font-serif text-[clamp(3rem,9.5vw,4.95rem)] leading-[1.06] font-normal italic tracking-[0.02em] text-[var(--foreground)] sm:px-4">
                     {siteConfig.name}
                 </h1>
                 {/* Delicate tapered ink rule beneath italic title */}
@@ -69,7 +69,7 @@ export default function HomePage() {
                     aria-hidden="true"
                     viewBox="0 0 280 12"
                     fill="none"
-                    className="mt-1.5 h-2.5 w-[min(56vw,210px)] text-[var(--ink)] opacity-70 sm:mt-2 sm:w-[240px]"
+                    className="mt-1.5 h-2.5 w-[min(56vw,210px)] text-[var(--primary)] opacity-60 sm:mt-2 sm:w-[240px]"
                 >
                     <path
                         d="M6 7C78 4.2 198 4.2 274 7"
@@ -79,7 +79,7 @@ export default function HomePage() {
                         className="signature-flourish-path"
                     />
                 </svg>
-                <p className="mt-3 font-serif text-base font-medium tracking-[0.04em] sm:mt-3.5 sm:text-xl">
+                <p className="mt-3 font-serif text-base font-medium tracking-[0.04em] text-[var(--muted-foreground)] sm:mt-3.5 sm:text-xl">
                     {siteConfig.subtitle}
                 </p>
             </header>
@@ -90,7 +90,7 @@ export default function HomePage() {
                 <Link
                     href="/archive/"
                     title="Portfolio editions and archive"
-                    className="font-serif text-sm tracking-[0.08em] text-[var(--ink)] transition-colors duration-200 hover:text-[var(--ink-bright)] hover:underline hover:decoration-1 hover:underline-offset-4"
+                    className="font-serif text-sm tracking-[0.08em] text-[var(--muted-foreground)] transition-colors duration-200 hover:text-[var(--ink-bright)] hover:underline hover:decoration-1 hover:underline-offset-4"
                 >
                     {siteConfig.edition}
                 </Link>

@@ -20,7 +20,7 @@ export function TableOfContents() {
                             </span>
                             <span
                                 aria-hidden="true"
-                                className="toc-leader opacity-55 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100"
+                                className="toc-leader opacity-40 transition-opacity duration-200 group-hover:opacity-85 group-focus-visible:opacity-85"
                             />
                             <span className="min-w-[2.4ch] shrink-0 text-right font-serif text-[1rem] tracking-[0.06em] sm:text-[1.05rem]">
                                 {chapter.roman}

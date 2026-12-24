@@ -148,11 +148,11 @@ export function ServiceWorkerRegistrar() {
             <button
                 type="button"
                 onClick={handleApplyUpdate}
-                className="inline-flex min-h-[38px] cursor-pointer items-center gap-2 rounded-full border border-[var(--ink-bright)]/80 bg-[#1a0609]/95 px-4 py-1.5 font-serif text-xs tracking-[0.1em] uppercase text-[#ffd0d0] shadow-[0_8px_28px_rgba(0,0,0,0.75),0_0_24px_rgba(245,66,66,0.35)] backdrop-blur-md transition-all duration-200 hover:bg-[var(--ink)] hover:text-[#060607] active:scale-[0.97]"
+                className="inline-flex min-h-[38px] cursor-pointer items-center gap-2 rounded-full border border-[#4a4236] bg-[var(--card)]/95 px-4 py-1.5 font-serif text-xs tracking-[0.1em] uppercase text-[var(--foreground)] shadow-[0_10px_28px_rgba(0,0,0,0.82)] backdrop-blur-md transition-all duration-200 hover:border-[var(--primary)] hover:bg-[var(--primary)] hover:text-[var(--primary-foreground)] active:scale-[0.97]"
             >
                 <span
                     aria-hidden="true"
-                    className="h-2 w-2 rounded-full bg-[var(--ink-bright)]"
+                    className="h-2 w-2 rounded-full bg-[#7fa99b]"
                 />
                 <span>New Edition Ready · Refresh</span>
             </button>

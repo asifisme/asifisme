@@ -7,7 +7,7 @@
 
 <p>
   <a href="https://asifisme.github.io/asifisme/">
-    <img src="https://img.shields.io/badge/Portfolio-Live_Site-F54242?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Portfolio" />
+    <img src="https://img.shields.io/badge/Portfolio-Live_Site-292524?style=for-the-badge&logo=googlechrome&logoColor=D1BA92" alt="Portfolio" />
   </a>
   <a href="https://www.linkedin.com/in/asifisme">
     <img src="https://img.shields.io/badge/LinkedIn-asifisme-0077B5?style=for-the-badge&logo=linkedin" alt="LinkedIn" />
@@ -133,7 +133,7 @@ Feel free to contact me for software development, collaborations, or professiona
 Explore my live personal portfolio, projects, and backend system design essays:
 
 <a href="https://asifisme.github.io/asifisme/">
-  <img src="https://img.shields.io/badge/Visit_Portfolio-asifisme.github.io%2Fasifisme-F54242?style=for-the-badge&logo=githubpages&logoColor=white" alt="Visit Portfolio" />
+  <img src="https://img.shields.io/badge/Visit_Portfolio-asifisme.github.io%2Fasifisme-292524?style=for-the-badge&logo=githubpages&logoColor=D1BA92" alt="Visit Portfolio" />
 </a>
 
 - **Live URL:** [https://asifisme.github.io/asifisme/](https://asifisme.github.io/asifisme/)

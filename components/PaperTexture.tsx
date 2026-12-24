@@ -628,11 +628,11 @@ const SPRITE_PALETTES: readonly [string, string, string][] = [
         "rgba(255, 224, 186, 0.3)",
         "rgba(255, 200, 150, 0)",
     ],
-    // Whisper cosmic rose-ivory (harmonizes subtly with crimson ink)
+    // Whisper warm moonlit champagne starlight (harmonizes with Moonlit Sand palette)
     [
-        "rgba(255, 240, 240, 1)",
-        "rgba(255, 178, 178, 0.24)",
-        "rgba(245, 120, 120, 0)",
+        "rgba(240, 232, 214, 1)",
+        "rgba(218, 198, 162, 0.24)",
+        "rgba(196, 174, 134, 0)",
     ],
 ];
 
@@ -899,7 +899,7 @@ function createMoonRenderer(): MoonRenderer {
         ctx.fillStyle = halo;
         ctx.fillRect(0, 0, size, size);
 
-        // Month-closing Total Eclipse outer silver-crimson corona ring
+        // Month-closing Total Eclipse outer warm champagne & silver corona ring
         if (closingStrength > 0.01) {
             const coronaGrad = ctx.createRadialGradient(
                 cx,
@@ -911,21 +911,21 @@ function createMoonRenderer(): MoonRenderer {
             );
             coronaGrad.addColorStop(
                 0,
-                `rgba(255, 244, 238, ${0.72 * closingStrength})`,
+                `rgba(232, 218, 192, ${0.72 * closingStrength})`,
             );
             coronaGrad.addColorStop(
                 0.14,
-                `rgba(255, 148, 128, ${0.46 * closingStrength})`,
+                `rgba(212, 190, 150, ${0.46 * closingStrength})`,
             );
             coronaGrad.addColorStop(
                 0.42,
-                `rgba(235, 62, 62, ${0.22 * closingStrength})`,
+                `rgba(186, 162, 122, ${0.22 * closingStrength})`,
             );
             coronaGrad.addColorStop(
                 0.76,
-                `rgba(155, 26, 36, ${0.06 * closingStrength})`,
+                `rgba(128, 110, 82, ${0.06 * closingStrength})`,
             );
-            coronaGrad.addColorStop(1, "rgba(110, 16, 24, 0)");
+            coronaGrad.addColorStop(1, "rgba(110, 96, 74, 0)");
             ctx.fillStyle = coronaGrad;
             ctx.fillRect(0, 0, size, size);
         }
@@ -1012,14 +1012,14 @@ function createMoonRenderer(): MoonRenderer {
                 }
             }
 
-            // Apply Month-Closing Total Eclipse dark silhouette + glowing corona limb
+            // Apply Month-Closing Total Eclipse dark silhouette + glowing champagne corona limb
             if (closingStrength > 0.01) {
                 const silhouetteKeep = 1 - closingStrength * 0.88;
                 const coronaRim =
                     nz < 0.34 ? Math.pow((0.34 - nz) / 0.34, 1.8) * closingStrength : 0;
-                outR = outR * silhouetteKeep + coronaRim * 255;
-                outG = outG * silhouetteKeep + coronaRim * 145;
-                outB = outB * silhouetteKeep + coronaRim * 128;
+                outR = outR * silhouetteKeep + coronaRim * 228;
+                outG = outG * silhouetteKeep + coronaRim * 204;
+                outB = outB * silhouetteKeep + coronaRim * 164;
             }
 
             outData[idx] = Math.max(4, Math.min(255, Math.round(outR)));
@@ -1042,17 +1042,17 @@ function createMoonRenderer(): MoonRenderer {
             const gleamGrad = ctx.createRadialGradient(gx, gy, 0, gx, gy, gRad);
             gleamGrad.addColorStop(
                 0,
-                `rgba(255, 255, 255, ${0.95 * closingStrength})`,
+                `rgba(242, 232, 212, ${0.92 * closingStrength})`,
             );
             gleamGrad.addColorStop(
                 0.28,
-                `rgba(255, 214, 198, ${0.58 * closingStrength})`,
+                `rgba(222, 200, 160, ${0.56 * closingStrength})`,
             );
             gleamGrad.addColorStop(
                 0.62,
-                `rgba(245, 82, 74, ${0.22 * closingStrength})`,
+                `rgba(186, 162, 122, ${0.22 * closingStrength})`,
             );
-            gleamGrad.addColorStop(1, "rgba(245, 66, 66, 0)");
+            gleamGrad.addColorStop(1, "rgba(116, 98, 72, 0)");
             ctx.fillStyle = gleamGrad;
             ctx.beginPath();
             ctx.arc(gx, gy, gRad, 0, Math.PI * 2);
@@ -1062,7 +1062,7 @@ function createMoonRenderer(): MoonRenderer {
             const arm = 13 * closingStrength;
             ctx.save();
             ctx.globalAlpha = 0.65 * closingStrength;
-            ctx.strokeStyle = "rgba(255, 245, 240, 0.95)";
+            ctx.strokeStyle = "rgba(235, 222, 196, 0.92)";
             ctx.lineWidth = 0.85;
             ctx.beginPath();
             ctx.moveTo(gx - arm, gy);
@@ -1601,7 +1601,7 @@ export function PaperTexture() {
                 ctx.fill();
             }
 
-            // Month-Closing Total Eclipse silver-crimson coronal sky glow
+            // Month-Closing Total Eclipse warm champagne-amber & silver coronal sky glow
             if (closingStrength > 0.01) {
                 const coronaRadius = discR * (2.2 + closingStrength * 4.4);
                 const coronaPeak =
@@ -1617,17 +1617,17 @@ export function PaperTexture() {
                 );
                 coronaSkyGrad.addColorStop(
                     0,
-                    `rgba(255, 226, 214, ${coronaPeak})`,
+                    `rgba(232, 218, 192, ${coronaPeak})`,
                 );
                 coronaSkyGrad.addColorStop(
                     0.3,
-                    `rgba(242, 82, 74, ${coronaPeak * 0.48})`,
+                    `rgba(192, 168, 126, ${coronaPeak * 0.48})`,
                 );
                 coronaSkyGrad.addColorStop(
                     0.66,
-                    `rgba(154, 28, 38, ${coronaPeak * 0.14})`,
+                    `rgba(128, 110, 82, ${coronaPeak * 0.14})`,
                 );
-                coronaSkyGrad.addColorStop(1, "rgba(96, 14, 24, 0)");
+                coronaSkyGrad.addColorStop(1, "rgba(96, 82, 60, 0)");
 
                 ctx.fillStyle = coronaSkyGrad;
                 ctx.beginPath();

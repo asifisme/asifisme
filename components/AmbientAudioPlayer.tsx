@@ -26,11 +26,11 @@ export function AmbientAudioPlayer() {
                     ? `Looping continuously: ${trackTitle} — click to stop`
                     : `Play on continuous loop: ${trackTitle}`
             }
-            className="no-print group fixed top-[max(0.875rem,env(safe-area-inset-top))] right-[max(0.875rem,env(safe-area-inset-right))] z-30 inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-full border border-[var(--ink)]/80 bg-[#170608]/92 px-3 py-2 font-serif text-[11px] tracking-[0.1em] uppercase text-[#ff7b7b] shadow-[0_0_22px_rgba(245,66,66,0.3)] backdrop-blur-md transition-all duration-200 hover:border-[var(--ink-bright)] hover:bg-[#24090c]/95 hover:text-[#ffd0d0] hover:shadow-[0_0_32px_rgba(255,115,115,0.48)] active:scale-[0.97] sm:top-7 sm:right-8 sm:min-h-[42px] sm:gap-2.5 sm:px-4 sm:text-xs sm:tracking-[0.12em]"
+            className="no-print group fixed top-[max(0.875rem,env(safe-area-inset-top))] right-[max(0.875rem,env(safe-area-inset-right))] z-30 inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--card)]/92 px-3 py-2 font-serif text-[11px] tracking-[0.1em] uppercase text-[var(--foreground)] shadow-[0_8px_24px_rgba(0,0,0,0.68)] backdrop-blur-md transition-all duration-200 hover:border-[#4a4236] hover:bg-[var(--secondary)] hover:text-[var(--ink-bright)] hover:shadow-[0_10px_28px_rgba(0,0,0,0.82)] active:scale-[0.97] sm:top-7 sm:right-8 sm:min-h-[42px] sm:gap-2.5 sm:px-4 sm:text-xs sm:tracking-[0.12em]"
         >
             {isPlaying ? (
                 <>
-                    <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--ink)] text-[#060607]">
+                    <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--primary)] text-[var(--primary-foreground)]">
                         <svg
                             aria-hidden="true"
                             viewBox="0 0 16 16"
@@ -68,9 +68,9 @@ export function AmbientAudioPlayer() {
                     <span className="relative inline-flex h-5 w-5 shrink-0 items-center justify-center">
                         <span
                             aria-hidden="true"
-                            className="audio-invite-pulse absolute inset-0 rounded-full border border-[var(--ink-bright)]"
+                            className="audio-invite-pulse absolute inset-0 rounded-full border border-[var(--primary)]/70"
                         />
-                        <span className="relative inline-flex h-5 w-5 items-center justify-center rounded-full bg-[var(--ink)] text-[#060607] transition-transform duration-200 group-hover:scale-105">
+                        <span className="relative inline-flex h-5 w-5 items-center justify-center rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] transition-transform duration-200 group-hover:scale-105">
                             <svg
                                 aria-hidden="true"
                                 viewBox="0 0 16 16"

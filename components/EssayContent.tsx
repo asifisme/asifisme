@@ -52,7 +52,7 @@ export function EssayContent({ blocks }: EssayContentProps) {
                         return (
                             <blockquote
                                 key={index}
-                                className="my-8 border-l border-[var(--ink)] bg-[var(--surface-subtle)] py-4 pr-5 pl-5 italic"
+                                className="my-8 rounded-r-md border-l-2 border-[var(--primary)]/60 bg-[var(--surface-subtle)] py-4 pr-5 pl-5 italic"
                             >
                                 <p className="leading-[1.72]">{block.text}</p>
                                 {block.attribution && (

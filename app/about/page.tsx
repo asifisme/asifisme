@@ -61,7 +61,7 @@ export default function AboutPage() {
                 aria-label="Biography"
                 className="flow-root text-[1.15rem] leading-[1.76] sm:text-[1.22rem]"
             >
-                <figure className="mx-auto mb-6 aspect-square w-[156px] overflow-hidden rounded-none border border-[var(--ink)] sm:float-left sm:mx-0 sm:mt-1.5 sm:mr-6 sm:mb-2 sm:w-[168px]">
+                <figure className="mx-auto mb-6 aspect-square w-[156px] overflow-hidden rounded-sm border border-[var(--border)] shadow-[0_12px_36px_rgba(0,0,0,0.75)] ring-1 ring-[var(--foreground)]/10 sm:float-left sm:mx-0 sm:mt-1.5 sm:mr-6 sm:mb-2 sm:w-[168px]">
                     <Image
                         src={portraitImg}
                         alt="Portrait of Asif Faisal"
@@ -69,7 +69,7 @@ export default function AboutPage() {
                         height={336}
                         priority
                         unoptimized
-                        className="h-full w-full object-cover object-top grayscale contrast-[1.08] brightness-[0.95]"
+                        className="h-full w-full object-cover object-top grayscale contrast-[1.04] brightness-[0.88]"
                     />
                 </figure>
 

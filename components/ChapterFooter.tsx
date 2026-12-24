@@ -46,7 +46,7 @@ export function ChapterFooter({
                             {prev && (
                                 <Link
                                     href={prev.href}
-                                    className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[var(--rule)] bg-[#110608]/75 px-3.5 py-2 font-serif text-xs tracking-[0.1em] uppercase text-[var(--ink)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink-bright)] active:scale-[0.98]"
+                                    className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--card)]/88 px-3.5 py-2 font-serif text-xs tracking-[0.1em] uppercase text-[var(--foreground)] transition-colors hover:border-[#4a4236] hover:bg-[var(--secondary)] hover:text-[var(--ink-bright)] active:scale-[0.98]"
                                 >
                                     <span aria-hidden="true">←</span>
                                     <span>
@@ -59,7 +59,7 @@ export function ChapterFooter({
                             {next && (
                                 <Link
                                     href={next.href}
-                                    className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[var(--rule)] bg-[#110608]/75 px-3.5 py-2 font-serif text-xs tracking-[0.1em] uppercase text-[var(--ink)] transition-colors hover:border-[var(--ink)] hover:text-[var(--ink-bright)] active:scale-[0.98]"
+                                    className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--card)]/88 px-3.5 py-2 font-serif text-xs tracking-[0.1em] uppercase text-[var(--foreground)] transition-colors hover:border-[#4a4236] hover:bg-[var(--secondary)] hover:text-[var(--ink-bright)] active:scale-[0.98]"
                                 >
                                     <span>
                                         {next.roman} · {next.label}
