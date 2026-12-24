@@ -109,6 +109,47 @@ export function ChapterFooter({
                             <span aria-hidden="true">·</span>
                             <ThemeToggle className="h-8 w-8 sm:h-7 sm:w-7" />
                         </div>
+                        <div className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 font-serif text-[11px] tracking-[0.11em] uppercase text-[var(--ink-muted)] sm:text-xs">
+                            <a
+                                href="https://github.com/asifisme"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="transition-colors hover:text-[var(--ink-bright)]"
+                            >
+                                GitHub
+                            </a>
+                            <span aria-hidden="true" className="opacity-45">
+                                ·
+                            </span>
+                            <a
+                                href="https://www.linkedin.com/in/asifisme"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="transition-colors hover:text-[var(--ink-bright)]"
+                            >
+                                LinkedIn
+                            </a>
+                            <span aria-hidden="true" className="opacity-45">
+                                ·
+                            </span>
+                            <a
+                                href="https://cloudsnow.ca"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="transition-colors hover:text-[var(--ink-bright)]"
+                            >
+                                CloudSnow
+                            </a>
+                            <span aria-hidden="true" className="opacity-45">
+                                ·
+                            </span>
+                            <a
+                                href={`mailto:${siteConfig.email}`}
+                                className="transition-colors hover:text-[var(--ink-bright)]"
+                            >
+                                Email
+                            </a>
+                        </div>
                     </div>
 
                     <div className="hidden text-right sm:block">

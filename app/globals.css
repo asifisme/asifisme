@@ -321,6 +321,48 @@
     background-color: #484858;
 }
 
+/* Refined editorial italic cover title */
+.signature-name {
+    text-shadow:
+        0 0 22px rgba(245, 66, 66, 0.18),
+        0 2px 10px rgba(0, 0, 0, 0.65);
+    animation: signature-ink-reveal 750ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.signature-flourish-path {
+    stroke-dasharray: 300;
+    stroke-dashoffset: 300;
+    animation: signature-stroke-draw 1s cubic-bezier(0.22, 1, 0.36, 1) 140ms
+        forwards;
+}
+
+@keyframes signature-ink-reveal {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes signature-stroke-draw {
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .signature-name {
+        animation: none;
+    }
+    .signature-flourish-path {
+        animation: none;
+        stroke-dashoffset: 0;
+    }
+}
+
 .audio-invite-pulse {
     animation: audio-ring-pulse 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }

@@ -46,6 +46,142 @@ export interface EssayYearGroup {
 
 export const ESSAYS: Essay[] = [
     {
+        slug: "architecting-production-ai-agents-with-typed-tool-contracts",
+        title: "Architecting Production AI Agents: Typed Tool Contracts, State Machines & Human Guardrails",
+        date: "2026-12-24",
+        year: 2026,
+        summary:
+            "How to move AI agents from fragile prompt demos to reliable production software using bounded state machines, read-vs-write tool permissions, JSON Schema validation, and confidence-gated human escalation.",
+        readingTime: "8 min read",
+        blocks: [
+            {
+                type: "paragraph",
+                text: "Most AI agent prototypes impress in a five-minute demo and collapse during their first week in production. Give an unconstrained LLM loop raw API keys and vague instructions, and it will eventually burn through token budgets on infinite retry cycles, silently drift from expected JSON shapes, or trigger an irreversible refund, email, or database mutation based on a half-understood customer message.",
+            },
+            {
+                type: "paragraph",
+                text: "In production software—whether automating customer support, triaging multilingual feedback, or digitizing operational documents at CloudSnow—an AI agent is not magic. It is a probabilistic reasoning step embedded inside a deterministic backend state machine. The reliability comes from the boundaries you enforce around the model.",
+            },
+            {
+                type: "heading",
+                text: "Bounded Agent Execution Architecture",
+            },
+            {
+                type: "paragraph",
+                text: "Rather than letting a model decide both control flow and external side effects freely, separate the system into explicit layers: a context loader that injects only tenant-scoped facts, a step-bounded orchestrator, a typed tool registry splitting idempotent reads from approval-gated writes, and an immutable audit ledger.",
+            },
+            {
+                type: "code",
+                language: "architecture",
+                filename: "production-agent-loop",
+                caption:
+                    "Deterministic state-machine envelope surrounding probabilistic LLM tool calls.",
+                content: `Inbound Event / Customer Ticket (tenant_id, trace_id)
+      │
+      ▼
+┌─────────────────────────────────────────────────────────────┐
+│  1. Context & RAG Loader (Strict Tenant-Scoped Queries)     │
+│     Order history · Policy chunks · Prior conversation      │
+└──────────────────────────┬──────────────────────────────────┘
+                           │
+                           ▼
+┌─────────────────────────────────────────────────────────────┐
+│  2. Bounded Agent State Machine  (max_steps=6 · max_tokens) │
+│     Model proposes next typed tool call or final response   │
+└──────────────┬───────────────────────────────┬──────────────┘
+               │ mode="read"                   │ mode="mutate"
+               ▼                               ▼
+┌──────────────────────────────┐ ┌────────────────────────────┐
+│  3a. Safe Read Tool Registry │ │ 3b. Policy & Approval Gate │
+│  Zod/Pydantic schema verify  │ │ Confidence >= 0.88 + rules │
+│  Timeout + read-only DB role │ │ Else -> Human Review Queue │
+└──────────────┬───────────────┘ └─────────────┬──────────────┘
+               └──────────────┬────────────────┘
+                              ▼
+┌─────────────────────────────────────────────────────────────┐
+│  4. Structured Output + Immutable Agent Audit Log           │
+│     (model_id, prompt_ver, tools_called, latency, cost)     │
+└─────────────────────────────────────────────────────────────┘`,
+            },
+            {
+                type: "heading",
+                text: "Separating Read Tools from Mutating Actions",
+            },
+            {
+                type: "paragraph",
+                text: "The single highest-leverage guardrail in any agentic backend is classifying every tool by blast radius. Read tools (fetching an order status, searching verified policy docs, checking appointment availability) are idempotent and safe to execute automatically inside a read-only database transaction. Mutating tools (issuing a refund, updating a lease balance, sending an external email) require schema verification, an explicit Idempotency-Key, and either a deterministic policy pass or human sign-off.",
+            },
+            {
+                type: "code",
+                language: "typescript",
+                filename: "agent-tool-registry.ts",
+                caption:
+                    "Typed tool registry enforcing step budgets, read-vs-mutate permissions, and automatic human escalation.",
+                content: `type ToolMode = "read" | "mutate";
+
+interface ToolContract<TArgs, TResult> {
+    name: string;
+    mode: ToolMode;
+    requiresHumanApproval: boolean;
+    validate: (raw: unknown) => TArgs;
+    execute: (args: TArgs, ctx: AgentContext) => Promise<TResult>;
+}
+
+interface AgentContext {
+    tenantId: string;
+    traceId: string;
+    stepCount: number;
+    maxSteps: number;
+    confidence: number;
+}
+
+const MIN_MUTATE_CONFIDENCE = 0.88;
+
+export async function dispatchAgentTool<TArgs, TResult>(
+    tool: ToolContract<TArgs, TResult>,
+    rawArgs: unknown,
+    ctx: AgentContext,
+): Promise<{ status: "executed" | "queued_for_human"; data?: TResult }> {
+    if (ctx.stepCount >= ctx.maxSteps) {
+        return { status: "queued_for_human" };
+    }
+
+    // Strict runtime schema validation before any database or API call
+    const parsedArgs = tool.validate(rawArgs);
+
+    if (
+        tool.mode === "mutate" &&
+        (tool.requiresHumanApproval || ctx.confidence < MIN_MUTATE_CONFIDENCE)
+    ) {
+        await enqueueHumanApproval(ctx.tenantId, ctx.traceId, tool.name, parsedArgs);
+        return { status: "queued_for_human" };
+    }
+
+    const result = await tool.execute(parsedArgs, ctx);
+    await writeAgentAuditLog(ctx, tool.name, tool.mode, "executed");
+    return { status: "executed", data: result };
+}`,
+            },
+            {
+                type: "heading",
+                text: "Engineering Principles That Keep Agents Trustworthy",
+            },
+            {
+                type: "list",
+                items: [
+                    "Cap every agent run with hard step, wall-clock timeout, and token budgets—when a budget exhausts, degrade gracefully to a human queue with the partial findings attached.",
+                    "Ground RAG retrieval strictly inside tenant-isolated queries (PostgreSQL RLS or scoped indexes) so one client's documents can never leak into another tenant's context window.",
+                    "Version system prompts, tool schemas, and model IDs like database migrations, and gate every rollout against a golden regression eval suite built from real anonymized tickets.",
+                    "Log every tool invocation, latency, and escalation outcome so stakeholders can audit exactly why an agent answered or paused—turning AI from a black box into accountable infrastructure.",
+                ],
+            },
+            {
+                type: "quote",
+                text: "Great production AI agents feel boring from an operations standpoint: every tool call is typed, every budget is bounded, and every high-stakes action has a human safety valve.",
+            },
+        ],
+    },
+    {
         slug: "distributed-rate-limiting-and-bot-defense",
         title: "Designing Distributed Rate Limiting & Zero-Dependency Abuse Defense",
         date: "2026-12-23",
@@ -813,7 +949,7 @@ async def forward_upstream(
         blocks: [
             {
                 type: "paragraph",
-                text: "Calling an LLM synchronously inside a web request handler is an anti-pattern: inference latency is unpredictable, upstream rate limits cause cascading 500s, and raw multilingual user input burns tokens on noise and PII. When designing production customer-feedback triage pipelines across OrbitX and Exoveon, treating AI inference like any other unreliable external dependency transformed both accuracy and reliability.",
+                text: "Calling an LLM synchronously inside a web request handler is an anti-pattern: inference latency is unpredictable, upstream rate limits cause cascading 500s, and raw multilingual user input burns tokens on noise and PII. When designing production customer-feedback triage pipelines across production SaaS and enterprise client platforms, treating AI inference like any other unreliable external dependency transformed both accuracy and reliability.",
             },
             {
                 type: "heading",

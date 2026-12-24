@@ -51,6 +51,10 @@ export const metadata: Metadata = {
         "asifisme",
         "Asif Faisal Portfolio",
         "CloudSnow Co-Founder",
+        "AI Agents Developer",
+        "Agentic AI Systems Engineer",
+        "LLM Tool Calling & RAG Architecture",
+        "AI Workflow Automation Founder",
         "Tech Founder & Entrepreneur",
         "Startup Founder Bangladesh Canada",
         "Full-Stack Software Developer",
@@ -132,12 +136,13 @@ const globalJsonLd = {
             name: "CloudSnow",
             url: "https://cloudsnow.ca",
             description:
-                "Canada-based software development and technology solutions company specializing in business automation, multi-tenant SaaS platforms, e-commerce engineering, and digital transformation.",
+                "Canada-based software development and technology solutions company specializing in AI agents, business automation, multi-tenant SaaS platforms, e-commerce engineering, and digital transformation.",
             founder: {
                 "@id": `${siteConfig.canonicalBaseUrl}/#person`,
             },
             areaServed: ["Canada", "Bangladesh", "Worldwide"],
             knowsAbout: [
+                "AI Agents & Workflow Automation",
                 "Multi-Tenant SaaS",
                 "Business Automation",
                 "E-Commerce Platforms",
@@ -176,9 +181,9 @@ const globalJsonLd = {
                 },
                 {
                     "@type": "Occupation",
-                    name: "Full-Stack & Backend Software Engineer",
+                    name: "Full-Stack, Backend & AI Agents Software Engineer",
                     description:
-                        "Architecting distributed backends, multi-tenant SaaS platforms, and double-entry financial ledgers using Python, Django, FastAPI, Rust, Go, PostgreSQL, and Next.js.",
+                        "Architecting production AI agents, distributed backends, multi-tenant SaaS platforms, and double-entry financial ledgers using Python, Django, FastAPI, Rust, Go, PostgreSQL, and Next.js.",
                 },
             ],
             alumniOf: {
@@ -208,6 +213,9 @@ const globalJsonLd = {
             ],
             sameAs: siteConfig.socials.map((s) => s.href),
             knowsAbout: [
+                "AI Agents & Agentic Workflows",
+                "LLM Tool Calling & MCP",
+                "Retrieval-Augmented Generation (RAG)",
                 "Entrepreneurship",
                 "SaaS Architecture",
                 "Backend Engineering",

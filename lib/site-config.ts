@@ -31,9 +31,9 @@ export const siteConfig = {
     lastName: "FAISAL",
     subtitle: "Programmer & Entrepreneur",
     headline:
-        "Full-Stack Programmer, Co-Founder of CloudSnow & Finance and Banking Graduate — building SaaS platforms, business automation, and financial technology.",
+        "Full-Stack Programmer, Co-Founder of CloudSnow & Finance and Banking Graduate — building production AI agents, SaaS platforms, business automation, and financial technology.",
     description:
-        "Personal portfolio, engineering work, and technical essays of Asif Faisal — Programmer, Entrepreneur, and Co-Founder of CloudSnow (cloudsnow.ca) specializing in SaaS platforms, business automation, and financial systems.",
+        "Personal portfolio, engineering work, and technical essays of Asif Faisal — Programmer, Entrepreneur, and Co-Founder of CloudSnow (cloudsnow.ca) specializing in AI agents, multi-tenant SaaS platforms, business automation, and financial systems.",
     edition: "v. I",
     editionYear: "2026",
     location: "Uttara, Dhaka, Bangladesh",
@@ -41,6 +41,7 @@ export const siteConfig = {
     email: "f.asif.official@gmail.com",
     phone: "+88 01516 373037",
     portraitPath: "/asif.jpeg",
+    repoUrl: "https://github.com/asifisme/asifisme",
     siteUrl: rawSiteUrl,
     basePath: rawBasePath,
     canonicalBaseUrl: `${rawSiteUrl}${rawBasePath}`,

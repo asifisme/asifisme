@@ -12,13 +12,14 @@ import { buildBreadcrumbJsonLd, buildPageMetadata } from "@/lib/seo";
 import { siteConfig } from "@/lib/site-config";
 
 export const metadata: Metadata = buildPageMetadata({
-    title: "Work & Ventures — CloudSnow, SaaS Platforms & Backend Systems",
+    title: "Work & Ventures — CloudSnow, AI Agents, SaaS & Backend Systems",
     description:
-        "Selected engineering portfolio of Asif Faisal: CloudSnow ventures, multi-tenant SaaS e-commerce, double-entry accounting ledgers, bilingual GovTech portals, Rust microservices, and healthcare APIs.",
+        "Selected engineering portfolio of Asif Faisal: CloudSnow ventures, production AI agents and LLM workflows, multi-tenant SaaS e-commerce, double-entry accounting ledgers, bilingual GovTech portals, Rust microservices, and healthcare APIs.",
     path: "/work/",
     keywords: [
         "Asif Faisal Projects",
         "CloudSnow SaaS Portfolio",
+        "AI Agents Production Engineering",
         "Multi-Tenant SaaS Architecture",
         "Double-Entry Accounting Engine",
         "Backend Software Developer Portfolio",
@@ -78,10 +79,10 @@ export default function WorkPage() {
                 >
                     CloudSnow
                 </a>{" "}
-                and a full-stack engineer, my work spans multi-tenant SaaS
-                platforms, business automation, bilingual public-sector portals,
-                healthcare mobile APIs and CRMs, telecom analytics workspaces,
-                and double-entry financial ledgers.
+                and a full-stack engineer, my work spans production AI agents
+                and workflow automation, multi-tenant SaaS platforms, bilingual
+                public-sector portals, healthcare mobile APIs and CRMs, telecom
+                analytics workspaces, and double-entry financial ledgers.
             </p>
 
             {/* Selected Shipped Systems */}
@@ -113,19 +114,42 @@ export default function WorkPage() {
                                 {project.impact}
                             </p>
 
-                            <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                            <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
                                 <p className="font-serif text-sm tracking-[0.03em] text-[var(--ink-muted)]">
                                     {project.stack.join(" · ")}
                                 </p>
-                                {project.href && (
-                                    <a
-                                        href={project.href}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="editorial-link font-serif text-sm"
-                                    >
-                                        {project.hrefLabel || project.href}
-                                    </a>
+                                {(project.href || project.essayHref) && (
+                                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 font-serif text-sm">
+                                        {project.href && (
+                                            <a
+                                                href={project.href}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="editorial-link"
+                                            >
+                                                {project.hrefLabel ||
+                                                    project.href}{" "}
+                                                ↗
+                                            </a>
+                                        )}
+                                        {project.href && project.essayHref && (
+                                            <span
+                                                aria-hidden="true"
+                                                className="text-[var(--ink-muted)] opacity-50"
+                                            >
+                                                ·
+                                            </span>
+                                        )}
+                                        {project.essayHref && (
+                                            <Link
+                                                href={project.essayHref}
+                                                className="editorial-link"
+                                            >
+                                                {project.essayLabel ||
+                                                    "Architecture notes"}
+                                            </Link>
+                                        )}
+                                    </div>
                                 )}
                             </div>
                         </article>
@@ -165,9 +189,44 @@ export default function WorkPage() {
                                 {project.summary}
                             </p>
 
-                            <p className="mt-2.5 font-serif text-sm tracking-[0.03em] text-[var(--ink-muted)]">
-                                {project.stack.join(" · ")}
-                            </p>
+                            <div className="mt-2.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+                                <p className="font-serif text-sm tracking-[0.03em] text-[var(--ink-muted)]">
+                                    {project.stack.join(" · ")}
+                                </p>
+                                {(project.href || project.essayHref) && (
+                                    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 font-serif text-sm">
+                                        {project.href && (
+                                            <a
+                                                href={project.href}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="editorial-link"
+                                            >
+                                                {project.hrefLabel ||
+                                                    project.href}{" "}
+                                                ↗
+                                            </a>
+                                        )}
+                                        {project.href && project.essayHref && (
+                                            <span
+                                                aria-hidden="true"
+                                                className="text-[var(--ink-muted)] opacity-50"
+                                            >
+                                                ·
+                                            </span>
+                                        )}
+                                        {project.essayHref && (
+                                            <Link
+                                                href={project.essayHref}
+                                                className="editorial-link"
+                                            >
+                                                {project.essayLabel ||
+                                                    "Architecture notes"}
+                                            </Link>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
                         </article>
                     ))}
                 </div>
@@ -268,6 +327,64 @@ export default function WorkPage() {
                         </article>
                     ))}
                 </div>
+            </section>
+
+            {/* Open Source, Code & Verifiable Proof */}
+            <section
+                aria-labelledby="verification-code-heading"
+                className="mt-14 border-t border-[var(--rule)] pt-10"
+            >
+                <h2
+                    id="verification-code-heading"
+                    className="mb-4 font-serif text-sm tracking-[0.16em] uppercase text-[var(--ink-muted)]"
+                >
+                    Open Source &amp; Public Proof
+                </h2>
+                <p className="text-[1.06rem] leading-[1.74] sm:text-[1.12rem]">
+                    Many enterprise platforms above operate under client NDAs;
+                    their underlying system designs are documented in{" "}
+                    <Link href="/thoughts/" className="editorial-link">
+                        Thoughts
+                    </Link>
+                    . For public code, live deployments, and company work,
+                    explore{" "}
+                    <a
+                        href="https://github.com/asifisme"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="editorial-link"
+                    >
+                        github.com/asifisme
+                    </a>
+                    , this portfolio&apos;s{" "}
+                    <a
+                        href={siteConfig.repoUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="editorial-link"
+                    >
+                        open-source repository
+                    </a>
+                    ,{" "}
+                    <a
+                        href="https://cloudsnow.ca"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="editorial-link"
+                    >
+                        cloudsnow.ca
+                    </a>
+                    , and the live{" "}
+                    <a
+                        href="https://market.zppabna.gov.bd"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="editorial-link"
+                    >
+                        Zila Parishad Pabna portal
+                    </a>
+                    .
+                </p>
             </section>
 
             {/* Printable CV Cross-Reference */}

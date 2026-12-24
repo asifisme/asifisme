@@ -16,14 +16,15 @@ import { siteConfig } from "@/lib/site-config";
 import portraitImg from "@/public/asif.jpeg";
 
 export const metadata: Metadata = buildPageMetadata({
-    title: "About — Tech Founder & Full-Stack Engineer",
+    title: "About — Tech Founder, AI Agents & Full-Stack Engineer",
     description:
-        "Meet Asif Faisal — Co-Founder of CloudSnow, Full-Stack & Backend Software Engineer, and Finance & Banking graduate building SaaS platforms, automation, and financial systems.",
+        "Meet Asif Faisal — Co-Founder of CloudSnow, Full-Stack & AI Agents Software Engineer, and Finance & Banking graduate building agentic workflows, SaaS platforms, and financial systems.",
     path: "/about/",
     ogType: "profile",
     keywords: [
         "About Asif Faisal",
         "CloudSnow Co-Founder",
+        "AI Agents Developer",
         "Finance and Banking Software Engineer",
         "JUST Alumni Developer",
         "Full-Stack Engineer Bangladesh",
@@ -93,17 +94,35 @@ export default function AboutPage() {
                         CloudSnow
                     </a>
                     , a Canada-based software development and technology
-                    solutions company focused on business automation, SaaS
-                    platforms, e-commerce solutions, and digital transformation.
-                    Across my{" "}
+                    solutions company focused on AI agents, business automation,
+                    SaaS platforms, e-commerce solutions, and digital
+                    transformation. Across my{" "}
                     <Link href="/work/" className="editorial-link">
                         production work
                     </Link>{" "}
-                    at CloudSnow, Exoveon Ltd., OrbitX, and Miicon Solutions, I
-                    have delivered double-entry accounting ledgers, bilingual
+                    at CloudSnow, Exoveon Ltd., and Miicon Solutions, I have
+                    delivered double-entry accounting ledgers, bilingual
                     government leasing portals, healthcare mobile APIs and CRMs,
                     multi-tenant SaaS commerce suites, and telecom analytics
                     workspaces.
+                </p>
+
+                <p className="mb-6">
+                    A major chapter of my engineering work focuses on{" "}
+                    <strong className="font-semibold">
+                        AI &amp; AI Agents development
+                    </strong>
+                    . My path into agentic systems grew directly out of
+                    production backend engineering—starting with asynchronous
+                    Llama and NLP customer-feedback triage pipelines and
+                    evolving into multi-step, tool-calling AI agents and
+                    business automation workflows at CloudSnow. Rather than
+                    shipping fragile prompt wrappers, I architect AI agents like
+                    distributed backend services: enforcing typed JSON-schema
+                    tool contracts, bounded state machines, tenant-scoped RAG
+                    retrieval, async queue isolation, and confidence-gated
+                    human-in-the-loop escalation so autonomous workflows remain
+                    auditable and safe around real customer and financial data.
                 </p>
 
                 <p className="mb-6">
@@ -124,18 +143,35 @@ export default function AboutPage() {
 
                 <p>
                     Day to day, I reach for Python, Django, FastAPI, TypeScript,
-                    React, and Next.js while exploring Rust and Go for
-                    performance-sensitive services. Away from the keyboard, I
-                    love reading books, traveling to new places, writing
-                    engineering notes in{" "}
+                    React, and Next.js while exploring Rust, Go, and MCP agent
+                    tooling for performance-sensitive services. You can inspect
+                    my code on{" "}
+                    <a
+                        href="https://github.com/asifisme"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="editorial-link"
+                    >
+                        GitHub
+                    </a>
+                    , connect on{" "}
+                    <a
+                        href="https://www.linkedin.com/in/asifisme"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="editorial-link"
+                    >
+                        LinkedIn
+                    </a>
+                    , read architectural deep-dives in{" "}
                     <Link href="/thoughts/" className="editorial-link">
                         Thoughts
                     </Link>
-                    , and keeping a print-ready{" "}
+                    , or view my print-ready{" "}
                     <Link href="/resume/" className="editorial-link">
                         Resume
-                    </Link>{" "}
-                    for collaborations and ambitious engineering projects.
+                    </Link>
+                    .
                 </p>
             </section>
 

@@ -3,7 +3,7 @@
 
 <h1>Hi, I'm Asif Faisal 👋</h1>
 
-<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=22&duration=3000&pause=1000&color=2F81F7&center=true&vCenter=true&width=600&lines=Full+Stack+Software+Developer;Microservices+%7C+APIs+%7C+Cloud;Python+%7C+Go+%7C+Rust+%7C+React" alt="Typing animation" />
+<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=22&duration=3000&pause=1000&color=2F81F7&center=true&vCenter=true&width=640&lines=Co-Founder+%40+CloudSnow+%7C+Full+Stack+Developer;AI+Agents+%7C+Microservices+%7C+SaaS+Architecture;Python+%7C+Go+%7C+Rust+%7C+TypeScript+%7C+Next.js" alt="Typing animation" />
 
 <p>
   <a href="https://asifisme.github.io/asifisme/">
@@ -34,11 +34,12 @@
 
 ## 👨‍💻 About Me
 
-I'm a **Full Stack Software Developer** and **Finance and Banking graduate** with professional experience building scalable web applications, financial platforms, enterprise solutions, and high-performance microservices.
+I'm a **Full Stack Software Developer**, **Co-Founder of [CloudSnow](https://cloudsnow.ca)**, and **Finance and Banking graduate** with professional experience building production AI agents, scalable web applications, financial platforms, enterprise solutions, and high-performance microservices.
 
 I focus on writing clean, maintainable code, designing efficient system architectures, and solving real-world engineering and business challenges.
 
-- 🏗️ Designing **microservices, API gateways, and scalable backend architectures**
+- 🤖 Architecting **production AI agents, typed tool-calling workflows, RAG pipelines, and confidence-gated automation**
+- 🏗️ Designing **multi-tenant SaaS platforms, API gateways, and scalable backend architectures**
 - ⚙️ Building **CI/CD pipelines, Docker environments, and cloud deployments**
 - 🔌 Developing **reliable RESTful APIs using Python, Go, and Rust**
 - 🌐 Creating **modern web applications with React, Next.js, and TypeScript**

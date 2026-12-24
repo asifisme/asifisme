@@ -8,11 +8,12 @@ import { getAllEssays, getEssaysGroupedByYear } from "@/lib/thoughts";
 import { withBasePath } from "@/lib/utils";
 
 export const metadata: Metadata = buildPageMetadata({
-    title: "Thoughts — Backend Engineering & System Design Essays",
+    title: "Thoughts — AI Agents, Backend Engineering & System Design Essays",
     description:
-        "In-depth backend architecture and system design essays by Asif Faisal covering distributed rate limiting, PostgreSQL Row-Level Security, Rust Axum/Tokio microservices, double-entry financial ledgers, and zero-downtime deployments.",
+        "In-depth AI agents, backend architecture, and system design essays by Asif Faisal covering typed AI agent tool contracts, distributed rate limiting, PostgreSQL Row-Level Security, Rust Axum/Tokio microservices, double-entry financial ledgers, and zero-downtime deployments.",
     path: "/thoughts/",
     keywords: [
+        "Production AI Agents Architecture",
         "Backend Engineering Blog",
         "System Design Essays",
         "Distributed Rate Limiting Redis Lua",

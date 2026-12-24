@@ -15,14 +15,15 @@ import { buildBreadcrumbJsonLd, buildPageMetadata } from "@/lib/seo";
 import { siteConfig } from "@/lib/site-config";
 
 export const metadata: Metadata = buildPageMetadata({
-    title: "Resume (CV) — Full-Stack Engineer & CloudSnow Co-Founder",
+    title: "Resume (CV) — AI Agents, Full-Stack Engineer & CloudSnow Co-Founder",
     description:
-        "Curriculum vitae of Asif Faisal — Co-Founder of CloudSnow and Full-Stack / Backend Software Engineer specializing in Python, Django, FastAPI, Rust, Go, Next.js, multi-tenant SaaS, and financial platforms.",
+        "Curriculum vitae of Asif Faisal — Co-Founder of CloudSnow and Full-Stack / Backend & AI Agents Engineer specializing in Python, Django, FastAPI, Rust, Go, Next.js, agentic workflows, multi-tenant SaaS, and financial platforms.",
     path: "/resume/",
     ogType: "profile",
     keywords: [
         "Asif Faisal Resume",
         "Asif Faisal CV",
+        "AI Agents Engineer Resume",
         "Full-Stack Software Developer Resume",
         "Backend Engineer CV Python Django Rust",
     ],

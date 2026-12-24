@@ -19,6 +19,8 @@ export interface SelectedWorkItem {
     stack: string[];
     href?: string;
     hrefLabel?: string;
+    essayHref?: string;
+    essayLabel?: string;
     resumeFeatured?: boolean;
 }
 
@@ -29,6 +31,10 @@ export interface ActiveProjectItem {
     context: string;
     summary: string;
     stack: string[];
+    href?: string;
+    hrefLabel?: string;
+    essayHref?: string;
+    essayLabel?: string;
 }
 
 export interface ExperimentItem {
@@ -95,7 +101,7 @@ export interface MilestoneEntry {
 }
 
 export const resumeSummary =
-    "Programmer, Entrepreneur, and Finance & Banking graduate (JUST) co-founding and managing CloudSnow (cloudsnow.ca), a Canada-based software solutions company. Experienced in building multi-tenant SaaS platforms, e-commerce and business automation systems, public-sector leasing portals, healthcare mobile APIs, and double-entry financial ledgers using Python (Django, DRF, FastAPI), Go, Rust, React, and Next.js.";
+    "Programmer, Tech Entrepreneur, and Finance & Banking graduate (JUST) co-founding and managing CloudSnow (cloudsnow.ca), a Canada-based software solutions company. Experienced in building production AI agents and agentic automation workflows, multi-tenant SaaS platforms, e-commerce systems, public-sector leasing portals, healthcare mobile APIs, and double-entry financial ledgers using Python (Django, DRF, FastAPI), Go, Rust, TypeScript, React, and Next.js.";
 
 export const experiences: ExperienceEntry[] = [
     {
@@ -106,10 +112,11 @@ export const experiences: ExperienceEntry[] = [
         period: "Jun 2026 – Present",
         location: "Mississauga, Ontario, Canada (Remote from Bangladesh)",
         summary:
-            "Co-founded and remotely manage a Canada-based software development and technology solutions company specializing in business automation, SaaS platforms, e-commerce solutions, and digital transformation.",
+            "Co-founded and remotely manage a Canada-based software development and technology solutions company specializing in AI agents, business automation, SaaS platforms, e-commerce solutions, and digital transformation.",
         highlights: [
-            "Lead technical direction, product architecture, and delivery across SaaS, e-commerce, and business automation engagements.",
-            "Oversee business strategy, international client relationships, project management, and day-to-day company operations from Bangladesh.",
+            "Lead technical direction, system architecture, and delivery across multi-tenant SaaS, AI agent automation, and e-commerce engagements.",
+            "Architect custom tool-calling AI agents, RAG knowledge workflows, and confidence-gated support/triage pipelines for business automation clients.",
+            "Oversee business strategy, international client relationships, project delivery, and day-to-day company operations from Bangladesh.",
             "Partnered with Co-Founder & Managing Director Tareque Mohammed (former engineer at IBM and Yahoo Inc.) to build scalable client solutions and internal products.",
         ],
     },
@@ -117,31 +124,16 @@ export const experiences: ExperienceEntry[] = [
         id: "exoveon",
         role: "Programmer (Full-Stack Software Developer)",
         company: "Exoveon Ltd.",
-        period: "Jul 2025 – Dec 2026",
+        period: "Jul 2025 – Present",
         location: "Dhaka, Bangladesh (Hybrid)",
         summary:
-            "Built production software systems spanning healthcare APIs and CRMs, bilingual government leasing portals, multi-tenant SaaS platforms, and financial technology.",
+            "Built production software systems spanning healthcare mobile APIs and CRMs, bilingual government leasing portals, multi-tenant SaaS platforms, AI feedback pipelines, and financial technology.",
         highlights: [
             "Engineered healthcare mobile backend APIs (doctors, branch availability, booking, rescheduling, payments, receipts) and an internal QR-review resolution CRM for Labaid Diagnostic.",
             "Built and maintained the bilingual Bengali/English Zila Parishad Pabna government leasing portal managing municipal markets, shop arrears, land registries, Dak Bungalow bookings, and invoices.",
             "Architected multi-tenant SaaS isolation across 20+ independent client organizations alongside a centralized API Gateway integrating 10+ internal and third-party services.",
-            "Delivered multi-building public-works maintenance and establishment digitization pipelines converting structured operational spreadsheets into relational models.",
-            "Implemented automated zero-downtime CI/CD with GitHub Actions and Docker across AWS, GCP, and AWS SES production workloads, plus Llama-based customer sentiment pipelines.",
-        ],
-    },
-    {
-        id: "orbitx",
-        role: "Backend Developer",
-        company: "OrbitX",
-        period: "Nov 2024 – Jun 2025",
-        location: "Remote",
-        summary:
-            "Led backend platform systems spanning enterprise multi-warehouse inventory, human resources, granular access control, and multilingual NLP pipelines.",
-        highlights: [
-            "Engineered an enterprise inventory management platform supporting 200+ product variants and high-frequency multi-warehouse stock updates.",
-            "Developed a centralized Human Resource Management System (HRMS) covering employee records, attendance, and performance tracking.",
-            "Built an AI-driven multilingual feedback processing engine automating approximately 40% of manual quality analysis while lifting automated classification accuracy by 12%.",
-            "Designed a granular Role-Based Access Control (RBAC) framework enforcing module-level security across platform services and client API integrations.",
+            "Delivered asynchronous Llama/LLM customer sentiment and triage pipelines alongside multi-building public-works maintenance and establishment digitization workflows.",
+            "Implemented automated zero-downtime CI/CD with GitHub Actions and Docker across AWS, GCP, and AWS SES production workloads.",
         ],
     },
     {
@@ -151,7 +143,7 @@ export const experiences: ExperienceEntry[] = [
         period: "Jan 2024 – Oct 2024",
         location: "Jashore, Bangladesh",
         summary:
-            "Engineered core financial accounting modules, hierarchical account structures, and immutable wallet ledgers for HR platforms.",
+            "Engineered core financial accounting modules, hierarchical account structures, and immutable wallet ledgers for HR and business platforms.",
         highlights: [
             "Developed a double-entry HR accounting engine processing 1,000+ daily journal entries with automated reconciliation workflows.",
             "Designed a flexible hierarchical Chart of Accounts (CoA) supporting customizable financial categorization and reporting.",
@@ -163,10 +155,36 @@ export const experiences: ExperienceEntry[] = [
 
 export const selectedWork: SelectedWorkItem[] = [
     {
+        id: "production-ai-agents-orchestration",
+        title: "Production AI Agents, Autonomous Support & LLM Workflow Orchestration",
+        period: "2025 – 2026",
+        context: "CloudSnow & Production Systems · AI Agents",
+        summary:
+            "Architected multi-step AI agent workflows and LLM-backed automation pipelines combining typed function/tool calling, retrieval-augmented generation (RAG) over domain databases, Llama/OpenAI/Gemini model routing, multilingual customer-feedback sentiment triage, and strict JSON-schema output validation.",
+        impact: "Automated repetitive customer support, ticket routing, and document-triage operations with confidence-gated human escalation, explicit read/write tool boundaries, and full audit logging.",
+        stack: [
+            "Python",
+            "FastAPI",
+            "Django",
+            "AI Agents",
+            "Tool Calling / MCP",
+            "RAG",
+            "Llama / LLM APIs",
+            "Redis / Celery",
+            "PostgreSQL",
+        ],
+        href: "https://cloudsnow.ca",
+        hrefLabel: "cloudsnow.ca",
+        essayHref:
+            "/thoughts/architecting-production-ai-agents-with-typed-tool-contracts/",
+        essayLabel: "AI agents architecture",
+        resumeFeatured: true,
+    },
+    {
         id: "nextvendors-saas-commerce",
         title: "Multi-Tenant SaaS E-Commerce & Storefront Platform (NextVendors)",
         period: "2025 – 2026",
-        context: "Multi-Tenant SaaS",
+        context: "Production SaaS Platform",
         summary:
             "Engineered a multi-tenant storefront platform powering independent client deployments from a unified codebase. Built dynamic multi-tier product catalogs, persistent guest-to-user shopping carts, selective checkout, order cancellation and warranty claim workflows, Cloudflare R2 media delivery, Telegram vendor alerts, rate limiting, and AI support tooling.",
         impact: "Migrated real-time chat workloads toward Rust while streamlining multi-client Docker Compose deployments and image footprints.",
@@ -179,13 +197,15 @@ export const selectedWork: SelectedWorkItem[] = [
             "Rust",
             "Docker",
         ],
+        essayHref: "/thoughts/migrating-realtime-chat-from-python-to-rust/",
+        essayLabel: "Rust migration notes",
         resumeFeatured: true,
     },
     {
         id: "zila-parishad-pabna-leasing",
         title: "Zila Parishad Pabna — Government Market, Land & Dak Bungalow Leasing Portal",
         period: "2025 – 2026",
-        context: "Exoveon Ltd. · Public Sector",
+        context: "Exoveon Ltd. · Live Public Sector",
         summary:
             "Built and maintained a bilingual Bengali and English civic revenue and property leasing portal administering municipal market floors, shop allocations, tenant arrears via Excel/CSV bulk imports, land lease lifecycles, Dak Bungalow reservations, and role-based staff administration.",
         impact: "Digitized end-to-end public property leasing with automated booking email notifications and downloadable payment invoices.",
@@ -199,13 +219,16 @@ export const selectedWork: SelectedWorkItem[] = [
         ],
         href: "https://market.zppabna.gov.bd",
         hrefLabel: "market.zppabna.gov.bd",
+        essayHref:
+            "/thoughts/bilingual-civic-data-pipelines-and-audit-workflows/",
+        essayLabel: "Civic pipeline notes",
         resumeFeatured: true,
     },
     {
         id: "labaid-healthcare-apis-crm",
         title: "Healthcare Mobile API Suite & Patient Feedback CRM (Labaid Diagnostic)",
         period: "2025 – 2026",
-        context: "Exoveon Ltd. · Healthcare",
+        context: "Exoveon Ltd. · Production Healthcare",
         summary:
             "Designed production mobile REST APIs covering doctor search, branch and slot availability, appointment booking, rescheduling, cancellation, payments, receipts, patient profiles, and service tips—paired with QR-code branch and cabin review capture and an internal resolution CRM.",
         impact: "Connected patient mobile apps directly to a location-filtered CRM with rating-aware routing and tracked issue resolution.",
@@ -216,13 +239,16 @@ export const selectedWork: SelectedWorkItem[] = [
             "Internal CRM",
             "QR Workflows",
         ],
+        essayHref:
+            "/thoughts/building-a-resilient-api-gateway-for-microservices/",
+        essayLabel: "API gateway notes",
         resumeFeatured: true,
     },
     {
         id: "multi-tenant-academic-erp",
         title: "Multi-Tenant Academic & School Management ERP",
         period: "2025 – 2026",
-        context: "Education SaaS",
+        context: "Production Education SaaS",
         summary:
             "Architected a subdomain-isolated academic management platform supporting institutional onboarding, dynamic facility pricing models, online admission payment gateway integration, teacher and student portals, monthly routine calendars, and notice publishing.",
         impact: "Delivered clean per-institution tenant boundaries paired with a modern Shadcn UI frontend and unified CRUD workflows.",
@@ -234,12 +260,14 @@ export const selectedWork: SelectedWorkItem[] = [
             "Payment Gateway",
             "Subdomain Multi-Tenancy",
         ],
+        essayHref: "/thoughts/designing-multi-tenant-isolation-in-django/",
+        essayLabel: "Multi-tenant RLS notes",
     },
     {
         id: "telecom-fault-analytics-workspace",
         title: "Telecom Fault Analytics & Role-Based Workspace Sheet Platform",
         period: "2025 – 2026",
-        context: "Telecom Operations",
+        context: "Production Client System · Telecom",
         summary:
             "Built a full-stack operational spreadsheet and fault-restoration analytics platform using Django REST Framework, Next.js, and AG Grid. Implemented TTR2 restoration calculation APIs, fault root-cause concatenation rules, Site ID comment mapping, draggable workspace file storage, and area-scoped permissions.",
         impact: "Enforced strict superuser versus read/comment workspace boundaries and hardened production builds for daily field-operations reporting.",
@@ -251,7 +279,9 @@ export const selectedWork: SelectedWorkItem[] = [
             "Docker",
             "RBAC",
         ],
-        resumeFeatured: true,
+        essayHref:
+            "/thoughts/zero-downtime-deployments-and-expand-contract-migrations/",
+        essayLabel: "Zero-downtime deploy notes",
     },
     {
         id: "snowmail-cloudsnow-deliverability",
@@ -268,6 +298,8 @@ export const selectedWork: SelectedWorkItem[] = [
             "Docker",
             "GitHub Actions",
         ],
+        href: "https://cloudsnow.ca",
+        hrefLabel: "cloudsnow.ca",
     },
     {
         id: "double-entry-accounting-wallet",
@@ -278,29 +310,54 @@ export const selectedWork: SelectedWorkItem[] = [
             "Combined formal Finance & Banking principles with relational database invariants to construct a double-entry bookkeeping core, a hierarchical Chart of Accounts (CoA), automated internal bank reconciliation, and an append-only customer wallet system.",
         impact: "Processes 1,000+ daily journal entries with balanced reconciliation and complete audit trails.",
         stack: ["Python", "Django", "PostgreSQL", "MySQL", "SQL"],
+        essayHref:
+            "/thoughts/double-entry-bookkeeping-and-ledger-schema-design/",
+        essayLabel: "Double-entry ledger notes",
         resumeFeatured: true,
     },
     {
-        id: "enterprise-inventory-auto-pharmacy",
+        id: "enterprise-operations-inventory-suites",
         title: "Enterprise Inventory, Automotive & Pharmacy Operations Platforms",
         period: "2024 – 2026",
-        context: "OrbitX & Client Systems",
+        context: "Client Operations Systems",
         summary:
-            "Delivered domain-specific operations suites spanning multi-warehouse inventory (200+ product variants), centralized HRMS, and multilingual NLP/Llama feedback triage at OrbitX, alongside AutoNex automotive sales/invoicing and Pharmacy medicine shelf/bin stock and purchase reporting.",
-        impact: "Automated ~40% of manual feedback QA (+12% classification accuracy) and unified high-frequency stock and billing workflows.",
+            "Delivered domain-specific operations suites spanning multi-warehouse inventory (200+ product variants) with granular module-level RBAC, AutoNex automotive sales and invoicing, and Pharmacy medicine shelf/bin stock tracking and purchase reporting.",
+        impact: "Unified high-frequency multi-warehouse stock allocation, row-locked checkout reservations, and operational billing workflows.",
         stack: [
             "Python",
             "Django",
             "FastAPI",
-            "Llama APIs",
-            "NLP",
             "PostgreSQL",
+            "RBAC",
             "Docker",
         ],
+        essayHref: "/thoughts/high-concurrency-inventory-and-rbac-architecture/",
+        essayLabel: "Inventory & RBAC notes",
     },
 ];
 
 export const activeProjects: ActiveProjectItem[] = [
+    {
+        id: "cloudsnow-ai-agents-automation",
+        title: "CloudSnow AI Agents & Marina Operations Platform",
+        status: "In active development — 2026",
+        context: "CloudSnow · AI Agents & Operations SaaS",
+        summary:
+            "Building custom tool-calling AI automation agents, document-extraction workflows, and a containerized marina operations platform backed by reproducible Docker and Makefile engineering workflows.",
+        stack: [
+            "Python",
+            "FastAPI",
+            "Django",
+            "AI Agents / MCP",
+            "Next.js",
+            "Docker",
+        ],
+        href: "https://cloudsnow.ca",
+        hrefLabel: "cloudsnow.ca",
+        essayHref:
+            "/thoughts/architecting-production-ai-agents-with-typed-tool-contracts/",
+        essayLabel: "AI agents architecture",
+    },
     {
         id: "startup-school-just",
         title: "Startup School JUST",
@@ -316,17 +373,10 @@ export const activeProjects: ActiveProjectItem[] = [
         status: "In active development — 2026",
         context: "EdTech Platform",
         summary:
-            "Designing a calm, scannable course exploration and curriculum-builder experience backed by a zero-paid-dependency internal human-verification, bot-protection, and rate-limiting layer.",
-        stack: ["Next.js", "TypeScript", "Python", "Tailwind CSS"],
-    },
-    {
-        id: "cloudsnow-marina",
-        title: "CloudSnow Marina Management System",
-        status: "In active development — 2026",
-        context: "CloudSnow · Operations SaaS",
-        summary:
-            "Building a containerized marina operations backend, administrative dashboard integration, and reproducible Makefile/Docker development workflows.",
-        stack: ["Django", "Next.js", "Docker", "Makefile"],
+            "Designing a calm, scannable course exploration and curriculum-builder experience backed by a zero-paid-dependency internal human-verification, bot-protection, and Redis sliding-window rate-limiting layer.",
+        stack: ["Next.js", "TypeScript", "Python", "Redis", "Tailwind CSS"],
+        essayHref: "/thoughts/distributed-rate-limiting-and-bot-defense/",
+        essayLabel: "Rate-limiting notes",
     },
     {
         id: "public-works-maintenance-pwd",
@@ -340,6 +390,21 @@ export const activeProjects: ActiveProjectItem[] = [
 ];
 
 export const systemExperiments: ExperimentItem[] = [
+    {
+        id: "ai-agents-mcp-evals",
+        title: "AI Agents, MCP Servers & Evaluation Harnesses",
+        period: "2025 – 2026",
+        summary:
+            "Prototyped multi-agent orchestration loops, Model Context Protocol (MCP) tool servers, typed structured-output validators, and deterministic golden-set regression evals to keep agentic workflows predictable in production.",
+        stack: [
+            "Python",
+            "TypeScript",
+            "MCP",
+            "Tool Calling",
+            "RAG",
+            "Eval Harnesses",
+        ],
+    },
     {
         id: "rust-go-services",
         title: "Rust & Go Backend Migrations",
@@ -375,6 +440,19 @@ export const systemExperiments: ExperimentItem[] = [
 ];
 
 export const skillGroups: SkillGroup[] = [
+    {
+        category: "AI & Agentic Systems",
+        items: [
+            "AI Agents & Multi-Step Workflows",
+            "Tool Calling & MCP",
+            "RAG Pipelines",
+            "Structured Outputs (JSON Schema)",
+            "LLM Orchestration (OpenAI, Gemini, Llama)",
+            "Guardrails & Confidence-Gated Routing",
+            "Async Inference Queues",
+            "Prompt & Eval Engineering",
+        ],
+    },
     {
         category: "Backend & Systems",
         items: [
@@ -487,9 +565,9 @@ export const interests: InterestEntry[] = [
             "Enjoy reading reflective, self-development, and educational books.",
     },
     {
-        title: "Programming & Problem Solving",
+        title: "Programming & AI Systems",
         description:
-            "Passionate about clean engineering, exploring new technologies, and designing practical systems.",
+            "Passionate about clean backend engineering, AI agent architectures, and designing practical, durable systems.",
     },
     {
         title: "Traveling & Exploring",
@@ -505,22 +583,11 @@ export const archiveEditions: ArchiveEdition[] = [
         year: "2026",
         current: true,
         summary:
-            "Reimagined from a single-page resume into an intimate literary chapbook — centered Table of Contents, deep-space starfield canvas, crimson typography, technical essays, static RSS syndication, and native print CSS.",
+            "An intimate literary and cosmic engineering monograph — italic cover typography, centered Table of Contents, deep-space starfield canvas with a live circling lunar cycle, crimson typography, backend & AI agent essays, static RSS syndication, smart versioned Service Worker caching, and native print CSS.",
         details: [
-            "Typeset in Metamorphous, EB Garamond, and JetBrains Mono.",
-            "Static Next.js 16 export with zero runtime server dependencies.",
-            "Lightweight multi-layer HTML5 Canvas starfield with scroll and pointer parallax.",
-        ],
-    },
-    {
-        version: "v. 0",
-        title: "Euro A4 Resume Edition",
-        year: "2025",
-        summary:
-            "The first web iteration of this repository: a structured European-style single-page A4 resume built in Next.js and Tailwind CSS with client-side PDF capture.",
-        details: [
-            "Established the GitHub Pages static deployment workflow.",
-            "Evolved into Chapter V (Resume) powered by native browser print typography.",
+            "Typeset in Metamorphous, EB Garamond (roman & italic), and JetBrains Mono.",
+            "Static Next.js 16 export with zero runtime server dependencies and versioned offline caching.",
+            "Lightweight multi-layer HTML5 Canvas galaxy with live lunar phases, eclipses, atmospheric moonlight, and Dhumketu comet.",
         ],
     },
 ];
@@ -528,7 +595,7 @@ export const archiveEditions: ArchiveEdition[] = [
 export const colophonItems: ColophonEntry[] = [
     {
         label: "Typography",
-        value: "Metamorphous (display), EB Garamond (prose & numerals), JetBrains Mono (code)",
+        value: "Metamorphous (chapter headings), EB Garamond (italic cover & prose), JetBrains Mono (code)",
     },
     {
         label: "Engine",
@@ -536,7 +603,7 @@ export const colophonItems: ColophonEntry[] = [
     },
     {
         label: "Hosting",
-        value: "Static HTML export deployed via GitHub Actions to GitHub Pages",
+        value: "Static HTML export deployed via GitHub Actions to GitHub Pages (github.com/asifisme/asifisme)",
     },
     {
         label: "Audio",
@@ -555,18 +622,18 @@ export const colophonItems: ColophonEntry[] = [
 export const milestones: MilestoneEntry[] = [
     {
         year: "2026",
-        title: "Co-Founded CloudSnow (cloudsnow.ca)",
-        detail: "Launched and remotely manage a Canada-based software development and technology solutions company focused on SaaS, e-commerce, and business automation.",
+        title: "Co-Founded CloudSnow (cloudsnow.ca) & AI Agents Practice",
+        detail: "Launched and remotely manage a Canada-based software solutions company focused on AI agents, business automation, SaaS platforms, and e-commerce engineering.",
     },
     {
         year: "2026",
-        title: "Launched Startup School JUST, Modern LMS & Nocturnal Monograph",
-        detail: "Building community and learning platforms alongside shipping healthcare mobile APIs/CRM for Labaid Diagnostic and this book-inspired portfolio.",
+        title: "Shipped Production AI Agents, Startup School JUST & Modern LMS",
+        detail: "Built typed tool-calling AI automation workflows alongside university community platforms, Labaid Diagnostic mobile APIs/CRM, and this nocturnal monograph.",
     },
     {
         year: "2026",
-        title: "Shipped Zila Parishad Pabna Leasing Portal & Telecom Analytics Suite",
-        detail: "Delivered bilingual public-sector property leasing (market.zppabna.gov.bd), TTR2 telecom fault workspace, and Rust live-chat experiments.",
+        title: "Delivered Zila Parishad Pabna Portal & Telecom Analytics Suite",
+        detail: "Shipped bilingual public-sector property leasing (market.zppabna.gov.bd), TTR2 telecom fault workspace, and Rust live-chat services.",
     },
     {
         year: "2025",
@@ -576,11 +643,11 @@ export const milestones: MilestoneEntry[] = [
     {
         year: "2025",
         title: "Joined Exoveon Ltd. & Graduated BBA in Finance & Banking (JUST)",
-        detail: "Engineered multi-tenant SaaS, healthcare APIs, and civic platforms while completing my BBA degree (Sep 2025) and EDGE CSE Data Analysis training.",
+        detail: "Engineered multi-tenant SaaS, healthcare APIs, LLM sentiment pipelines, and civic platforms while completing my BBA degree (Sep 2025) and EDGE CSE Python Data Analysis training.",
     },
     {
         year: "2024",
-        title: "Backend Developer at OrbitX & HR Accounting Core at Miicon Solutions",
-        detail: "Built multi-warehouse inventory, centralized HRMS, AI feedback triage, double-entry accounting, and immutable customer wallets.",
+        title: "Engineered HR Double-Entry Accounting & Immutable Wallets at Miicon Solutions",
+        detail: "Built a 1,000+ daily journal entry accounting core, hierarchical Chart of Accounts, automated internal bank reconciliation, and append-only customer wallet ledgers.",
     },
 ];

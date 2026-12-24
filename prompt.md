@@ -1,124 +1,150 @@
-# Portfolio Experience Upgrade Prompt — Welcome Journey Footer, Calm Ambient Audio & Production SEO (`asifisme`)
+# System Prompt — Content Cleanup, AI & AI Agents Story, Social Visibility & Trust Upgrade
 
-> **Execution Rule:** Read this entire prompt before writing code. **Preserve** all existing design foundations verbatim: the pure-black animated deep-space galaxy background with live lunar-phase Moon and Dhumketu comet (`components/PaperTexture.tsx`), dark-mode-only luminous crimson typography (`#f54242`), VS Code Monokai Dark syntax-highlighted code blocks (`components/CodeBlock.tsx`), and all current content across Chapters `I`–`V` (`ABOUT`, `WORK`, `THOUGHTS`, `ARCHIVE`, `RESUME`).
->
-> **Companion Task Spec:** [`task/task-8-welcome-journey-ambient-audio-and-seo.md`](./task/task-8-welcome-journey-ambient-audio-and-seo.md)
+You are updating an existing, production-deployed **Next.js 16 (App Router, `output: "export"`, TypeScript, Tailwind CSS v4)** personal portfolio website for **Asif Faisal** (`https://asifisme.github.io/asifisme/`).
 
----
-
-## 1. Creative & Engineering Objective
-
-Elevate the portfolio from an impressive static book into a **deeply memorable, calming, human experience** while achieving **100/100 technical SEO readiness** for static GitHub Pages deployment:
-
-1. **Welcome & Journey-Aware Poetic Footer**: Warmly welcomes visitors arriving on the landing page, gently tracks their reading journey locally across Chapters `I`–`V` (zero tracking cookies / zero external analytics), and rewards them with thoughtful, evolving farewell messages as they explore and complete the book.
-2. **Top-Left Persistent Calm Ambient Audio Player**: Downloads a genuine **open-source / CC0 Public Domain** serene piano/ambient recording into `public/audio/`, serves it locally with smooth fade-in/fade-out and continuous playback across page navigation, paired with a whisper-minimal top-left Play/Pause control and a graceful Web Audio API fallback.
-3. **Production-Grade Static SEO**: Adds Schema.org JSON-LD (`Person`, `WebSite`, `TechArticle`, `BreadcrumbList`), a bespoke 1200×630 dark-galaxy crimson OpenGraph social card (`public/og-image.png`), per-route canonical URLs, rich metadata keywords/robots directives, and a static Web App Manifest (`app/manifest.ts`).
+> **Important Scope Rule:** This is a **content, narrative, social-visibility, credibility, and build-hygiene upgrade**. Preserve the existing visual design, layout, dark-mode-only deep-space galaxy canvas, 10-minute circling Moon + eclipses + expanding moonlight + session persistence, Dhumketu comet, top-left Back pill, top-right looping ambient audio player, bottom-center `[ Home | I · II · III · IV · V ]` chapter dock, VS Code Monokai code blocks, and Smart Versioned Service Worker cache **completely intact**.
 
 ---
 
-## 2. Pillar I — Welcome & Journey-Aware Literary Footer
+## 1. Remove `OrbitX` Completely (Zero Residual References)
 
-### 2.1 Visitor Journey State (`components/JourneyProvider.tsx` or `lib/journey.ts`)
-- Track visited chapter slugs (`"about"`, `"work"`, `"thoughts"`, `"archive"`, `"resume"`) strictly client-side in `localStorage` (key: `"asifisme-journey"`) using a tear-free `useSyncExternalStore` store (zero React 19 `set-state-in-effect` lint warnings, zero hydration mismatches, zero third-party trackers).
-- Automatically record a chapter as visited when the visitor opens its route (`usePathname()` inside a tiny passive tracker component mounted in `app/layout.tsx`).
-- Support time-of-day poetic greeting on the client (`morning` / `afternoon` / `evening` / `late night`) with a calm, hydration-safe SSR fallback (*"Welcome, curious reader — take your time beneath the quiet sky."*).
+Remove every mention of **OrbitX** (`OrbitX` / `orbitx`) across the codebase and all generated static outputs (`out/`, `llms.txt`, `feed.xml`, `sitemap.xml`, JSON-LD):
 
-### 2.2 Landing Page Footer (`app/page.tsx` + `components/JourneyFooterNote.tsx`)
-Render a refined, atmospheric welcome-and-journey note cleanly integrated into the landing page footer (beneath the `v. I` edition marker), adapting gracefully to the visitor's progress:
-
-- **0 Chapters Visited (First Arrival — Welcome State)**:
-  - Warm poetic greeting: *"Good evening, traveler — welcome to this quiet corner under the moon."* (adapts gently by local time of day).
-  - Subtle invitation: *"Open any chapter above to begin your journey—or tap play at top-left for calm sound."*
-- **1–2 Chapters Visited (Journey Underway)**:
-  - *"Your journey has begun — {count} of 5 chapters explored. Wander at your own pace."*
-- **3–4 Chapters Visited (Deep Reader)**:
-  - *"Thank you for lingering this far — {count} of 5 chapters read. Only a page or two remain in this edition."*
-- **All 5 Chapters Visited (Full Journey Complete — Delight & Impression)**:
-  - *"You've walked through every chapter of this edition. Thank you for spending a quiet moment here—if our paths should cross in code or business, my door is always open."*
-  - Subtle direct correspondence link (`Write to Asif → mailto:f.asif.official@gmail.com`).
-- **Subtle Roman Journey Trail (`I · II · III · IV · V`)**:
-  - Beneath the note, display the five tiny Roman numerals (`I · II · III · IV · V`) as clickable chapter links where visited chapters glow gently in `--ink-bright` and unvisited chapters remain softly muted (`opacity-45`), with accessible `aria-label` (e.g., `"Chapter I About (visited)"`).
-
-### 2.3 Inner Chapter Footer Sign-Off (`components/ChapterFooter.tsx`)
-- Keep the existing clean 3-column book navigation (`← Prev | Contents | Next →`), and add a whisper-subtle, 1-line italic chapter-specific reflection above the folio divider (zero clutter, `no-print`):
-  - **After `I · About`**: *"Now that we've met, step into the systems and ventures I've built."*
-  - **After `II · Work`**: *"Behind every system are architectural tradeoffs recorded in Thoughts."*
-  - **After `III · Thoughts`**: *"Thank you for reading deeply—browse the Archive or Resume next."*
-  - **After `IV · Archive`**: *"One final leaf remains—view the print-ready Resume ahead."*
-  - **After `V · Resume`**: *"Thank you for completing the journey—feel free to reach out anytime."*
-- Also surface the subtle `I · II · III · IV · V` progress trail cleanly in the footer center.
+1. **`lib/profile-data.ts`**
+   - Delete the `experiences` entry with `id: "orbitx"` (`Backend Developer · OrbitX · Nov 2024 – Jun 2025`).
+   - Reframe or replace the `selectedWork` entry `id: "enterprise-inventory-auto-pharmacy"` (remove `context: "OrbitX & Client Systems"` and `"at OrbitX"` — cleanly attribute independent client operations systems or replace with the flagship **AI Agents & Autonomous Workflow Systems** entry in Section 3 below).
+   - Update the `2024` entry in `milestones` (currently `"Backend Developer at OrbitX & HR Accounting Core at Miicon Solutions"`) to focus cleanly on **Miicon Solutions** (double-entry HR accounting engine, hierarchical Chart of Accounts, immutable wallet ledger) and the start of **EDGE CSE Python Data Analysis** training.
+2. **`app/about/page.tsx`**
+   - Update the bio paragraph that currently reads `"Across my production work at CloudSnow, Exoveon Ltd., OrbitX, and Miicon Solutions..."` → remove `OrbitX` cleanly (`"Across my production work at CloudSnow, Exoveon Ltd., and Miicon Solutions..."`).
+3. **`lib/thoughts.ts`**
+   - Update the essay `production-ai-pipelines-hybrid-nlp-and-triage` (line ~816): replace `"across OrbitX and Exoveon"` with `"across production SaaS and enterprise client platforms"` (zero mention of OrbitX).
+4. **Verification Gate:** Run `grep -rni "orbitx\|orbix" app components lib out` and confirm **zero matches**.
 
 ---
 
-## 3. Pillar II — Top-Left Persistent Calm Ambient Audio Player
+## 2. Remove `Euro Resume` Completely
 
-### 3.1 Open-Source / Public Domain Calm Audio Asset (Downloaded Locally)
-- Download a verified **CC0 1.0 Public Domain** calm solo piano / nocturnal ambient recording from Wikimedia Commons into `public/audio/` during implementation (do **NOT** hotlink external URLs that break, rate-limit, or fail CORS!):
-  - **Primary Source**: Erik Satie — *Gymnopédie No. 1* (`https://commons.wikimedia.org/wiki/File:Gymnopedie_No._1..ogg`, **CC0 1.0 Universal Public Domain Dedication**) — or Claude Debussy — *Clair de Lune* (Public Domain, Wikimedia Commons).
-  - Save cleanly into `public/audio/calm-nocturne.ogg` (and if `ffmpeg` is available locally, transcode a compact ~128kbps `public/audio/calm-nocturne.mp3` alongside it so Safari, iOS, Chrome, and Firefox all decode natively with zero compatibility gaps; otherwise pick an MP3/OGG format universally supported by modern browsers).
-  - Always resolve audio URLs through `withBasePath("/audio/...")` so playback works both at root `/` and on GitHub Pages subpaths (`/asifisme/`).
-  - **Zero-Failure Web Audio Fallback**: If `<audio>` fails to decode or load on any browser/network, seamlessly synthesize a gentle, ultra-warm low-passed ambient chord pad via native Web Audio API so the Play button **always** delivers calm, pleasing sound.
-  - Credit the CC0 public-domain recording respectfully in Chapter IV (`/archive/` Colophon).
+Remove every leftover mention and artifact of the old European A4 / Euro resume edition:
 
-### 3.2 Persistent Top-Left Audio Control (`components/AmbientAudioProvider.tsx` & `components/AmbientAudioPlayer.tsx`)
-- Mount `AmbientAudioProvider` and `AmbientAudioPlayer` in `app/layout.tsx` so **music plays continuously and uninterrupted** as the visitor navigates from `/` → `/about/` → `/work/` → `/thoughts/` → `/thoughts/[slug]/` → `/archive/` → `/resume/`.
-- **Position & Zero-Collision Layout**:
-  - Fixed at **top-left** (`fixed top-5 left-5 sm:top-7 sm:left-7 z-30 no-print`).
-  - **Layout Check (CRITICAL)**: Inner pages (`ChapterLayout.tsx` and `app/thoughts/[slug]/page.tsx`) currently place `← Contents` / `← Thoughts` at the top-left of the centered `668px`–`728px` column. On smaller viewports (`< 960px`), a fixed top-left button could overlap `← Contents`! Solve this cleanly:
-    - Ensure the top folio bar in `ChapterLayout.tsx` and `app/thoughts/[slug]/page.tsx` has clean top padding / offset (`pt-16 sm:pt-10`) on narrow viewports (or place `← Contents` cleanly centered/right-shifted on `< 1024px`) so the top-left audio button **NEVER** overlaps any text or navigation link at `375px`, `768px`, `1024px`, or `1440px`!
-- **Aesthetic & Audio Polish**:
-  - Whisper-minimal nocturnal crimson-on-obsidian pill/frame (`border border-[var(--rule)] bg-[#07070a]/75 backdrop-blur-sm px-3 py-1.5`), blending effortlessly into the galaxy canvas without looking like a loud music widget.
-  - Shows a crisp minimal **Play / Pause** SVG glyph + 3 tiny gently breathing crimson equalizer bars when active + concise serif/mono label:
-    - Paused state: `Play Calm` (desktop) / crisp Play icon (compact mobile) with `aria-label="Play calm ambient music"`.
-    - Playing state: `Pause` + animated bars + quiet track title tooltip (`Gymnopédie No. 1 · Calm Nocturne`).
-  - **Gentle Acoustic Envelope**:
-    - Default target volume capped at a soothing **`0.22`** (gentle background ambience—never loud or jarring).
-    - Smooth **1.4s fade-in** (`0 → 0.22`) when starting and smooth **0.6s fade-out** (`0.22 → 0`) before pausing.
-    - Seamless looping (`audio.loop = true`).
-    - Gracefully respects browser autoplay rules (never throws unhandled promise rejections; never forces unsolicited sound without user click).
-    - Respects `@media (prefers-reduced-motion: reduce)` by keeping equalizer bars static when reduced motion is enabled, and hides completely in `@media print`.
+1. **`lib/profile-data.ts`**
+   - Delete the `archiveEditions` entry `version: "v. 0"` (`title: "Euro A4 Resume Edition"`).
+   - Refine the `v. I — Nocturnal Monograph` summary so it stands on its own as an original literary-cosmic engineering portfolio (remove `"Reimagined from a single-page resume"`).
+   - Keep Chapter `V · RESUME` (`app/resume/page.tsx`) as a clean, print-ready A4 Curriculum Vitae (not branded as a Euro resume).
+2. **Leftover Artifact & Dependency Check**
+   - Verify no `euro` route, component, CSS class, or copy remains anywhere in `app/`, `components/`, `lib/`, or `out/`.
+   - Audit `public/` for unused legacy files (e.g., verify whether `public/git.png` is referenced anywhere; remove if unused).
+   - Note any unused legacy PDF-capture dependencies (`html-to-image`, `jspdf`) in `package.json` — only remove them if updating `package-lock.json` cleanly in sync with GitHub Actions `npm ci`, otherwise avoid breaking CI lockfile parity.
+3. **Verification Gate:** Run `grep -rni "euro" app components lib out` and confirm **zero matches**.
 
 ---
 
-## 4. Pillar III — Production Static SEO Architecture
+## 3. Add an Authentic **AI & AI Agents Development Story**
 
-### 4.1 Bespoke Static OpenGraph Image (`public/og-image.png`)
-- Generate a sharp, authentic **1200×630 PNG** social preview card (`public/og-image.png`) matching the site's visual identity: deep pitch-black `#020204` starry galaxy, glowing crescent/full moon + subtle comet accent, ornamental display **`ASIF FAISAL`**, subtitle **`Programmer & Entrepreneur`**, and quiet tagline **`Backend Architecture · System Design · Co-Founder @ CloudSnow`** in crisp vermilion `#f54242`.
-- Wire `openGraph.images` (`1200×630`, `alt`) and `twitter` (`card: "summary_large_image"`, `images`) in `app/layout.tsx` using canonical absolute URLs (`${siteConfig.canonicalBaseUrl}/og-image.png`).
+Weave Asif Faisal's real, systems-engineered **AI & AI Agents Development** journey naturally across every relevant chapter. Keep the tone calm, engineering-grounded, and credible (no empty AI hype — emphasize tool contracts, reliability, guardrails, observability, and real business impact):
 
-### 4.2 Schema.org JSON-LD Structured Data (`components/JsonLd.tsx`)
-- **Global Structured Data (`app/layout.tsx`)**:
-  - `@graph` combining:
-    - `Person`: `name: "Asif Faisal"`, `jobTitle: "Programmer & Entrepreneur"`, `url`, `image` (`/asif.jpeg`), `email`, `worksFor` (`Organization`: `CloudSnow`, `https://cloudsnow.ca`), `alumniOf` (`CollegeOrUniversity`: `Jashore University of Science and Technology`), `address` (`Uttara, Dhaka, Bangladesh`), `sameAs` (`cloudsnow.ca`, `github.com/asifisme`, `linkedin.com/in/asifisme`, `leetcode.com/asifisme`), and `knowsAbout` (`Backend Engineering`, `System Design`, `Distributed Systems`, `Python`, `Django`, `Rust`, `Go`, `PostgreSQL`, `Multi-Tenant SaaS`, `Financial Technology`).
-    - `WebSite`: `name`, `url`, `description`, `inLanguage: "en"`, `author` reference.
-- **Per-Essay Structured Data (`app/thoughts/[slug]/page.tsx`)**:
-  - `TechArticle` (`headline`, `description`, `datePublished`, `dateModified`, `author`, `mainEntityOfPage`, `image`, `inLanguage: "en"`, `proficiencyLevel: "Expert"`).
-  - `BreadcrumbList` (`Home` → `Thoughts` → `<Essay Title>`).
+### 3.1 Narrative Story in Chapter I — About (`app/about/page.tsx`)
+- Add a focused, well-written editorial paragraph telling the **AI & AI Agents development story**:
+  - How Asif evolved from deterministic backend engineering (PostgreSQL invariants, accounting ledgers, distributed APIs) and **Llama/NLP customer-feedback triage pipelines** into designing **production AI agents and agentic automation systems**.
+  - Explain his core engineering philosophy for AI agents: treating LLMs and agents like distributed systems components — enforcing **strict typed tool-calling schemas, deterministic state machines, RAG over verified relational records, async queue isolation, latency/token budgets, and confidence-gated human-in-the-loop escalation** so agents automate real work safely without hallucinating critical financial or customer mutations.
+  - Connect this directly to **CloudSnow (`cloudsnow.ca`)** — building custom AI agents, automated customer support & operations workflows, and document-digitization pipelines for businesses.
 
-### 4.3 Canonical URLs, Metadata Polish & Static Web Manifest
-- Add explicit `alternates.canonical` on every route:
-  - `/` (`app/page.tsx`)
-  - `/about/` (`app/about/page.tsx`)
-  - `/work/` (`app/work/page.tsx`)
-  - `/thoughts/` (`app/thoughts/page.tsx`)
-  - `/thoughts/[slug]/` (`app/thoughts/[slug]/page.tsx`)
-  - `/archive/` (`app/archive/page.tsx`)
-  - `/resume/` (`app/resume/page.tsx`)
-- Enrich `app/layout.tsx` metadata with targeted `keywords`, explicit `robots` (`index: true, follow: true`, `googleBot` max-image-preview/snippet settings), `category: "Technology"`, and `referrer: "origin-when-cross-origin"`.
-- Create static **`app/manifest.ts`** (`export const dynamic = "force-static";`) with `name: "Asif Faisal — Programmer & Entrepreneur"`, `short_name: "Asif Faisal"`, `background_color: "#010102"`, `theme_color: "#010102"`, `display: "standalone"`, `start_url: withBasePath("/")`.
-- Verify `app/sitemap.ts`, `app/robots.ts`, and `app/feed.xml/route.ts` stay 100% consistent and valid under both root and `NEXT_PUBLIC_BASE_PATH=/asifisme` static exports.
+### 3.2 Flagship Work & Skills in Chapter II — Work (`lib/profile-data.ts`, `app/work/page.tsx`)
+- **Selected Systems (`selectedWork`):**
+  - Add a dedicated, resume-featured flagship entry:
+    - **Title:** `Production AI Agents, Autonomous Support & LLM Workflow Orchestration`
+    - **Period:** `2025 – 2026`
+    - **Context:** `CloudSnow & Production Systems · AI Agents`
+    - **Summary:** Architected multi-step AI agent workflows and LLM-backed automation pipelines combining typed function/tool calling, retrieval-augmented generation (RAG) over domain databases, Llama/OpenAI/Gemini model routing, multilingual customer-feedback sentiment triage, and structured JSON-schema output validation.
+    - **Impact:** Automated repetitive customer support, ticket routing, and document-triage operations with confidence-gated human escalation, strict tool permission boundaries, and full audit logging.
+    - **Stack:** `Python`, `FastAPI`, `Django`, `AI Agents`, `Tool Calling / MCP`, `RAG`, `Llama / LLM APIs`, `Redis / Celery`, `PostgreSQL`
+    - **Link / Proof:** Cross-link to the corresponding architecture essays in `/thoughts/` and `https://cloudsnow.ca`.
+- **Currently Building (`activeProjects`):**
+  - Ensure **CloudSnow AI Agents & Automation Workflows** (or Marina + CloudSnow agentic tooling) is clearly reflected alongside `Startup School JUST`, `Modern LMS`, and `Public-Works Maintenance`.
+- **Skill Groups (`skillGroups`):**
+  - Add an **`AI & Agentic Systems`** category:
+    - `AI Agents & Multi-Step Workflows`, `Tool Calling & MCP`, `RAG Pipelines`, `Structured Outputs (JSON Schema)`, `LLM Orchestration (OpenAI, Gemini, Llama)`, `Guardrails & Confidence-Gated Routing`, `Async Inference Queues`, `Prompt & Eval Engineering`.
+
+### 3.3 Deep-Dive Technical Writing in Chapter III — Thoughts (`lib/thoughts.ts`)
+- Add **1 new staff-level technical essay** (newest or 2026 entry) rendered with the existing VS Code Monokai Dark code block & ASCII architecture diagram format:
+  - **Slug:** `architecting-production-ai-agents-with-typed-tool-contracts`
+  - **Title:** `Architecting Production AI Agents: Typed Tool Contracts, State Machines & Human Guardrails`
+  - **Topics Covered:**
+    1. Why unconstrained prompt loops fail in real business software (infinite retries, silent schema drift, unauthorized side effects).
+    2. Architecture diagram: `User/Event -> Intent & Context Loader -> Bounded Agent State Machine -> Typed Tool Registry (Read vs. Mutating) -> Confidence & Policy Gate -> Audit Log / Human Escalation`.
+    3. Production TypeScript/Python implementation showing an explicit tool-permission registry (idempotent read tools vs. human-approved write tools), strict schema validation, step/token budgets, and deterministic fallback behavior.
+    4. Real lessons from deploying AI support and triage agents across SaaS & business automation systems.
+- Keep the existing `production-ai-pipelines-hybrid-nlp-and-triage` essay (cleaned of OrbitX) so the two AI essays reinforce each other cleanly.
+
+### 3.4 Archive, Resume & SEO Sync (`lib/profile-data.ts`, `app/layout.tsx`, `app/llms.txt/route.ts`)
+- **Archive (`systemExperiments` & `milestones`):**
+  - Add an experiment entry for **AI Agents, MCP Servers & Evaluation Harnesses** (`2025 – 2026`) exploring multi-agent orchestration, MCP tool integrations, and deterministic regression evals.
+  - Add an AI & Agent Engineering milestone to `milestones`.
+- **Resume (`resumeSummary` & featured projects):**
+  - Update `resumeSummary` to include **AI & AI Agents engineering** alongside CloudSnow leadership, SaaS, backend systems, and financial technology.
+- **SEO & Knowledge Graph (`app/layout.tsx`, `lib/site-config.ts`, `app/llms.txt/route.ts`):**
+  - Add `"AI Agents Developer"`, `"Agentic AI Systems"`, `"LLM Tool Calling & RAG"`, and `"AI Workflow Automation"` to `keywords`, `Person.knowsAbout`, and `Organization.knowsAbout` (`CloudSnow`).
 
 ---
 
-## 5. Strict Design & Engineering Guardrails
+## 4. Fix Missing GitHub / Social Links & Make the Portfolio Highly Trustworthy
 
-- **Do NOT alter the galaxy/Moon/Dhumketu background** (`components/PaperTexture.tsx`) or the VS Code Monokai code editor (`components/CodeBlock.tsx`).
-- **Dark Mode Only**: Keep `#010102` pure black void and luminous crimson `#f54242` / `#ff7373` aesthetic throughout all new components.
-- **Zero Overlap**: Verify the fixed top-left Play button never overlaps `← Contents`, `← Thoughts`, the Moon, or page titles across mobile (`375px`), tablet (`768px`), and desktop (`1440px`).
-- **Zero External Runtime Dependencies**: No third-party audio CDNs at runtime, no analytics scripts, no tracking cookies, no bloated npm packages.
-- **Verification Gate**:
-  1. `npm run lint && npx tsc --noEmit && npm run build` pass with 0 errors and 0 warnings.
-  2. Verify `public/audio/` file exists and is copied cleanly into `out/audio/`.
-  3. Verify `public/og-image.png` exists (`1200×630`) and is copied into `out/og-image.png`.
-  4. Verify JSON-LD `<script type="application/ld+json">` parses as valid JSON on `out/index.html` and essay HTML pages.
-  5. Verify `out/manifest.webmanifest`, `out/sitemap.xml`, `out/robots.txt`, and `out/feed.xml` all export cleanly in both default and `NEXT_PUBLIC_BASE_PATH=/asifisme` builds.
+Solve the core discoverability and credibility gaps found during the codebase audit:
+
+### 4.1 Prominent GitHub, LinkedIn, CloudSnow, LeetCode & Email Visibility
+Currently, GitHub and social/company profiles are **completely hidden on the Home page (`/`) and Chapter Footers** — visitors must hunt to the bottom of `/about/` or `/resume/` just to find `github.com/asifisme`.
+
+1. **Home Page (`app/page.tsx`):**
+   - Add a refined, literary **Direct Links & Identity Row** cleanly below the subtitle (or integrated neatly between the Table of Contents and edition footer, keeping the centered chapbook minimalism intact):
+     - Clickable links: `GitHub` (`github.com/asifisme`) · `LinkedIn` (`linkedin.com/in/asifisme`) · `CloudSnow` (`cloudsnow.ca`) · `LeetCode` (`leetcode.com/asifisme`) · `Email` (`f.asif.official@gmail.com`).
+     - Must stay mobile-first (`flex-wrap justify-center`, comfortable touch targets, crisp crimson hover states, no heavy buttons cluttering the book cover).
+2. **Chapter Footer (`components/ChapterFooter.tsx`):**
+   - Add a subtle, compact `GitHub · LinkedIn · CloudSnow · Email` verification row inside the footer so every single chapter (`/about/`, `/work/`, `/thoughts/`, `/archive/`, `/resume/`) gives instant one-click access to Asif's GitHub and verifiable profiles.
+3. **Top-of-About Quick Proof Line (`app/about/page.tsx`):**
+   - Ensure `github.com/asifisme`, `cloudsnow.ca`, and `linkedin.com/in/asifisme` are easy to reach without scrolling through the entire page.
+
+### 4.2 High-Trust Proof, Verifiable Links & Timeline Integrity
+Make every claim feel **authentic, verifiable, and executive-ready**:
+
+1. **Verifiable Project Proof on Chapter II — Work (`lib/profile-data.ts`, `app/work/page.tsx`):**
+   - Right now only **1 out of 8** projects has a clickable link (`market.zppabna.gov.bd`).
+   - Add optional `essayHref?: string` and `essayLabel?: string` (or `repoHref?: string`) to `SelectedWorkItem` so:
+     - Public live deployments link directly to their real URLs (`https://cloudsnow.ca`, `https://market.zppabna.gov.bd`, `https://github.com/asifisme`).
+     - NDA / private enterprise production systems explicitly display a calm, trustworthy context note (e.g., *Production Client System*) **paired with a clickable link to the matching technical deep-dive essay in `/thoughts/[slug]/`** (e.g., NextVendors → Rust Chat & Multi-Tenant RLS essays; Accounting Engine → Double-Entry Ledger essay; AI Agents → AI Agents Architecture essay; Modern LMS → Distributed Rate Limiting essay).
+     - Add a concise **"Open Source & Code"** callout on `/work/` linking directly to `https://github.com/asifisme` (and this portfolio's source repo `https://github.com/asifisme/asifisme`) so reviewers can inspect real code immediately.
+2. **Audit & Normalize Every Timeline Date for Credibility:**
+   - Review all date ranges across `lib/profile-data.ts` and `lib/thoughts.ts` to eliminate any confusing future/inconsistent dates:
+     - Fix `Exoveon Ltd.` period (`Jul 2025 – Dec 2026` looks like an accidental future end-date when paired with `CloudSnow: Jun 2026 – Present`; normalize cleanly to accurate current dates, e.g. `Jul 2025 – Present` or exact verified tenure).
+     - Ensure `CloudSnow`, `Exoveon Ltd.`, `Miicon Solutions`, `JUST BBA`, `EDGE CSE`, `milestones`, and `thoughts` publication dates form a **100% consistent, believable chronological record** with zero contradictions.
+3. **Trust & Verification Strip on About & Resume (`app/about/page.tsx`, `app/resume/page.tsx`):**
+   - Keep official verifiable external proof prominent:
+     - Official government certificate validation link (`training.edge.gov.bd/...` — EDGE BCC ICT Division)
+     - Official Ostad certificate link (`ostad.app/share/certificate/c29360-asif-faisal`)
+     - Live public-sector production portal (`market.zppabna.gov.bd`)
+     - Live company website (`cloudsnow.ca`)
+     - Active public coding profiles (`github.com/asifisme`, `linkedin.com/in/asifisme`, `leetcode.com/asifisme`)
+4. **Authentic, Grounded Voice:**
+   - Never fabricate fake client names, fake user numbers, fake GitHub repos, or unverified awards.
+   - Keep strict privacy rules: never expose server IPs, database credentials, private staging URLs, local `/home/...` paths, or personal family biodata.
+
+---
+
+## 5. Static Export (`out/`) & Build Hygiene Audit ("and out issues")
+
+Ensure zero broken output issues across both local and GitHub Pages (`/asifisme/`) builds:
+
+1. Verify every exported HTML page, RSS item, sitemap URL, `llms.txt`, `manifest.webmanifest`, `robots.txt`, `sw.js`, and `version.json` reflects the updated content (zero `OrbitX`, zero `Euro`, updated AI Agents story, valid JSON-LD on every page).
+2. Verify all external links (`github.com/asifisme`, `cloudsnow.ca`, `market.zppabna.gov.bd`, `linkedin.com/in/asifisme`, `leetcode.com/asifisme`, certificate URLs) use `https://`, `target="_blank"`, and `rel="noopener noreferrer"`.
+3. Verify all internal `<Link>` paths work cleanly with `trailingSlash: true` and `NEXT_PUBLIC_BASE_PATH=/asifisme` (so client-side navigation never triggers a hard reload that stops ambient audio).
+4. Verify `README.md` stays aligned (mentions CloudSnow, AI & AI Agents, Backend/Full-Stack Engineering, and the live portfolio `https://asifisme.github.io/asifisme/`).
+
+---
+
+## 6. Verification Checklist (Must Pass After Implementation)
+
+1. `grep -rni "orbitx\|orbix\|euro" app components lib out` → **0 matches**.
+2. `npm run lint` → **0 errors, 0 warnings**.
+3. `npx tsc --noEmit` → **0 errors**.
+4. `NEXT_PUBLIC_BASE_PATH=/asifisme NEXT_PUBLIC_SITE_URL=https://asifisme.github.io npm run build` → succeeds cleanly (`trailingSlash: true`, all routes + `out/sw.js` + `out/llms.txt` + `out/feed.xml` + `out/sitemap.xml` valid).
+5. `node --check out/sw.js` → passes cleanly.
+6. Parse every `<script type="application/ld+json">` across `out/**/*.html` → 100% valid JSON with zero OrbitX/Euro leaks and complete AI Agents + Founder + Developer entity metadata.
+7. Run clean local `npm run build` as final step.
