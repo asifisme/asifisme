@@ -8,6 +8,7 @@ import {
     useState,
     useSyncExternalStore,
 } from "react";
+import { MissionPeek } from "@/components/MissionPeek";
 import {
     sky,
     subscribeEarthFrame,
@@ -17,9 +18,12 @@ import { isHomePathname } from "@/lib/journey";
 import {
     commandMission,
     getMissionKey,
+    getPeekOn,
     missionLive,
     missionView,
     subscribeMission,
+    subscribeMissionCommands,
+    togglePeek,
 } from "@/lib/sky/mission-bridge";
 import {
     getFlightLog,
@@ -35,7 +39,7 @@ const SHIP_REACH_PX = 26;
 /** With no choice made, the list gives way to the flight already in the sky. */
 const CHOOSE_SECONDS = 12;
 const CONTROLS =
-    "a, button, input, textarea, select, summary, [role], label, .earth-trigger";
+    "a, button, input, textarea, select, summary, [role], label, dialog, .earth-trigger";
 const WORDS = "p, h1, h2, h3, h4, li, dt, dd, pre, figure, figcaption, time";
 
 /**
@@ -49,6 +53,12 @@ export function MissionControl() {
     const [view, setView] = useState<"closed" | "list" | "flight">("closed");
     const open = view !== "closed";
     const key = useSyncExternalStore(subscribeMission, getMissionKey, () => 0);
+
+    const peekOn = useSyncExternalStore(
+        subscribeMission,
+        getPeekOn,
+        () => false
+    );
 
     const buttonRef = useRef<HTMLButtonElement>(null);
     const titleRef = useRef<HTMLHeadingElement>(null);
@@ -113,6 +123,14 @@ export function MissionControl() {
         };
     }, [show]);
 
+    useEffect(
+        () =>
+            subscribeMissionCommands(({ type }) => {
+                if (type === "watch") show("flight");
+            }),
+        [show]
+    );
+
     // The map needs the whole screen
     useEffect(
         () =>
@@ -153,15 +171,29 @@ export function MissionControl() {
                     onClose={close}
                 />
             )}
-            <button
-                ref={buttonRef}
-                type="button"
-                className="mission-open"
-                aria-expanded={open}
-                onClick={open ? close : () => show("list")}
-            >
-                {open ? "Close" : "Mission"}
-            </button>
+            {!open && <MissionPeek place="corner" />}
+            <div className="mission-words">
+                <button
+                    ref={buttonRef}
+                    type="button"
+                    className="mission-open"
+                    aria-expanded={open}
+                    onClick={open ? close : () => show("list")}
+                >
+                    {open ? "Close" : "Mission"}
+                </button>
+                {!open && (
+                    <button
+                        type="button"
+                        className="mission-open is-preview"
+                        aria-pressed={peekOn}
+                        aria-label="Preview of the ship"
+                        onClick={togglePeek}
+                    >
+                        {peekOn ? "Hide" : "Preview"}
+                    </button>
+                )}
+            </div>
         </div>
     );
 }

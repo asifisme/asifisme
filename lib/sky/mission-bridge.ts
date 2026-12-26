@@ -22,6 +22,8 @@ export const missionLive = {
 export const missionView = {
     /** Receives the close-up camera while the mission window is open. */
     canvas: null as HTMLCanvasElement | null,
+    /** A smaller close-up on Home, for phones; null while it is hidden. */
+    peek: null as HTMLCanvasElement | null,
     hovering: false,
 };
 
@@ -30,6 +32,8 @@ export type MissionCommand =
     /** Starts a new flight of the mission at this place in the list. */
     | { type: "launch"; mission: number }
     | { type: "meteor"; x: number; y: number }
+    /** Opens the mission window on the flight in the sky. */
+    | { type: "watch" }
     | { type: "redraw" };
 
 const changeListeners = new Set<() => void>();
@@ -45,6 +49,16 @@ export function subscribeMission(listener: () => void): () => void {
 
 export function publishMissionChange(): void {
     for (const listener of changeListeners) listener();
+}
+
+let peekOn = false;
+
+/** Whether the visitor asked for the small live preview of the ship. */
+export const getPeekOn = (): boolean => peekOn;
+
+export function togglePeek(): void {
+    peekOn = !peekOn;
+    publishMissionChange();
 }
 
 /** One value for each flight and stage, so React can tell when it changed. */

@@ -2322,7 +2322,12 @@ export function PaperTexture() {
             if (missionSites?.key !== key) {
                 missionSites = { ...pickSites(earth, number, t), key };
             }
-            const unit = moon.isCompact ? 0.72 : 1.3;
+            // Large enough to see on a phone, but life size beside its small Moon
+            const ashore =
+                getStory(number).kind === "landing"
+                    ? smoothstep(58, 62, t) * (1 - smoothstep(88, 92, t))
+                    : 0;
+            const unit = moon.isCompact ? 1.05 - 0.33 * ashore : 1.3;
             const onEarth = (p: { x: number; y: number }) => ({
                 x: earth.x + p.x * earth.discR,
                 y: earth.y + p.y * earth.discR,
@@ -2463,15 +2468,17 @@ export function PaperTexture() {
                 }
             };
             // A lower window shows the same picture smaller, not a cut one
-            const fit = Math.min(1, h / 200);
+            const isPeek = target === missionView.peek;
+            const fit = isPeek ? h / 152 : Math.min(1, h / 200);
             film({ ...shot, zoom: shot.zoom * fit }, w / 2, h / 2, {
                 ...scene,
-                font: fontFamily,
+                // The smallest view shows the ship and no words
+                font: isPeek ? undefined : fontFamily,
             });
 
             // Zayan is not forgotten: a second camera stays with the ship
             const second = getShipShot(scene);
-            if (second.shown > 0.02) {
+            if (second.shown > 0.02 && !isPeek) {
                 const pilot = getStory(missionLive.number).crew[1]?.name;
                 view.save();
                 view.translate(
@@ -3203,8 +3210,9 @@ export function PaperTexture() {
 
             // The mission window gets its own camera, at half the frame rate
             frameCount++;
-            if (missionView.canvas && !inTransit && (frameCount & 1 || !dt)) {
-                drawCloseUp(missionView.canvas, scene, (scene) => {
+            const closeUp = missionView.canvas ?? missionView.peek;
+            if (closeUp && !inTransit && (frameCount & 1 || !dt)) {
+                drawCloseUp(closeUp, scene, (scene) => {
                     if (leoSat.zDepth < 0) drawLeoSatellite(leoSat, earth);
                     drawMissionBehind(ctx, scene);
                     ctx.globalAlpha = 1;
@@ -3300,6 +3308,8 @@ export function PaperTexture() {
         };
 
         const handleMission = (command: MissionCommand) => {
+            // The mission window answers this one
+            if (command.type === "watch") return;
             if (command.type === "meteor") {
                 if (!reducedMotion) glider = spawnGlider(width, height, command);
                 return;

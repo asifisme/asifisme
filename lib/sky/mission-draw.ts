@@ -1064,7 +1064,16 @@ export function getCameraShot(scene: MissionScene): {
         const w = smoothstep(62, 68, t) * (1 - smoothstep(87, 93, t));
         up = lerpAngle(up, plan.siteAngle, w);
     }
-    return { x, y, zoom: close / unit, up };
+    // Small screens look closer, unless the picture has more than one subject
+    const crowd = Math.max(
+        beside,
+        smoothstep(T.chutes - 1, T.chutes + 1, t),
+        plan.lander || plan.station
+            ? smoothstep(58, 62, t) * (1 - smoothstep(88, 92, t))
+            : 0
+    );
+    const closer = scene.compact ? 1 + 0.28 * (1 - crowd) : 1;
+    return { x, y, zoom: (close * closer) / unit, up };
 }
 
 /** The small second picture: Zayan and the ship, while the others are away. */

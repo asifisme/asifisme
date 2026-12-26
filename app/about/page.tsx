@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ChapterLayout } from "@/components/ChapterLayout";
 import { CopyEmailButton } from "@/components/CopyEmailButton";
+import { HireMe } from "@/components/HireMe";
 import { JsonLd } from "@/components/JsonLd";
 import { Portrait } from "@/components/Portrait";
 import {
@@ -62,7 +63,7 @@ export default function AboutPage() {
             <JsonLd data={aboutJsonLd} />
             <section
                 aria-label="Biography"
-                className="grid items-center gap-x-9 gap-y-5 text-[1.15rem] leading-[1.68] sm:grid-cols-[15.625rem_1fr] short:grid-cols-[10rem_1fr] short:items-start sm:text-[1.2rem]"
+                className="short:grid-cols-[10rem_1fr] short:items-start grid items-center gap-x-9 gap-y-5 text-[1.15rem] leading-[1.68] sm:grid-cols-[15.625rem_1fr] sm:text-[1.2rem]"
             >
                 <Portrait className="mx-auto w-[13.125rem] sm:w-full" />
                 <div className="space-y-4">
@@ -84,12 +85,7 @@ export default function AboutPage() {
                         and abroad.
                     </p>
                     <div className="flex flex-wrap gap-3 pt-1">
-                        <a
-                            href={`mailto:${siteConfig.email}`}
-                            className="action is-main"
-                        >
-                            Email me
-                        </a>
+                        <HireMe />
                         <Link href="/work/" className="action">
                             See my work
                         </Link>
@@ -233,12 +229,7 @@ export default function AboutPage() {
                     Have a project or an idea? I would like to hear about it.
                 </p>
                 <div className="mt-5 mb-8 flex flex-wrap gap-3">
-                    <a
-                        href={`mailto:${siteConfig.email}`}
-                        className="action is-main"
-                    >
-                        Email me
-                    </a>
+                    <HireMe />
                     <Link href="/resume/" className="action">
                         See my resume
                     </Link>

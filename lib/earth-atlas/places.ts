@@ -1159,13 +1159,17 @@ export interface AtlasChapter {
     stops?: readonly AtlasPlace[];
 }
 
-/** Asif's life today: it begins and ends in Dhaka and never leaves the country. */
+/** Asif's story in order: born, schooled, at work, and home again in Dhaka. */
 const PERSONAL_STOPS = [
-    "uttara",
+    "makapur",
+    "habaspur",
+    "habaspur-school",
     "maheshpur-college",
     "titumir-college",
     "just",
     "dhaka",
+    "mississauga",
+    "uttara",
 ].flatMap((id) =>
     [...OWN_GROUPS, WORK_GROUP]
         .flatMap(({ places }) => places)
@@ -1175,7 +1179,7 @@ const PERSONAL_STOPS = [
 export const EARTH_CHAPTERS: readonly AtlasChapter[] = [
     {
         title: "Personal",
-        line: "Uttara, studies, and work in Dhaka",
+        line: "Born, raised, schooled, and at work",
         groups: [...OWN_GROUPS, WORK_GROUP],
         stops: PERSONAL_STOPS,
     },

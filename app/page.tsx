@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { HireMe } from "@/components/HireMe";
 import { JourneyFooterNote } from "@/components/JourneyFooterNote";
 import { JsonLd } from "@/components/JsonLd";
 import { Portrait } from "@/components/Portrait";
@@ -57,21 +58,21 @@ const homeProfileJsonLd = {
 
 export default function HomePage() {
     return (
-        <main className="mx-auto flex min-h-dvh w-full max-w-[43.75rem] flex-col items-center justify-center px-5 pt-16 pb-28 sm:px-6 sm:pt-20 short:pt-[5.5rem] xl:max-w-[50rem] 2xl:max-w-[55rem]">
+        <main className="short:pt-[5.5rem] mx-auto flex min-h-dvh w-full max-w-[43.75rem] flex-col items-center justify-center px-5 pt-16 pb-28 sm:px-6 sm:pt-20 xl:max-w-[50rem] 2xl:max-w-[55rem]">
             <JsonLd data={homeProfileJsonLd} />
 
-            <header className="flex w-full flex-col items-center text-center lg:flex-row lg:gap-9 lg:text-left xl:gap-12 short:flex-row short:gap-7 short:text-left">
-                <Portrait className="w-[10.75rem] shrink-0 sm:w-[13.125rem] lg:w-[15.625rem] xl:w-[19.375rem] short:w-[11rem]" />
+            <header className="short:flex-row short:gap-7 short:text-left flex w-full flex-col items-center text-center lg:flex-row lg:gap-9 lg:text-left xl:gap-12">
+                <Portrait className="short:w-[11rem] w-[10.75rem] shrink-0 sm:w-[13.125rem] lg:w-[15.625rem] xl:w-[19.375rem]" />
 
-                <div className="flex flex-col items-center lg:items-start short:items-start">
-                    <h1 className="signature-name mt-1 font-serif text-[clamp(3rem,9.5vw,4.6rem)] leading-[1.06] font-normal tracking-[0.01em] whitespace-nowrap text-[var(--foreground)] italic lg:text-[3.9rem] xl:text-[4.7rem] short:text-[2.9rem]">
+                <div className="short:items-start flex flex-col items-center lg:items-start">
+                    <h1 className="signature-name short:text-[2.9rem] mt-1 font-serif text-[clamp(3rem,9.5vw,4.6rem)] leading-[1.06] font-normal tracking-[0.01em] whitespace-nowrap text-[var(--foreground)] italic lg:text-[3.9rem] xl:text-[4.7rem]">
                         {siteConfig.name}
                     </h1>
                     <svg
                         aria-hidden="true"
                         viewBox="0 0 280 12"
                         fill="none"
-                        className="mt-1 h-2.5 w-[13.125rem] text-[var(--primary)] opacity-60 short:hidden xl:w-[16.25rem]"
+                        className="short:hidden mt-1 h-2.5 w-[13.125rem] text-[var(--primary)] opacity-60 xl:w-[16.25rem]"
                     >
                         <path
                             d="M6 7C78 4.2 198 4.2 274 7"
@@ -81,10 +82,10 @@ export default function HomePage() {
                             className="signature-flourish-path"
                         />
                     </svg>
-                    <p className="mt-3 short:mt-1 font-serif text-[1.12rem] font-medium text-[var(--foreground)] sm:text-[1.3rem]">
+                    <p className="short:mt-1 mt-3 font-serif text-[1.12rem] font-medium text-[var(--foreground)] sm:text-[1.3rem]">
                         {siteConfig.subtitle}
                     </p>
-                    <p className="mt-2 max-w-[36ch] short:mt-0.5 short:max-w-[42ch] short:text-[1.08rem] short:leading-normal font-serif text-[1.08rem] leading-relaxed text-[var(--ink)] sm:text-[1.2rem]">
+                    <p className="short:mt-0.5 short:max-w-[42ch] short:text-[1.08rem] short:leading-normal mt-2 max-w-[36ch] font-serif text-[1.08rem] leading-relaxed text-[var(--ink)] sm:text-[1.2rem]">
                         Co-Founder of{" "}
                         <a
                             href="https://cloudsnow.ca"
@@ -97,16 +98,11 @@ export default function HomePage() {
                         . I build AI agents, SaaS platforms, and finance systems
                         that businesses use every day.
                     </p>
-                    <div className="mt-5 flex flex-wrap justify-center gap-3 lg:justify-start short:mt-3 short:justify-start">
-                        <Link href="/work/" className="action is-main">
+                    <div className="short:mt-3 short:justify-start mt-5 flex flex-wrap justify-center gap-3 lg:justify-start">
+                        <HireMe />
+                        <Link href="/work/" className="action">
                             See my work
                         </Link>
-                        <a
-                            href={`mailto:${siteConfig.email}`}
-                            className="action"
-                        >
-                            Email me
-                        </a>
                     </div>
                 </div>
             </header>

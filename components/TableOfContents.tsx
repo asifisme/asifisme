@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { MissionPeek } from "@/components/MissionPeek";
 import { CHAPTERS } from "@/lib/site-config";
 import { withBasePath } from "@/lib/utils";
 
@@ -6,7 +7,7 @@ export function TableOfContents() {
     return (
         <nav
             aria-label="Table of Contents"
-            className="mt-8 w-full max-w-[28.75rem] sm:mt-10 sm:max-w-[26.25rem] lg:mt-12 lg:max-w-none"
+            className="relative mt-8 w-full max-w-[28.75rem] sm:mt-10 sm:max-w-[26.25rem] lg:mt-12 lg:max-w-none"
         >
             <ol className="w-[62%] space-y-1 sm:w-full lg:grid lg:grid-cols-5 lg:gap-4 lg:space-y-0">
                 {CHAPTERS.map((chapter) => {
@@ -49,6 +50,7 @@ export function TableOfContents() {
                     );
                 })}
             </ol>
+            <MissionPeek place="phone" />
         </nav>
     );
 }

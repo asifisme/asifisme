@@ -29,7 +29,8 @@
 
     --font-display: var(--font-display), Georgia, serif;
     --font-serif: var(--font-serif), Georgia, "Times New Roman", serif;
-    --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+    --font-mono:
+        var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 /* Eye-Friendly shadcn/ui Dark Stone + Moonlit Sand Palette (Dark Mode Only) */
@@ -647,6 +648,92 @@
 .action.is-main:hover {
     border-color: var(--ink-bright);
     background: var(--ink-bright);
+}
+
+/* Phone number and email, one press away */
+.hire {
+    width: min(25rem, calc(100vw - 1.75rem));
+    margin: auto;
+    border: 1px solid #4a4236;
+    border-radius: 14px;
+    background: var(--card);
+    color: var(--ink);
+    font-family: var(--font-serif), Georgia, serif;
+    text-align: left;
+}
+
+.hire::backdrop {
+    background: rgba(1, 1, 2, 0.72);
+}
+
+.hire-body {
+    padding: 0.6rem 1.25rem 1rem;
+}
+
+.hire header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.hire h2 {
+    font-size: 1.5rem;
+}
+
+.hire header button {
+    min-height: 44px;
+    padding-left: 1rem;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.hire-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    padding: 0.6rem 0;
+    border-top: 1px solid var(--rule);
+}
+
+.hire-row span:first-child {
+    grid-column: 1 / -1;
+    color: var(--ink-muted);
+    font-size: 0.92rem;
+}
+
+.hire-row a {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    color: var(--foreground);
+    font-size: 1.25rem;
+    overflow-wrap: anywhere;
+}
+
+.hire-row a:hover {
+    color: var(--ink-bright);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.hire-row .hire-side {
+    min-width: 44px;
+    justify-content: flex-end;
+    padding-right: 0.25rem;
+    font-size: 1.02rem;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+@media (max-width: 639px) {
+    .hire {
+        margin-bottom: max(0.875rem, env(safe-area-inset-bottom));
+    }
+
+    .hire-row a:not(.hire-side) {
+        font-size: min(1.25rem, 5.3vw);
+    }
 }
 
 /* The page falls quiet around the sky, and returns with it */
