@@ -135,7 +135,7 @@ export default async function EssayDetailPage({ params }: EssayPageProps) {
             <JsonLd data={articleJsonLd} />
             <ChapterBackButton href="/thoughts/" label="Thoughts" />
 
-            <main className="mx-auto w-full max-w-[668px] flex-1 px-5 pt-20 sm:px-6 sm:pt-16">
+            <main className="mx-auto w-full max-w-[41.75rem] flex-1 px-5 pt-20 sm:px-6 sm:pt-16">
                 <article>
                     <header className="mt-2 mb-10 text-center sm:mt-6 sm:mb-14">
                         <p className="mb-3 font-serif text-xs tracking-[0.15em] uppercase text-[var(--ink-muted)] sm:mb-4 sm:text-sm">
@@ -162,7 +162,7 @@ export default async function EssayDetailPage({ params }: EssayPageProps) {
             </main>
 
             {/* Bottom essay navigation */}
-            <footer className="no-print mx-auto mt-16 w-full max-w-[668px] px-5 pb-28 sm:mt-24 sm:px-6 sm:pb-28">
+            <footer className="no-print mx-auto mt-16 w-full max-w-[41.75rem] px-5 pb-28 sm:mt-24 sm:px-6 sm:pb-28">
                 <nav
                     aria-label="Essay navigation"
                     className="border-t border-[var(--rule)] pt-8"
@@ -206,7 +206,7 @@ export default async function EssayDetailPage({ params }: EssayPageProps) {
                         <div className="flex items-center gap-4">
                             <Link
                                 href="/thoughts/"
-                                className="editorial-link font-serif text-sm tracking-[0.12em] uppercase"
+                                className="tap editorial-link font-serif text-sm tracking-[0.12em] uppercase"
                             >
                                 All Thoughts
                             </Link>
@@ -218,7 +218,7 @@ export default async function EssayDetailPage({ params }: EssayPageProps) {
                             </span>
                             <Link
                                 href="/"
-                                className="editorial-link font-serif text-sm tracking-[0.12em] uppercase"
+                                className="tap editorial-link font-serif text-sm tracking-[0.12em] uppercase"
                             >
                                 Contents
                             </Link>
@@ -226,7 +226,7 @@ export default async function EssayDetailPage({ params }: EssayPageProps) {
                         <div className="flex items-center gap-2.5 text-xs text-[var(--ink-muted)]">
                             <Link
                                 href="/archive/"
-                                className="font-serif tracking-[0.08em] transition-colors hover:text-[var(--ink-bright)]"
+                                className="tap px-2 font-serif tracking-[0.08em] transition-colors hover:text-[var(--ink-bright)]"
                             >
                                 {siteConfig.edition}
                             </Link>

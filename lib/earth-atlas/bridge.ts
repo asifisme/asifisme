@@ -1,3 +1,5 @@
+import type { WorldId } from "@/lib/earth-atlas/view";
+
 /**
  * The one link between the space canvas (`PaperTexture`) and the Living Atlas.
  *
@@ -19,8 +21,13 @@ export const earthLive = {
     centerLon: 0,
 };
 
-/** Where Earth glides to while the visitor approaches, and when it began. */
+/** The Moon as last drawn; its near side always faces the viewer. */
+export const moonLive = { ready: false, x: 0, y: 0, discR: 0 };
+
+/** Where a world glides to while the visitor approaches, and when it began. */
 export const sky = {
+    /** The world being visited. */
+    world: "earth" as WorldId,
     command: "idle" as SkyCommand,
     startedAt: 0,
     delayMs: 0,
@@ -47,7 +54,7 @@ export function subscribeEarthFrame(listener: () => void): () => void {
     };
 }
 
-/** Called by the canvas after it has written `earthLive`. */
+/** Called by the canvas after it has written `earthLive` and `moonLive`. */
 export function publishEarthFrame(): void {
     for (const listener of frameListeners) listener();
 }
@@ -55,6 +62,7 @@ export function publishEarthFrame(): void {
 export function commandSky(
     command: SkyCommand,
     glide?: {
+        world: WorldId;
         delayMs?: number;
         durationMs: number;
         targetX: number;
@@ -65,6 +73,7 @@ export function commandSky(
     sky.command = command;
     sky.startedAt = performance.now();
     if (glide) {
+        sky.world = glide.world;
         sky.delayMs = glide.delayMs ?? 0;
         sky.durationMs = Math.max(1, glide.durationMs);
         sky.targetX = glide.targetX;
@@ -74,7 +83,7 @@ export function commandSky(
     for (const listener of commandListeners) listener();
 }
 
-/** 0 while Earth rests in its corner, 1 once it fills the middle of the view. */
+/** 0 while the world rests in its corner, 1 once it fills the middle of the view. */
 export function getSkyGlide(now: number): number {
     if (sky.command === "idle") return 0;
     if (sky.command === "atlas") return 1;

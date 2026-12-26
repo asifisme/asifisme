@@ -12,6 +12,8 @@ export interface CloudVeilHandle {
 interface CloudVeilProps {
     ref: Ref<CloudVeilHandle>;
     reducedMotion: boolean;
+    /** Over the Moon there is only darkness: no clouds. */
+    airless: boolean;
     /** Shown while the planet is still loading behind the clouds. */
     message: string | null;
 }
@@ -83,13 +85,19 @@ function paintClouds(size: number): string {
  * transform and opacity, so the clouds keep flowing on the compositor even
  * while the map engine is busy starting on the main thread.
  */
-export function CloudVeil({ ref, reducedMotion, message }: CloudVeilProps) {
+export function CloudVeil({
+    ref,
+    reducedMotion,
+    airless,
+    message,
+}: CloudVeilProps) {
+    const plain = reducedMotion || airless;
     const sheetRef = useRef<HTMLDivElement>(null);
     const closedRef = useRef(false);
     const layerRefs = useRef<(HTMLDivElement | null)[]>([]);
 
     useEffect(() => {
-        if (reducedMotion) return;
+        if (plain) return;
         const image = `url(${paintClouds(320)})`;
         const drifts: Animation[] = [];
         layerRefs.current.forEach((layer, i) => {
@@ -115,7 +123,7 @@ export function CloudVeil({ ref, reducedMotion, message }: CloudVeilProps) {
             );
         });
         return () => drifts.forEach((drift) => drift.cancel());
-    }, [reducedMotion]);
+    }, [plain]);
 
     useImperativeHandle(ref, () => {
         const move = (
@@ -153,7 +161,7 @@ export function CloudVeil({ ref, reducedMotion, message }: CloudVeilProps) {
             async close(durationMs) {
                 if (closedRef.current) return;
                 closedRef.current = true;
-                if (reducedMotion) {
+                if (plain) {
                     await move(
                         sheetRef.current,
                         { opacity: 1 },
@@ -192,10 +200,10 @@ export function CloudVeil({ ref, reducedMotion, message }: CloudVeilProps) {
                     move(
                         sheetRef.current,
                         { opacity: 0 },
-                        durationMs * (reducedMotion ? 1 : 0.7),
+                        durationMs * (plain ? 1 : 0.7),
                         "ease-in-out"
                     ),
-                    ...(reducedMotion
+                    ...(plain
                         ? []
                         : LAYERS.map((layer, i) =>
                               move(
@@ -211,12 +219,12 @@ export function CloudVeil({ ref, reducedMotion, message }: CloudVeilProps) {
                 ]);
             },
         };
-    }, [reducedMotion]);
+    }, [plain]);
 
     return (
         <div className="atlas-veil" aria-hidden={message ? undefined : true}>
             <div ref={sheetRef} className="atlas-veil-sheet" />
-            {!reducedMotion &&
+            {!plain &&
                 LAYERS.map((layer, i) => (
                     <div
                         key={layer.spin}

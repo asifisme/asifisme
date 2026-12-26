@@ -1,5 +1,7 @@
 /** Camera maths, altitude names and the shareable `?atlas=` parameter. */
 
+export type WorldId = "earth" | "moon";
+
 export interface AtlasCamera {
     lat: number;
     lon: number;
@@ -30,21 +32,35 @@ export const ALTITUDE_LEVELS: readonly AltitudeLevel[] = [
     { name: "Street", from: 14.5, zoom: 15.8, pitch: 56 },
 ];
 
-export function levelIndexForZoom(zoom: number): number {
+export const MOON_LEVELS: readonly AltitudeLevel[] = [
+    { name: "Orbit", from: 0, zoom: 1.6, pitch: 0 },
+    { name: "Seas", from: 3, zoom: 4, pitch: 10 },
+    { name: "Craters", from: 5.4, zoom: 6.6, pitch: 46 },
+    { name: "Peaks", from: 8, zoom: 9.4, pitch: 58 },
+    { name: "Landing site", from: 12, zoom: 14.6, pitch: 40 },
+];
+
+export function levelIndexForZoom(
+    zoom: number,
+    levels: readonly AltitudeLevel[] = ALTITUDE_LEVELS
+): number {
     let index = 0;
-    for (let i = 1; i < ALTITUDE_LEVELS.length; i++) {
-        if (zoom >= ALTITUDE_LEVELS[i].from) index = i;
+    for (let i = 1; i < levels.length; i++) {
+        if (zoom >= levels[i].from) index = i;
     }
     return index;
 }
 
 /** 0 at the lowest zoom of the first level, 1 at the maximum zoom. */
-export function altimeterPosition(zoom: number): number {
-    const index = levelIndexForZoom(zoom);
-    const from = ALTITUDE_LEVELS[index].from;
-    const to = ALTITUDE_LEVELS[index + 1]?.from ?? MAX_ZOOM;
+export function altimeterPosition(
+    zoom: number,
+    levels: readonly AltitudeLevel[] = ALTITUDE_LEVELS
+): number {
+    const index = levelIndexForZoom(zoom, levels);
+    const from = levels[index].from;
+    const to = levels[index + 1]?.from ?? MAX_ZOOM;
     const within = Math.min(1, Math.max(0, (zoom - from) / (to - from)));
-    return (index + within) / ALTITUDE_LEVELS.length;
+    return (index + within) / levels.length;
 }
 
 /**
@@ -214,11 +230,23 @@ export function clampCamera(camera: AtlasCamera): AtlasCamera {
     };
 }
 
-/** Reads `?atlas=lat,lon,zoom,bearing,pitch`; anything malformed is ignored. */
+const MOON_PREFIX = "moon,";
+
+/** Which world a shared view belongs to. */
+export function parseAtlasWorld(search: string): WorldId {
+    return new URLSearchParams(search).get(ATLAS_PARAM)?.startsWith(MOON_PREFIX)
+        ? "moon"
+        : "earth";
+}
+
+/**
+ * Reads `?atlas=lat,lon,zoom,bearing,pitch`, with `moon,` in front for lunar
+ * views; anything malformed is ignored.
+ */
 export function parseAtlasParam(search: string): AtlasCamera | null {
     const raw = new URLSearchParams(search).get(ATLAS_PARAM);
     if (!raw || raw.length > 80) return null;
-    const parts = raw.split(",");
+    const parts = raw.replace(MOON_PREFIX, "").split(",");
     if (parts.length < 3 || parts.length > 5) return null;
     if (!parts.every((part) => /^-?\d{1,4}(\.\d{1,8})?$/.test(part))) {
         return null;
@@ -232,7 +260,10 @@ export function hasAtlasParam(search: string): boolean {
 }
 
 /** The current page address with the camera added, or removed when null. */
-export function atlasUrl(camera: AtlasCamera | null): string {
+export function atlasUrl(
+    camera: AtlasCamera | null,
+    world: WorldId = "earth"
+): string {
     const others = window.location.search
         .replace(/^\?/, "")
         .split("&")
@@ -240,7 +271,7 @@ export function atlasUrl(camera: AtlasCamera | null): string {
     if (camera) {
         const digits = camera.zoom >= 12 ? 5 : 3;
         others.push(
-            `${ATLAS_PARAM}=${[
+            `${ATLAS_PARAM}=${world === "moon" ? MOON_PREFIX : ""}${[
                 camera.lat.toFixed(digits),
                 wrapLon(camera.lon).toFixed(digits),
                 camera.zoom.toFixed(2),

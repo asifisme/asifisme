@@ -1,12 +1,15 @@
 import type {
     ExpressionSpecification,
+    GeoJSONSourceSpecification,
     LayerSpecification,
     SkySpecification,
     StyleSpecification,
 } from "maplibre-gl";
+import { OWN_GROUPS, TRAVEL_GROUPS } from "@/lib/earth-atlas/places";
 import { ATLAS_SOURCES, GLYPHS_URL } from "@/lib/earth-atlas/sources";
 
-export type AtlasView = "satellite" | "atlas" | "night";
+/** `heights` exists only on the Moon, `atlas` and `night` only on Earth. */
+export type AtlasView = "satellite" | "atlas" | "night" | "heights";
 
 /** Site palette, extended only with the map's own land, water and moss. */
 const INK = {
@@ -248,6 +251,50 @@ const settlement = (
     },
 });
 
+/** The map already letters these itself; a light is enough. */
+const LETTERED = new Set([
+    "sylhet",
+    "chattogram",
+    "coxs-bazar",
+    "satkhira",
+    "pabna",
+]);
+
+/** Asif's own places and travels, marked on the map itself. */
+const OWN_PLACES: Exclude<GeoJSONSourceSpecification["data"], string> = {
+    type: "FeatureCollection",
+    features: [
+        { kind: "personal", groups: OWN_GROUPS },
+        { kind: "travel", groups: TRAVEL_GROUPS },
+    ].flatMap(({ kind, groups }) =>
+        groups
+            .flatMap((group) => group.places)
+            .map((place) => ({
+                type: "Feature" as const,
+                geometry: {
+                    type: "Point" as const,
+                    coordinates: [place.lon, place.lat],
+                },
+                properties: {
+                    id: place.id,
+                    kind,
+                    name: LETTERED.has(place.id) ? "" : place.name,
+                },
+            }))
+    ),
+};
+/** Gold for a life, river blue for travels. */
+const ownColor = (
+    personal: string,
+    travel: string
+): ExpressionSpecification => [
+    "match",
+    ["get", "kind"],
+    "travel",
+    travel,
+    personal,
+];
+
 /** Labels a visitor can click to fly there, with the zoom to arrive at. */
 export const CLICKABLE_LABELS: Readonly<Record<string, number>> = {
     "label-country": 5.4,
@@ -256,9 +303,12 @@ export const CLICKABLE_LABELS: Readonly<Record<string, number>> = {
     "label-village": 14,
     "label-suburb": 14.6,
     "label-peak": 12,
+    "own-light": 14,
+    "own-place": 14,
 };
 /** Labels used to name what the camera is looking at. */
 export const PLACE_LABELS = [
+    "own-place",
     "label-city",
     "label-town",
     "label-village",
@@ -950,6 +1000,44 @@ const LAYERS: LayerSpecification[] = [
             ...halo(1),
         },
     },
+    {
+        id: "own-light",
+        type: "circle",
+        source: "own",
+        minzoom: 5,
+        paint: {
+            "circle-radius": zoomRamp(5, 1.8, 12, 4),
+            "circle-color": ownColor("#f0d9a6", "#a9cbe6"),
+            "circle-blur": 0.2,
+            "circle-stroke-color": ownColor(
+                "rgba(240, 217, 166, 0.3)",
+                "rgba(169, 203, 230, 0.3)"
+            ),
+            "circle-stroke-width": zoomRamp(5, 2, 12, 6),
+            "circle-opacity": zoomRamp(5, 0, 6, 1),
+            "circle-stroke-opacity": zoomRamp(5, 0, 6, 1),
+        },
+    },
+    {
+        id: "own-place",
+        type: "symbol",
+        source: "own",
+        minzoom: 8.5,
+        layout: {
+            "text-field": ["get", "name"],
+            "text-font": REGULAR,
+            "text-size": zoomRamp(8.5, 11.5, 15, 14.5),
+            "text-max-width": 11,
+            // The school shares its village's point: one above, one below
+            "text-variable-anchor": ["top", "bottom", "left", "right"],
+            "text-radial-offset": 0.9,
+        },
+        paint: {
+            "text-color": ownColor("#f0d9a6", "#bcd6ea"),
+            "text-opacity": zoomRamp(8.5, 0, 9.2, 1),
+            ...halo(1.5),
+        },
+    },
 ];
 
 /** Added to the map only once a visitor switches Night on. */
@@ -1010,6 +1098,7 @@ export function buildAtlasStyle(view: AtlasView): StyleSpecification {
             relief: dem,
             terrain: dem,
             map: { type: "vector", url: ATLAS_SOURCES.map.url },
+            own: { type: "geojson", data: OWN_PLACES },
             voyage: {
                 type: "geojson",
                 data: { type: "FeatureCollection", features: [] },

@@ -7,6 +7,7 @@ import { EarthTrigger } from "@/components/earth-atlas/EarthTrigger";
 import { FloatingChapterDock } from "@/components/FloatingChapterDock";
 import { JourneyTracker } from "@/components/JourneyTracker";
 import { JsonLd } from "@/components/JsonLd";
+import { MissionControl } from "@/components/MissionControl";
 import { PaperTexture } from "@/components/PaperTexture";
 import { ServiceWorkerRegistrar } from "@/components/ServiceWorkerRegistrar";
 import { ThemeProvider } from "@/components/ThemeProvider";
@@ -42,7 +43,7 @@ const googleVerification =
 export const metadata: Metadata = {
     metadataBase: new URL(siteConfig.siteUrl),
     title: {
-        default: `${siteConfig.name} — Tech Founder, Full-Stack Engineer & Systems Architect`,
+        default: `${siteConfig.name} — Co-Founder of CloudSnow & Full-Stack Programmer`,
         template: `%s — ${siteConfig.name}`,
     },
     description: siteConfig.description,
@@ -50,26 +51,15 @@ export const metadata: Metadata = {
     keywords: [
         "Asif Faisal",
         "asifisme",
-        "Asif Faisal Portfolio",
         "CloudSnow Co-Founder",
+        "Full-Stack Programmer",
         "AI Agents Developer",
-        "Agentic AI Systems Engineer",
-        "LLM Tool Calling & RAG Architecture",
-        "AI Workflow Automation Founder",
-        "Tech Founder & Entrepreneur",
-        "Startup Founder Bangladesh Canada",
-        "Full-Stack Software Developer",
-        "Senior Backend Engineer",
-        "Systems Architect",
-        "System Design Portfolio",
-        "Best Developer Portfolio",
-        "Creative Software Engineer Portfolio",
-        "Python Django FastAPI Developer",
-        "Rust Go Microservices Engineer",
-        "Next.js TypeScript Engineer",
-        "PostgreSQL Multi-Tenant SaaS Architect",
-        "Financial Technology & Double-Entry Ledgers",
-        "Dhaka Bangladesh Software Engineer",
+        "SaaS Developer",
+        "Backend Developer",
+        "Python Django Developer",
+        "Next.js TypeScript Developer",
+        "FinTech Developer",
+        "Software Developer Dhaka Bangladesh",
     ],
     authors: [{ name: siteConfig.name, url: `${siteConfig.canonicalBaseUrl}/` }],
     creator: siteConfig.name,
@@ -102,7 +92,7 @@ export const metadata: Metadata = {
         locale: "en_US",
         url: `${siteConfig.canonicalBaseUrl}/`,
         siteName: siteConfig.name,
-        title: `${siteConfig.name} — Tech Founder, Full-Stack Engineer & Systems Architect`,
+        title: `${siteConfig.name} — Co-Founder of CloudSnow & Full-Stack Programmer`,
         description: siteConfig.description,
         images: [
             {
@@ -115,7 +105,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: "summary_large_image",
-        title: `${siteConfig.name} — Tech Founder, Full-Stack Engineer & Systems Architect`,
+        title: `${siteConfig.name} — Co-Founder of CloudSnow & Full-Stack Programmer`,
         description: siteConfig.description,
         images: [ogImageUrl],
     },
@@ -137,7 +127,7 @@ const globalJsonLd = {
             name: "CloudSnow",
             url: "https://cloudsnow.ca",
             description:
-                "Canada-based software development and technology solutions company specializing in AI agents, business automation, multi-tenant SaaS platforms, e-commerce engineering, and digital transformation.",
+                "A software company based in Canada that builds AI agents, SaaS platforms, and online stores.",
             founder: {
                 "@id": `${siteConfig.canonicalBaseUrl}/#person`,
             },
@@ -157,7 +147,7 @@ const globalJsonLd = {
             name: siteConfig.name,
             alternateName: ["asifisme", "Asif Faisal CloudSnow"],
             jobTitle:
-                "Co-Founder & Tech Entrepreneur · Full-Stack & Backend Software Engineer",
+                "Co-Founder and Full-Stack Programmer",
             description: siteConfig.headline,
             url: `${siteConfig.canonicalBaseUrl}/`,
             mainEntityOfPage: {
@@ -176,15 +166,15 @@ const globalJsonLd = {
             hasOccupation: [
                 {
                     "@type": "Occupation",
-                    name: "Technology Founder & Entrepreneur",
+                    name: "Co-Founder",
                     description:
-                        "Co-Founder leading software architecture, product engineering, and remote delivery at CloudSnow (cloudsnow.ca).",
+                        "Leads system design, code, and delivery at CloudSnow.",
                 },
                 {
                     "@type": "Occupation",
-                    name: "Full-Stack, Backend & AI Agents Software Engineer",
+                    name: "Full-Stack Programmer",
                     description:
-                        "Architecting production AI agents, distributed backends, multi-tenant SaaS platforms, and double-entry financial ledgers using Python, Django, FastAPI, Rust, Go, PostgreSQL, and Next.js.",
+                        "Builds AI agents, SaaS platforms, and finance systems with Python, Django, FastAPI, Rust, Go, PostgreSQL, and Next.js.",
                 },
             ],
             alumniOf: {
@@ -290,6 +280,7 @@ export default function RootLayout({
                         <AmbientAudioPlayer />
                         <FloatingChapterDock />
                         <EarthTrigger />
+                        <MissionControl />
                         <div className="relative z-10 min-h-dvh">
                             {children}
                         </div>

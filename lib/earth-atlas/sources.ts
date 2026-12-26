@@ -109,7 +109,7 @@ export const ATLAS_SOURCES = {
         credit: {
             short: "OpenMapTiles",
             href: "https://www.openmaptiles.org/",
-            full: "Roads, cities, rivers, peaks, buildings and borders: OpenFreeMap © OpenMapTiles. Data from OpenStreetMap contributors, available under the Open Database License.",
+            full: "Roads, cities, rivers, peaks, buildings and borders: OpenFreeMap © OpenMapTiles. Data from OpenStreetMap contributors, available under the Open Database License. Positions of Habaspur and Makapur: GeoNames, CC BY 4.0.",
             links: [
                 { label: "OpenFreeMap", href: "https://openfreemap.org/" },
                 {
@@ -120,6 +120,7 @@ export const ATLAS_SOURCES = {
                     label: "OpenStreetMap copyright",
                     href: "https://www.openstreetmap.org/copyright",
                 },
+                { label: "GeoNames", href: "https://www.geonames.org/" },
             ],
         },
     },

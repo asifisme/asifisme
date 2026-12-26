@@ -1,0 +1,386 @@
+/* The mission button and its window over the background sky */
+.mission {
+    position: fixed;
+    z-index: 30;
+    left: max(2rem, env(safe-area-inset-left));
+    bottom: max(1.75rem, env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+    font-family: var(--font-serif), Georgia, serif;
+}
+
+.mission button {
+    cursor: pointer;
+}
+
+/* Only small words: nothing here competes with the sky */
+.mission-open {
+    min-width: 44px;
+    min-height: 44px;
+    color: var(--ink);
+    font-size: 0.82rem;
+    text-align: left;
+    text-shadow: 0 0 6px #010102;
+}
+
+.mission-open:hover {
+    color: var(--ink-bright);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+/* The window has its own close button, so it can use this corner */
+.mission-open[aria-expanded="true"] {
+    display: none;
+}
+
+.mission-window {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: min(20.5rem, calc(100vw - 1.75rem));
+    /* Stays below the Moon and its name, which hang at 21% of the height */
+    max-height: calc(79dvh - 9.4rem);
+    overflow: hidden auto;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: rgba(10, 9, 8, 0.96);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+    animation: mission-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes mission-in {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+}
+
+.mission-view {
+    position: relative;
+    flex: 0 1 12.5rem;
+    min-height: 7rem;
+    border-bottom: 1px solid var(--rule);
+    background: #020204;
+}
+
+.mission-view canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.mission-log {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    padding: 1.6rem 0.95rem 0.5rem;
+    background: linear-gradient(transparent, rgba(2, 2, 4, 0.82));
+    color: var(--ink-bright);
+    font-size: 0.86rem;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 0 6px #000;
+}
+
+.mission .mission-close {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+}
+
+.mission-close svg {
+    width: 1rem;
+    height: 1rem;
+    fill: none;
+    stroke: var(--ink-bright);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+}
+
+.mission-body {
+    flex: none;
+    padding: 0.85rem 0.95rem 0.8rem;
+}
+
+.mission-body h2 {
+    color: var(--ink-muted);
+    font-size: 0.86rem;
+    outline: none;
+}
+
+.mission-body h2.mission-stage {
+    margin: 0 2.5rem 0.5rem 0;
+    font-size: 1.32rem;
+    color: var(--foreground);
+}
+
+.mission-stage {
+    margin-top: 0.15rem;
+    color: var(--foreground);
+    font-size: 1.32rem;
+    line-height: 1.3;
+}
+
+.mission-text {
+    min-height: 3em;
+    margin-top: 0.15rem;
+    color: var(--ink);
+    font-size: 1.02rem;
+    line-height: 1.5;
+}
+
+.mission-steps {
+    display: flex;
+    margin: 0.35rem -2px 0;
+}
+
+/* A thin bar that is easy to press */
+.mission-steps button {
+    position: relative;
+    flex: 1;
+    height: 30px;
+    min-width: 0;
+}
+
+.mission-steps button::before,
+.mission-steps button::after {
+    position: absolute;
+    right: 2px;
+    left: 2px;
+    top: 13px;
+    height: 3px;
+    border-radius: 2px;
+    background: rgba(196, 179, 148, 0.24);
+    content: "";
+}
+
+.mission-steps button:hover::before {
+    background: rgba(196, 179, 148, 0.5);
+}
+
+.mission-steps button::after {
+    background: var(--primary);
+    transform: scaleX(0);
+    transform-origin: left;
+}
+
+.mission-steps button[data-done]::after {
+    transform: none;
+}
+
+.mission-steps button[aria-current]::after {
+    transform: scaleX(var(--done, 0));
+}
+
+.mission-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.35rem;
+}
+
+.mission-actions button {
+    min-height: 44px;
+    padding: 0 0.95rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--foreground);
+    font-size: 0.98rem;
+}
+
+.mission-actions button:hover:not(:disabled) {
+    background: var(--secondary);
+}
+
+.mission-actions button:disabled {
+    cursor: default;
+    opacity: 0.4;
+}
+
+.mission-actions .is-main {
+    flex: 1;
+    border-color: var(--primary);
+    background: var(--primary);
+    color: var(--primary-foreground);
+}
+
+.mission-actions .is-main:hover:not(:disabled) {
+    background: var(--ink-bright);
+}
+
+/* ---- The list to choose from ---- */
+.mission-list {
+    margin-top: 0.35rem;
+}
+
+.mission-list button {
+    display: block;
+    width: 100%;
+    padding: 0.6rem 0;
+    border-top: 1px solid var(--rule);
+    color: var(--ink);
+    font-size: 0.98rem;
+    line-height: 1.4;
+    text-align: left;
+}
+
+.mission-list strong {
+    display: block;
+    color: var(--foreground);
+    font-size: 1.15rem;
+    font-weight: 500;
+}
+
+.mission-list small {
+    display: block;
+    color: var(--ink-muted);
+    font-size: 0.88rem;
+}
+
+.mission-list button:hover {
+    border-color: var(--primary);
+}
+
+.mission-list button:hover strong {
+    color: var(--ink-bright);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+}
+
+.mission-watch {
+    min-height: 32px;
+    color: var(--foreground);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.mission-note {
+    margin-top: 0.6rem;
+    color: var(--ink-muted);
+    font-size: 0.8rem;
+}
+
+.over-ship,
+.over-ship * {
+    cursor: pointer;
+}
+
+/* On small screens the chapters stay clear, and Home uses its free top corner */
+@media (max-width: 1023px) {
+    .mission.is-chapter {
+        display: none;
+    }
+
+    .mission {
+        top: max(0.875rem, env(safe-area-inset-top));
+        bottom: auto;
+        left: max(0.875rem, env(safe-area-inset-left));
+    }
+
+    /* On a phone it opens from below, so the Moon stays in view */
+    .mission-window {
+        position: fixed;
+        right: 0.875rem;
+        bottom: calc(max(0.875rem, env(safe-area-inset-bottom)) + 4rem);
+        left: 0.875rem;
+        width: auto;
+        max-width: 26rem;
+        max-height: calc(100dvh - 19rem);
+    }
+}
+
+@media (max-width: 1023px) and (min-width: 640px) {
+    .mission {
+        top: 1.75rem;
+        left: 2rem;
+    }
+
+    .mission-window {
+        left: 2rem;
+        width: 20.5rem;
+        max-height: calc(79dvh - 13.5rem);
+    }
+}
+
+/* On a low screen the picture matters more than the small print */
+@media (max-height: 760px) {
+    .mission-steps ~ .mission-note {
+        display: none;
+    }
+
+    .mission-list button {
+        padding: 0.4rem 0;
+    }
+}
+
+/* Very low screens have no room for both */
+@media (max-height: 620px) {
+    .mission-window {
+        max-height: calc(100dvh - 6rem);
+    }
+}
+
+/* A phone held sideways: a low, wide box between the Moon and the bottom bar */
+@media (max-height: 500px) and (min-width: 560px) {
+    .mission {
+        top: 0.75rem;
+    }
+
+    .mission-window {
+        right: 2rem;
+        bottom: 4.25rem;
+        left: 2rem;
+        flex-direction: row;
+        align-items: flex-start;
+        width: auto;
+        max-width: 40rem;
+        max-height: calc(100dvh - 10.25rem);
+    }
+
+    .mission-view {
+        flex: 0 0 42%;
+        align-self: stretch;
+        border-right: 1px solid var(--rule);
+        border-bottom: 0;
+    }
+
+    .mission-view .mission-close {
+        right: auto;
+        left: 0;
+    }
+
+    .mission-body {
+        flex: 1;
+        min-width: 0;
+        padding-block: 0.5rem;
+    }
+
+    .mission-text {
+        min-height: 0;
+        line-height: 1.35;
+    }
+
+    .mission-actions {
+        margin-top: 0;
+    }
+
+    .mission-list {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        column-gap: 1.25rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mission-window {
+        animation: none;
+    }
+}

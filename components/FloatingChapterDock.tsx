@@ -36,7 +36,7 @@ export function FloatingChapterDock() {
     return (
         <nav
             aria-label="Quick navigation and chapter switcher"
-            className="no-print fixed bottom-[max(0.875rem,env(safe-area-inset-bottom))] left-1/2 z-30 -translate-x-1/2"
+            className="no-print fixed bottom-[max(0.875rem,env(safe-area-inset-bottom))] short:bottom-2 left-1/2 z-30 -translate-x-1/2"
         >
             <ol className="flex items-center gap-0.5 rounded-full border border-[var(--border)] bg-[var(--card)]/92 px-2 py-1.5 shadow-[0_12px_32px_rgba(0,0,0,0.82),0_0_0_1px_rgba(209,186,146,0.05)] backdrop-blur-md sm:gap-1 sm:px-2.5">
                 <li>
@@ -46,7 +46,7 @@ export function FloatingChapterDock() {
                         aria-label={isHome ? "Home (current page)" : "Go to Home"}
                         title="Home"
                         className={cn(
-                            "inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-full transition-all duration-200 active:scale-[0.95] sm:min-h-[36px] sm:min-w-[40px]",
+                            "inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-full transition-all duration-200 active:scale-[0.95] pointer-coarse:min-h-[40px] pointer-coarse:min-w-[40px] sm:pointer-fine:min-h-[36px] sm:min-w-[40px]",
                             isHome
                                 ? "bg-[var(--primary)] text-[var(--primary-foreground)] shadow-[0_2px_12px_rgba(196,169,120,0.22)]"
                                 : "text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--foreground)]",
@@ -97,7 +97,7 @@ export function FloatingChapterDock() {
                                     aria-label={`Chapter ${chapter.roman}: ${chapter.label}${isCurrent ? " (current)" : isVisited ? " (visited)" : ""}`}
                                     title={`${chapter.roman} · ${chapter.label}`}
                                     className={cn(
-                                        "inline-flex min-h-[38px] min-w-[36px] items-center justify-center rounded-full font-serif text-sm tracking-[0.06em] transition-all duration-200 active:scale-[0.95] sm:min-h-[36px] sm:min-w-[42px]",
+                                        "inline-flex min-h-[38px] min-w-[36px] items-center justify-center rounded-full font-serif text-sm tracking-[0.06em] transition-all duration-200 active:scale-[0.95] pointer-coarse:min-h-[40px] pointer-coarse:min-w-[40px] sm:pointer-fine:min-h-[36px] sm:min-w-[42px]",
                                         isCurrent
                                             ? "bg-[var(--primary)] font-semibold text-[var(--primary-foreground)] shadow-[0_2px_12px_rgba(196,169,120,0.22)]"
                                             : isVisited

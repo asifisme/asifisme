@@ -12,17 +12,17 @@ export default function NotFound() {
                 ∅
             </p>
             <h1 className="font-display text-4xl leading-tight tracking-[0.08em] uppercase sm:text-5xl">
-                Missing Page
+                Page Not Found
             </h1>
             <p className="mt-5 max-w-[38ch] font-serif text-lg italic sm:text-xl">
-                This chapter does not exist in the current edition.
+                This page does not exist, or it has moved.
             </p>
             <div className="mt-10">
                 <Link
                     href="/"
                     className="editorial-link font-serif text-base tracking-[0.08em] uppercase"
                 >
-                    Return to Table of Contents
+                    Back to Contents
                 </Link>
             </div>
 

@@ -26,7 +26,7 @@ export function AmbientAudioPlayer() {
                     ? `Looping continuously: ${trackTitle} — click to stop`
                     : `Play on continuous loop: ${trackTitle}`
             }
-            className="no-print group fixed top-[max(0.875rem,env(safe-area-inset-top))] right-[max(0.875rem,env(safe-area-inset-right))] z-30 inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--card)]/92 px-3 py-2 font-serif text-[11px] tracking-[0.1em] uppercase text-[var(--foreground)] shadow-[0_8px_24px_rgba(0,0,0,0.68)] backdrop-blur-md transition-all duration-200 hover:border-[#4a4236] hover:bg-[var(--secondary)] hover:text-[var(--ink-bright)] hover:shadow-[0_10px_28px_rgba(0,0,0,0.82)] active:scale-[0.97] sm:top-7 sm:right-8 sm:min-h-[42px] sm:gap-2.5 sm:px-4 sm:text-xs sm:tracking-[0.12em]"
+            className="no-print group fixed top-[max(0.875rem,env(safe-area-inset-top))] right-[max(0.875rem,env(safe-area-inset-right))] z-30 inline-flex min-h-[40px] pointer-coarse:min-h-[44px] short:top-3 cursor-pointer items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--card)]/92 px-3 py-2 font-serif text-xs tracking-[0.1em] uppercase text-[var(--foreground)] shadow-[0_8px_24px_rgba(0,0,0,0.68)] backdrop-blur-md transition-all duration-200 hover:border-[#4a4236] hover:bg-[var(--secondary)] hover:text-[var(--ink-bright)] hover:shadow-[0_10px_28px_rgba(0,0,0,0.82)] active:scale-[0.97] sm:top-7 sm:right-8 sm:min-h-[42px] sm:gap-2.5 sm:px-4 sm:tracking-[0.12em]"
         >
             {isPlaying ? (
                 <>

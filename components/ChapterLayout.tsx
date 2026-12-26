@@ -33,7 +33,7 @@ export function ChapterLayout({
     hideChapterHeaderOnPrint = false,
     children,
 }: ChapterLayoutProps) {
-    const columnWidthClass = wide ? "max-w-[728px]" : "max-w-[668px]";
+    const columnWidthClass = wide ? "max-w-[45.5rem]" : "max-w-[41.75rem]";
 
     return (
         <div className="flex min-h-dvh flex-col">
@@ -48,7 +48,7 @@ export function ChapterLayout({
             >
                 <header
                     className={cn(
-                        "mt-2 mb-10 text-center sm:mt-6 sm:mb-16",
+                        "mt-2 mb-10 text-center sm:mt-6 sm:mb-16 short:mt-3 short:mb-7",
                         hideChapterHeaderOnPrint && "no-print",
                     )}
                 >

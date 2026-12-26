@@ -8,18 +8,17 @@ import { getAllEssays, getEssaysGroupedByYear } from "@/lib/thoughts";
 import { withBasePath } from "@/lib/utils";
 
 export const metadata: Metadata = buildPageMetadata({
-    title: "Thoughts — AI Agents, Backend Engineering & System Design Essays",
+    title: "Thoughts",
     description:
-        "In-depth AI agents, backend architecture, and system design essays by Asif Faisal covering typed AI agent tool contracts, distributed rate limiting, PostgreSQL Row-Level Security, Rust Axum/Tokio microservices, double-entry financial ledgers, and zero-downtime deployments.",
+        "Short, simple notes by Asif Faisal on AI agents, SaaS, databases, and finance software.",
     path: "/thoughts/",
     keywords: [
-        "Production AI Agents Architecture",
-        "Backend Engineering Blog",
-        "System Design Essays",
-        "Distributed Rate Limiting Redis Lua",
-        "PostgreSQL Multi-Tenant RLS",
-        "Rust Axum Tokio Microservices",
-        "Double-Entry Financial Ledger Architecture",
+        "AI agents",
+        "SaaS",
+        "PostgreSQL",
+        "Django",
+        "Rust",
+        "Accounting software",
     ],
 });
 
@@ -38,7 +37,7 @@ export default function ThoughtsPage() {
             url: `${siteConfig.canonicalBaseUrl}/thoughts/`,
             name: `Thoughts — ${siteConfig.name}`,
             description:
-                "Backend engineering and distributed system design essays by Asif Faisal.",
+                "Short notes on building software by Asif Faisal.",
             author: { "@id": `${siteConfig.canonicalBaseUrl}/#person` },
             blogPost: essays.map((essay) => ({
                 "@type": "TechArticle",
@@ -62,10 +61,14 @@ export default function ThoughtsPage() {
         >
             <JsonLd data={thoughtsJsonLd} />
 
+            <p className="mb-12 text-center text-[1.15rem] leading-[1.7] sm:mb-14 sm:text-[1.22rem]">
+                Short notes on what I learned while building real software.
+            </p>
+
             <ThoughtsTimeline groups={groups} />
 
             <p className="mt-16 text-center font-serif text-base italic text-[var(--ink-muted)] sm:mt-20">
-                Subscribe to new notes via{" "}
+                Get new notes by{" "}
                 <a
                     href={withBasePath("/feed.xml")}
                     className="editorial-link not-italic"

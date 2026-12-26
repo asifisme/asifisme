@@ -22,12 +22,13 @@ import type { AtlasEngine, AtlasEvents } from "@/lib/earth-atlas/engine";
 import {
     nextPlace,
     placeCamera,
-    VOYAGE_STOPS,
+    placesOf,
+    planTour,
     type AtlasPlace,
+    type TourStop,
 } from "@/lib/earth-atlas/places";
 import type { AtlasView } from "@/lib/earth-atlas/style";
 import {
-    ALTITUDE_LEVELS,
     altimeterPosition,
     atlasUrl,
     CANVAS_BEARING,
@@ -40,29 +41,40 @@ import {
     orbitDiscRadius,
     zoomForDiscRadius,
     type AtlasCamera,
+    type WorldId,
 } from "@/lib/earth-atlas/view";
+import { WORLDS } from "@/lib/earth-atlas/worlds";
 import "./atlas.css";
 
 interface EarthAtlasProps {
+    startWorld: WorldId;
     /** Set when a shared link opened the atlas straight into a view. */
     startCamera: AtlasCamera | null;
     /** The address no longer names a view: rise back to the portfolio. */
     leaving: boolean;
     onLeave(): void;
-    onClosed(): void;
+    onClosed(world: WorldId): void;
 }
 
 type Phase = "descent" | "open" | "return";
 type Fault = "unsupported" | "offline" | "unreachable";
 
+/** Auto travel, under way. */
 interface Voyage {
+    stops: readonly TourStop[];
     index: number;
     arrived: boolean;
     paused: boolean;
+    /** Paused with the button: only the button starts it again. */
+    held: boolean;
 }
 
 const LOAD_LIMIT_MS = 10_000;
 const VOYAGE_PAUSE_MS = 6000;
+/** A card with a table of facts takes longer to read. */
+const VOYAGE_READ_MS = 9000;
+/** Untouched this long, the atlas travels by itself. */
+const AUTO_AFTER_MS = 20_000;
 const QUIET_AFTER_MS = 4000;
 const URL_THROTTLE_MS = 600;
 
@@ -131,6 +143,7 @@ function holdPage(root: HTMLElement) {
 }
 
 export default function EarthAtlas({
+    startWorld,
     startCamera,
     leaving,
     onLeave,
@@ -149,13 +162,18 @@ export default function EarthAtlas({
     const [fault, setFault] = useState<Fault | null>(null);
     const [attempt, setAttempt] = useState(0);
     const [waiting, setWaiting] = useState(false);
-    const [view, setView] = useState<AtlasView>(lite ? "atlas" : "satellite");
+    const [worldId, setWorldId] = useState(startWorld);
+    const world = WORLDS[worldId];
+    const [view, setView] = useState<AtlasView>(
+        lite && startWorld === "earth" ? "atlas" : "satellite"
+    );
     const [level, setLevel] = useState(0);
     const [spotName, setSpotName] = useState<string | null>(null);
     const [drawerOpen, setDrawerOpen] = useState(false);
     const [creditsOpen, setCreditsOpen] = useState(false);
     const [card, setCard] = useState<AtlasPlace | null>(null);
     const [voyage, setVoyage] = useState<Voyage | null>(null);
+    const leg = voyage && voyage.stops[voyage.index];
     const [notice, setNotice] = useState<string | null>(null);
     const [announcement, setAnnouncement] = useState("");
 
@@ -173,6 +191,8 @@ export default function EarthAtlas({
     const engineRef = useRef<AtlasEngine | null>(null);
     const pageRef = useRef<ReturnType<typeof holdPage> | null>(null);
     const skipRef = useRef<() => void>(() => undefined);
+    const worldRef = useRef(startWorld);
+    const crossingRef = useRef(false);
     const viewRef = useRef(view);
     const levelRef = useRef(0);
     const leavingRef = useRef(false);
@@ -180,6 +200,11 @@ export default function EarthAtlas({
     const voyageRef = useRef<Voyage | null>(null);
     const voyageRunRef = useRef(0);
     const voyageTimerRef = useRef(0);
+    /** Leaves for a place, ending any voyage first. */
+    const goRef = useRef<(place: AtlasPlace) => void>(() => undefined);
+    /** Whether resting may start auto travel. A shared view stays put. */
+    const autoRef = useRef(startCamera === null);
+    const restRef = useRef<() => void>(() => undefined);
     const startRef = useRef(startCamera);
 
     const updateVoyage = useCallback((next: Voyage | null) => {
@@ -192,6 +217,7 @@ export default function EarthAtlas({
     // ------------------------------------------------------------------
     const showCamera = useCallback((camera: AtlasCamera) => {
         const height = window.innerHeight;
+        const { levels, size } = WORLDS[worldRef.current];
         if (coordsRef.current) {
             coordsRef.current.textContent = formatCoordinates(
                 camera.lat,
@@ -201,7 +227,12 @@ export default function EarthAtlas({
         }
         if (altitudeRef.current) {
             altitudeRef.current.textContent = formatAltitude(
-                cameraAltitudeKm(camera.zoom, camera.lat, camera.pitch, height)
+                cameraAltitudeKm(
+                    camera.zoom,
+                    camera.lat,
+                    camera.pitch,
+                    height
+                ) * size
             );
         }
         needleRef.current?.setAttribute(
@@ -210,7 +241,7 @@ export default function EarthAtlas({
         );
         markerRef.current?.style.setProperty(
             "--at",
-            altimeterPosition(camera.zoom).toFixed(4)
+            altimeterPosition(camera.zoom, levels).toFixed(4)
         );
         const halo = haloRef.current;
         if (halo) {
@@ -221,7 +252,7 @@ export default function EarthAtlas({
                 halo.style.transform = `translateY(${offsetY.toFixed(2)}px) scale(${(radius / 100).toFixed(4)})`;
             }
         }
-        const next = levelIndexForZoom(camera.zoom);
+        const next = levelIndexForZoom(camera.zoom, levels);
         if (next !== levelRef.current) {
             levelRef.current = next;
             setLevel(next);
@@ -237,7 +268,7 @@ export default function EarthAtlas({
             window.history.replaceState(
                 { earthAtlas: Boolean(window.history.state?.earthAtlas) },
                 "",
-                atlasUrl(engine.camera())
+                atlasUrl(engine.camera(), worldRef.current)
             );
         }, URL_THROTTLE_MS);
     }, []);
@@ -292,22 +323,21 @@ export default function EarthAtlas({
         const pause = (ms: number) => Promise.race([sleep(ms), skip]);
 
         const discR = orbitDiscRadius(window.innerWidth, window.innerHeight);
+        const here = worldRef.current;
         const glide = {
+            world: here,
             durationMs: 1600,
             targetX: window.innerWidth / 2,
             targetY: window.innerHeight / 2,
             targetR: discR,
         };
-        /** Same longitude, position, radius and lean as the drawn Earth. */
+        /** Same longitude, position, radius and lean as the drawn world. */
+        const lat = here === "moon" ? 0 : CANVAS_CENTER_LAT;
         const matchedCamera = (): AtlasCamera => ({
-            lat: CANVAS_CENTER_LAT,
-            lon: earthLive.centerLon,
-            zoom: zoomForDiscRadius(
-                discR,
-                CANVAS_CENTER_LAT,
-                window.innerHeight
-            ),
-            bearing: CANVAS_BEARING,
+            lat,
+            lon: here === "moon" ? 0 : earthLive.centerLon,
+            zoom: zoomForDiscRadius(discR, lat, window.innerHeight),
+            bearing: here === "moon" ? 0 : CANVAS_BEARING,
             pitch: 0,
         });
 
@@ -337,8 +367,14 @@ export default function EarthAtlas({
                 setSpotName(spot.name);
                 writeUrl();
                 setAnnouncement(
-                    `${ALTITUDE_LEVELS[levelIndexForZoom(camera.zoom)].name} altitude${spot.name ? `, near ${spot.name}` : ""}`
+                    `${WORLDS[here].levels[levelIndexForZoom(camera.zoom, WORLDS[here].levels)].name} altitude${spot.name ? `, near ${spot.name}` : ""}`
                 );
+            },
+            onPlace(id) {
+                const place = WORLDS[here].chapters
+                    .flatMap(placesOf)
+                    .find((own) => own.id === id);
+                if (place) goRef.current(place);
             },
             onGround(spot) {
                 setSpotName(null);
@@ -372,6 +408,7 @@ export default function EarthAtlas({
                 if (cancelled) return false;
                 engine = new Engine({
                     container,
+                    world: here,
                     camera: startRef.current ?? matchedCamera(),
                     view: viewRef.current,
                     reducedMotion,
@@ -437,9 +474,7 @@ export default function EarthAtlas({
             if (cancelled || leavingRef.current) return;
             setPhase("open");
             rootRef.current?.focus({ preventScroll: true });
-            setAnnouncement(
-                "You are above the Earth. Press P for places, or Escape to return."
-            );
+            setAnnouncement(WORLDS[here].welcome);
         };
         void descend();
 
@@ -489,6 +524,7 @@ export default function EarthAtlas({
                 await veil?.open(260);
             } else {
                 commandSky("return", {
+                    world: worldRef.current,
                     delayMs: 60,
                     durationMs: 1200,
                     targetX: window.innerWidth / 2,
@@ -504,7 +540,7 @@ export default function EarthAtlas({
                 await sleep(600);
                 commandSky("idle");
             }
-            onClosed();
+            onClosed(worldRef.current);
         };
         void ascend();
     }, [leaving, onClosed, reducedMotion]);
@@ -512,6 +548,39 @@ export default function EarthAtlas({
     // ------------------------------------------------------------------
     // Travel
     // ------------------------------------------------------------------
+    /** From one world to the other, under a single veil. */
+    const cross = async () => {
+        if (crossingRef.current || leavingRef.current) return;
+        crossingRef.current = true;
+        if (voyageRef.current) endVoyage();
+        setDrawerOpen(false);
+        setCreditsOpen(false);
+        setCard(null);
+        setNotice(null);
+        rootRef.current?.focus({ preventScroll: true });
+        const { to } = WORLDS[worldRef.current].crossing;
+        engineRef.current?.rise(900);
+        await sleep(reducedMotion ? 0 : 250);
+        await veilRef.current?.close(reducedMotion ? 220 : 650);
+        crossingRef.current = false;
+        if (leavingRef.current) return;
+        if (planetRef.current) planetRef.current.style.opacity = "0";
+        window.clearTimeout(urlTimerRef.current);
+        urlTimerRef.current = 0;
+        startRef.current = null;
+        worldRef.current = to;
+        viewRef.current = lite && to === "earth" ? "atlas" : "satellite";
+        levelRef.current = 0;
+        setLevel(0);
+        setSpotName(null);
+        setView(viewRef.current);
+        setWorldId(to);
+        setFault(null);
+        setPhase("descent");
+        // The descent for the new world begins with this
+        setAttempt((n) => n + 1);
+    };
+
     const narrow = () => window.innerWidth < 768;
 
     const visit = useCallback(async (place: AtlasPlace) => {
@@ -536,23 +605,32 @@ export default function EarthAtlas({
         engineRef.current?.interrupt();
     }, [updateVoyage]);
 
-    const sailRef = useRef<(index: number) => void>(() => undefined);
+    const sailRef = useRef<(index: number, stops: readonly TourStop[]) => void>(
+        () => undefined
+    );
     const sail = useCallback(
-        async (index: number) => {
+        async (index: number, stops: readonly TourStop[]) => {
             const engine = engineRef.current;
             if (!engine) return;
             const run = ++voyageRunRef.current;
             window.clearTimeout(voyageTimerRef.current);
             setCard(null);
-            if (index >= VOYAGE_STOPS.length) {
+            if (index >= stops.length) {
                 updateVoyage(null);
-                setAnnouncement("The voyage is over. Returning to orbit.");
+                autoRef.current = false;
+                setAnnouncement("The journey is over. Returning to orbit.");
                 rootRef.current?.focus({ preventScroll: true });
                 if (await engine.toLevel(0)) engine.startSpin();
                 return;
             }
-            const stop = VOYAGE_STOPS[index];
-            updateVoyage({ index, arrived: false, paused: false });
+            const { place: stop } = stops[index];
+            updateVoyage({
+                stops,
+                index,
+                arrived: false,
+                paused: false,
+                held: false,
+            });
             const arrived = await engine.flyTo(placeCamera(stop, narrow()), {
                 line: true,
             });
@@ -560,34 +638,89 @@ export default function EarthAtlas({
             setCard(stop);
             setAnnouncement(`Arrived at ${stop.name}. ${stop.sentence}`);
             engine.startDrift();
-            const next = VOYAGE_STOPS[index + 1];
+            const next = stops[index + 1]?.place;
             if (next) engine.warmGround(placeCamera(next, narrow()));
             // With reduced motion the voyage waits for the visitor instead
-            updateVoyage({ index, arrived: true, paused: reducedMotion });
+            updateVoyage({
+                stops,
+                index,
+                arrived: true,
+                paused: reducedMotion,
+                held: reducedMotion,
+            });
             if (!reducedMotion) {
+                const move = () => {
+                    if (run !== voyageRunRef.current) return;
+                    // Nobody is watching: wait for the tab to come back
+                    if (document.hidden) {
+                        voyageTimerRef.current = window.setTimeout(move, 1500);
+                    } else sailRef.current(index + 1, stops);
+                };
                 voyageTimerRef.current = window.setTimeout(
-                    () => sailRef.current(index + 1),
-                    VOYAGE_PAUSE_MS
+                    move,
+                    stop.details ? VOYAGE_READ_MS : VOYAGE_PAUSE_MS
                 );
             }
         },
         [reducedMotion, updateVoyage]
     );
     useEffect(() => {
-        sailRef.current = (index) => void sail(index);
-    }, [sail]);
+        sailRef.current = (index, stops) => void sail(index, stops);
+        goRef.current = (place) => {
+            if (voyageRef.current) endVoyage();
+            void visit(place);
+        };
+    }, [sail, visit, endVoyage]);
 
     const pauseOrResume = () => {
         const sailing = voyageRef.current;
         if (!sailing) return;
         if (sailing.paused) {
-            void sail(sailing.arrived ? sailing.index + 1 : sailing.index);
+            void sail(
+                sailing.arrived ? sailing.index + 1 : sailing.index,
+                sailing.stops
+            );
         } else {
             window.clearTimeout(voyageTimerRef.current);
             engineRef.current?.interrupt();
-            updateVoyage({ ...sailing, paused: true });
+            updateVoyage({ ...sailing, paused: true, held: true });
         }
     };
+
+    /** Travels on by itself, from one chapter into the next. */
+    const travel = (chapter: number, after?: AtlasPlace) => {
+        autoRef.current = true;
+        setDrawerOpen(false);
+        setCreditsOpen(false);
+        rootRef.current?.focus({ preventScroll: true });
+        const { chapters } = WORLDS[worldRef.current];
+        void sail(0, planTour(chapters, chapter, after));
+    };
+
+    /** The visitor chose to stop; resting no longer starts it again. */
+    const stopTravel = () => {
+        autoRef.current = false;
+        endVoyage();
+    };
+
+    useEffect(() => {
+        restRef.current = () => {
+            if (phase !== "open" || fault || drawerOpen || creditsOpen) return;
+            if (!autoRef.current || reducedMotion || lite) return;
+            const sailing = voyageRef.current;
+            if (sailing) {
+                if (sailing.paused && !sailing.held) pauseOrResume();
+                return;
+            }
+            const { chapters } = WORLDS[worldRef.current];
+            const at = card
+                ? chapters.findIndex((chapter) =>
+                      (chapter.stops ?? placesOf(chapter)).includes(card)
+                  )
+                : -1;
+            travel(Math.max(0, at), at < 0 ? undefined : (card ?? undefined));
+        };
+    });
 
     const changeView = (next: AtlasView) => {
         viewRef.current = next;
@@ -611,7 +744,7 @@ export default function EarthAtlas({
             event.preventDefault();
             if (drawerOpen) closeDrawer();
             else if (creditsOpen) setCreditsOpen(false);
-            else if (voyage) endVoyage();
+            else if (voyage) stopTravel();
             else if (card) setCard(null);
             else onLeave();
             return;
@@ -664,9 +797,18 @@ export default function EarthAtlas({
         const root = rootRef.current;
         if (!root || phase !== "open") return;
         let timer = 0;
-        const stir = () => {
+        let rest = 0;
+        const stir = (event?: Event) => {
             delete root.dataset.quiet;
             window.clearTimeout(timer);
+            window.clearTimeout(rest);
+            // Someone on the keyboard may be reading: never move without asking
+            if (event?.type !== "keydown") {
+                rest = window.setTimeout(
+                    () => restRef.current(),
+                    AUTO_AFTER_MS
+                );
+            }
             timer = window.setTimeout(() => {
                 root.dataset.quiet = "";
             }, QUIET_AFTER_MS);
@@ -684,6 +826,7 @@ export default function EarthAtlas({
         }
         return () => {
             window.clearTimeout(timer);
+            window.clearTimeout(rest);
             for (const kind of kinds) root.removeEventListener(kind, stir);
         };
     }, [phase]);
@@ -713,10 +856,11 @@ export default function EarthAtlas({
             ref={rootRef}
             role="dialog"
             aria-modal="true"
-            aria-label="Living Atlas of the Earth"
+            aria-label={world.label}
             tabIndex={-1}
             data-atlas-root=""
             data-phase={phase}
+            data-world={worldId}
             className="atlas-root no-print"
             onKeyDown={handleKeyDown}
             onPointerDown={skipDescent}
@@ -729,7 +873,8 @@ export default function EarthAtlas({
             <CloudVeil
                 ref={veilRef}
                 reducedMotion={reducedMotion}
-                message={waiting && phase === "descent" ? "Descending…" : null}
+                airless={worldId === "moon"}
+                message={waiting && phase === "descent" ? world.arriving : null}
             />
 
             {fault && phase === "open" && (
@@ -761,7 +906,11 @@ export default function EarthAtlas({
                                 Return to the page
                             </button>
                         </div>
-                        <PlacesAsText />
+                        <PlacesAsText
+                            groups={world.chapters.flatMap(
+                                ({ groups }) => groups
+                            )}
+                        />
                     </div>
                 </div>
             )}
@@ -772,8 +921,15 @@ export default function EarthAtlas({
                 inert={!exploring}
                 data-shown={exploring || undefined}
             >
-                <TopBar view={view} onView={changeView} onLeave={onLeave} />
+                <TopBar
+                    world={world}
+                    view={view}
+                    onView={changeView}
+                    onLeave={onLeave}
+                    onCross={() => void cross()}
+                />
                 <Altimeter
+                    levels={world.levels}
                     level={level}
                     markerRef={markerRef}
                     onLevel={(index) => {
@@ -798,23 +954,26 @@ export default function EarthAtlas({
                             onNext={
                                 voyage
                                     ? undefined
-                                    : () => void visit(nextPlace(card))
+                                    : () =>
+                                          void visit(
+                                              nextPlace(card, world.chapters)
+                                          )
                             }
                             onClose={() => setCard(null)}
                         />
                     )}
-                    {voyage ? (
+                    {voyage && leg ? (
                         <div
                             role="group"
-                            aria-label="Voyage"
+                            aria-label="Auto travel"
                             className="atlas-pill atlas-voyage"
                         >
                             <span>
                                 {voyage.arrived || voyage.paused ? "" : "To "}
-                                {VOYAGE_STOPS[voyage.index].name}
+                                {leg.place.short ?? leg.place.name}
                                 <span className="atlas-meta">
                                     {" "}
-                                    {voyage.index + 1} of {VOYAGE_STOPS.length}
+                                    {leg.chapter} {leg.number} of {leg.of}
                                 </span>
                             </span>
                             <button type="button" onClick={pauseOrResume}>
@@ -824,41 +983,47 @@ export default function EarthAtlas({
                                       ? "Next stop"
                                       : "Resume"}
                             </button>
-                            <button type="button" onClick={endVoyage}>
+                            <button type="button" onClick={stopTravel}>
                                 End
                             </button>
                         </div>
                     ) : (
                         !drawerOpen && (
-                            <button
-                                ref={placesButtonRef}
-                                type="button"
-                                className="atlas-control atlas-pill"
-                                aria-expanded={false}
-                                aria-controls="atlas-places"
-                                onClick={() => setDrawerOpen(true)}
-                            >
-                                Places
-                            </button>
+                            <div className="atlas-start">
+                                <button
+                                    ref={placesButtonRef}
+                                    type="button"
+                                    className="atlas-pill"
+                                    aria-expanded={false}
+                                    aria-controls="atlas-places"
+                                    onClick={() => setDrawerOpen(true)}
+                                >
+                                    Places
+                                </button>
+                                <button
+                                    type="button"
+                                    className="atlas-pill"
+                                    onClick={() => travel(0)}
+                                >
+                                    Auto travel
+                                </button>
+                            </div>
                         )
                     )}
                 </div>
 
                 {drawerOpen && (
                     <PlacesDrawer
+                        world={world}
                         currentId={card?.id ?? null}
-                        onVisit={(place) => {
-                            if (voyageRef.current) endVoyage();
-                            void visit(place);
-                        }}
-                        onVoyage={() => {
-                            setDrawerOpen(false);
-                            void sail(0);
-                        }}
+                        onVisit={(place) => goRef.current(place)}
+                        onTravel={(chapter) => travel(chapter)}
+                        onCross={() => void cross()}
                         onClose={closeDrawer}
                     />
                 )}
                 <Credits
+                    world={world}
                     view={view}
                     open={creditsOpen}
                     onToggle={() => setCreditsOpen((open) => !open)}

@@ -7,7 +7,7 @@ interface ThoughtsTimelineProps {
 
 export function ThoughtsTimeline({ groups }: ThoughtsTimelineProps) {
     return (
-        <div className="mx-auto max-w-[660px] space-y-10 sm:space-y-12">
+        <div className="mx-auto max-w-[41.25rem] space-y-10 sm:space-y-12">
             {groups.map((group) => (
                 <section
                     key={group.year}
@@ -50,6 +50,9 @@ export function ThoughtsTimeline({ groups }: ThoughtsTimelineProps) {
                                         >
                                             {essay.title}
                                         </Link>
+                                        <p className="mt-1 font-serif text-sm text-[var(--ink-muted)]">
+                                            {essay.readingTime}
+                                        </p>
                                     </div>
                                 </li>
                             );

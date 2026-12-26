@@ -1,14 +1,37 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { PLACE_GROUPS, type AtlasPlace } from "@/lib/earth-atlas/places";
+import { useEffect, useRef, useState } from "react";
+import {
+    placesOf,
+    type AtlasPlace,
+    type AtlasPlaceGroup,
+} from "@/lib/earth-atlas/places";
 import { formatCoordinates } from "@/lib/earth-atlas/view";
+import type { AtlasWorld } from "@/lib/earth-atlas/worlds";
+
+function PlaceDetails({ place }: { place: AtlasPlace }) {
+    if (!place.details) return null;
+    return (
+        <dl className="atlas-details">
+            {place.details.map(({ label, value }) => (
+                <div key={label}>
+                    <dt>{label}</dt>
+                    <dd>{value}</dd>
+                </div>
+            ))}
+        </dl>
+    );
+}
 
 /** The destinations as readable text, used when the map itself cannot open. */
-export function PlacesAsText() {
+export function PlacesAsText({
+    groups,
+}: {
+    groups: readonly AtlasPlaceGroup[];
+}) {
     return (
         <div className="atlas-text-places">
-            {PLACE_GROUPS.map((group) => (
+            {groups.map((group) => (
                 <section key={group.title}>
                     <h3>{group.title}</h3>
                     <ul>
@@ -22,6 +45,7 @@ export function PlacesAsText() {
                                 </span>
                                 <br />
                                 {place.sentence}
+                                <PlaceDetails place={place} />
                             </li>
                         ))}
                     </ul>
@@ -32,20 +56,35 @@ export function PlacesAsText() {
 }
 
 interface PlacesDrawerProps {
+    world: AtlasWorld;
     currentId: string | null;
     onVisit(place: AtlasPlace): void;
-    onVoyage(): void;
+    /** Auto travel from this chapter on. */
+    onTravel(chapter: number): void;
+    onCross(): void;
     onClose(): void;
 }
 
 export function PlacesDrawer({
+    world,
     currentId,
     onVisit,
-    onVoyage,
+    onTravel,
+    onCross,
     onClose,
 }: PlacesDrawerProps) {
     const headingRef = useRef<HTMLHeadingElement>(null);
     useEffect(() => headingRef.current?.focus({ preventScroll: true }), []);
+    const { chapters } = world;
+    const [open, setOpen] = useState(() =>
+        Math.max(
+            0,
+            chapters.findIndex((chapter) =>
+                placesOf(chapter).some(({ id }) => id === currentId)
+            )
+        )
+    );
+    const chapter = chapters[open];
 
     return (
         <section
@@ -65,20 +104,47 @@ export function PlacesDrawer({
                     Close
                 </button>
             </header>
-            <div className="atlas-scroll" data-atlas-scroll>
+            {chapters.length > 1 && (
+                <div
+                    role="group"
+                    aria-label="Kinds of places"
+                    className="atlas-chapters"
+                >
+                    {chapters.map(({ title }, index) => (
+                        <button
+                            key={title}
+                            type="button"
+                            aria-pressed={index === open}
+                            onClick={() => setOpen(index)}
+                        >
+                            {title}
+                        </button>
+                    ))}
+                </div>
+            )}
+            <div key={open} className="atlas-scroll" data-atlas-scroll>
                 <button
                     type="button"
                     className="atlas-voyage-start"
-                    onClick={onVoyage}
+                    onClick={() => onTravel(open)}
                 >
-                    <span>Begin the voyage</span>
-                    <span className="atlas-meta">
-                        Dhaka, Jashore, Mississauga, Everest, and back to orbit
-                    </span>
+                    <span>Auto travel</span>
+                    <span className="atlas-meta">{chapter.line}</span>
                 </button>
-                {PLACE_GROUPS.map((group) => (
-                    <section key={group.title} aria-label={group.title}>
-                        <h3>{group.title}</h3>
+                {chapter.groups.map((group) => (
+                    <details
+                        key={group.title}
+                        open={
+                            !group.folded ||
+                            group.places.some(({ id }) => id === currentId)
+                        }
+                    >
+                        <summary>
+                            <h3>{group.title}</h3>
+                            <span className="atlas-meta">
+                                {group.places.length}
+                            </span>
+                        </summary>
                         <ul>
                             {group.places.map((place) => (
                                 <li key={place.id}>
@@ -99,8 +165,16 @@ export function PlacesDrawer({
                                 </li>
                             ))}
                         </ul>
-                    </section>
+                    </details>
                 ))}
+                <button
+                    type="button"
+                    className="atlas-voyage-start atlas-crossing-last"
+                    onClick={onCross}
+                >
+                    <span>{world.crossing.label}</span>
+                    <span className="atlas-meta">{world.crossing.line}</span>
+                </button>
             </div>
         </section>
     );
@@ -121,6 +195,7 @@ export function PlaceCard({ place, onNext, onClose }: PlaceCardProps) {
         >
             <h2 id="atlas-card-title">{place.name}</h2>
             <p>{place.sentence}</p>
+            <PlaceDetails place={place} />
             <p className="atlas-mono">
                 {formatCoordinates(place.lat, place.lon, 2)}
             </p>

@@ -47,35 +47,35 @@ export interface EssayYearGroup {
 export const ESSAYS: Essay[] = [
     {
         slug: "architecting-production-ai-agents-with-typed-tool-contracts",
-        title: "Architecting Production AI Agents: Typed Tool Contracts, State Machines & Human Guardrails",
+        title: "How I Build AI Agents That Are Safe to Use",
         date: "2026-12-24",
         year: 2026,
         summary:
-            "How to move AI agents from fragile prompt demos to reliable production software using bounded state machines, read-vs-write tool permissions, JSON Schema validation, and confidence-gated human escalation.",
-        readingTime: "8 min read",
+            "A good demo is easy. A safe product is harder. Here is how I use limits, typed tools, and human approval to make AI agents reliable.",
+        readingTime: "4 min read",
         blocks: [
             {
                 type: "paragraph",
-                text: "Most AI agent prototypes impress in a five-minute demo and collapse during their first week in production. Give an unconstrained LLM loop raw API keys and vague instructions, and it will eventually burn through token budgets on infinite retry cycles, silently drift from expected JSON shapes, or trigger an irreversible refund, email, or database mutation based on a half-understood customer message.",
+                text: "Many AI agents look great in a five-minute demo, then fail in the first week of real use. Without limits, an agent can repeat the same step, waste money, or send a refund because it misread a message.",
             },
             {
                 type: "paragraph",
-                text: "In production software—whether automating customer support, triaging multilingual feedback, or digitizing operational documents at CloudSnow—an AI agent is not magic. It is a probabilistic reasoning step embedded inside a deterministic backend state machine. The reliability comes from the boundaries you enforce around the model.",
+                text: "To me, an AI agent is not magic. The model suggests the next step, and normal backend code decides if that step is allowed. The safety comes from the limits around the model.",
             },
             {
                 type: "heading",
-                text: "Bounded Agent Execution Architecture",
+                text: "Four clear layers",
             },
             {
                 type: "paragraph",
-                text: "Rather than letting a model decide both control flow and external side effects freely, separate the system into explicit layers: a context loader that injects only tenant-scoped facts, a step-bounded orchestrator, a typed tool registry splitting idempotent reads from approval-gated writes, and an immutable audit ledger.",
+                text: "I split the system into four parts: load only this customer’s data, run a fixed number of steps, separate safe tools from risky ones, and save a log of everything.",
             },
             {
                 type: "code",
                 language: "architecture",
                 filename: "production-agent-loop",
                 caption:
-                    "Deterministic state-machine envelope surrounding probabilistic LLM tool calls.",
+                    "The model suggests. The code around it decides.",
                 content: `Inbound Event / Customer Ticket (tenant_id, trace_id)
       │
       ▼
@@ -105,18 +105,18 @@ export const ESSAYS: Essay[] = [
             },
             {
                 type: "heading",
-                text: "Separating Read Tools from Mutating Actions",
+                text: "Reading is safe. Changing is not.",
             },
             {
                 type: "paragraph",
-                text: "The single highest-leverage guardrail in any agentic backend is classifying every tool by blast radius. Read tools (fetching an order status, searching verified policy docs, checking appointment availability) are idempotent and safe to execute automatically inside a read-only database transaction. Mutating tools (issuing a refund, updating a lease balance, sending an external email) require schema verification, an explicit Idempotency-Key, and either a deterministic policy pass or human sign-off.",
+                text: "The most useful rule is to sort every tool by how much harm it can do. Reading an order status is safe, so it can run by itself. A refund or an email changes something real, so it needs a data check, a key that stops it running twice, and a fixed rule or a person to approve it.",
             },
             {
                 type: "code",
                 language: "typescript",
                 filename: "agent-tool-registry.ts",
                 caption:
-                    "Typed tool registry enforcing step budgets, read-vs-mutate permissions, and automatic human escalation.",
+                    "Each tool says if it reads or changes data, and if a person must approve it.",
                 content: `type ToolMode = "read" | "mutate";
 
 interface ToolContract<TArgs, TResult> {
@@ -164,50 +164,50 @@ export async function dispatchAgentTool<TArgs, TResult>(
             },
             {
                 type: "heading",
-                text: "Engineering Principles That Keep Agents Trustworthy",
+                text: "Rules I follow",
             },
             {
                 type: "list",
                 items: [
-                    "Cap every agent run with hard step, wall-clock timeout, and token budgets—when a budget exhausts, degrade gracefully to a human queue with the partial findings attached.",
-                    "Ground RAG retrieval strictly inside tenant-isolated queries (PostgreSQL RLS or scoped indexes) so one client's documents can never leak into another tenant's context window.",
-                    "Version system prompts, tool schemas, and model IDs like database migrations, and gate every rollout against a golden regression eval suite built from real anonymized tickets.",
-                    "Log every tool invocation, latency, and escalation outcome so stakeholders can audit exactly why an agent answered or paused—turning AI from a black box into accountable infrastructure.",
+                    "Limit steps, time, and tokens. When a limit is reached, pass the work to a person.",
+                    "Search only the current customer’s data, so nothing leaks to another customer.",
+                    "Give prompts, tools, and models a version. Test each change on real, anonymized tickets.",
+                    "Log every tool call, so anyone can see why the agent answered or stopped.",
                 ],
             },
             {
                 type: "quote",
-                text: "Great production AI agents feel boring from an operations standpoint: every tool call is typed, every budget is bounded, and every high-stakes action has a human safety valve.",
+                text: "A good AI agent should feel boring to run: clear tools, clear limits, and a person for the big decisions.",
             },
         ],
     },
     {
         slug: "distributed-rate-limiting-and-bot-defense",
-        title: "Designing Distributed Rate Limiting & Zero-Dependency Abuse Defense",
+        title: "Stopping Bots Without Annoying Real Users",
         date: "2026-12-23",
         year: 2026,
         summary:
-            "System design for protecting authentication and public submission endpoints using atomic Redis Lua sliding-window rate limiters, HMAC-signed challenge tokens, and graceful degradation.",
-        readingTime: "7 min read",
+            "How to protect login and sign-up forms with Redis rate limits and signed tokens, without a CAPTCHA.",
+        readingTime: "4 min read",
         blocks: [
             {
                 type: "paragraph",
-                text: "Authentication, enrollment, and contact endpoints sit directly on the open internet, making them the first targets for credential stuffing and automated form abuse. Relegating protection to third-party CAPTCHA iframes adds external network latency, breaks offline/low-bandwidth flows, and punishes real users with repetitive puzzles. From a backend system design standpoint, robust abuse defense is far better built as a layered pipeline: atomic edge rate limiting backed by Redis, stateless cryptographic form challenges, and calm failure semantics.",
+                text: "Login, sign-up, and contact forms are open to everyone, so bots attack them first. A CAPTCHA can help, but it slows the page and annoys real people. I prefer a few small checks on the server.",
             },
             {
                 type: "heading",
-                text: "Layered Defense Architecture",
+                text: "Three small checks",
             },
             {
                 type: "paragraph",
-                text: "Each incoming request crosses three inexpensive gates before touching primary application databases or triggering downstream SMTP/auth providers. Cheap rejections stay in memory or Redis so database connection pools remain completely shielded during traffic bursts.",
+                text: "Every request passes three cheap checks before it reaches the main database. Bad requests stop early, so the database stays free during an attack.",
             },
             {
                 type: "code",
                 language: "architecture",
                 filename: "abuse-defense-pipeline",
                 caption:
-                    "Three-stage verification pipeline protecting downstream auth and relational write pools.",
+                    "Three checks protect login and the database.",
                 content: `Client Request
       │
       ▼
@@ -229,18 +229,18 @@ export async function dispatchAgentTool<TArgs, TResult>(
             },
             {
                 type: "heading",
-                text: "Why Atomic Redis Lua Beats Naive Increment-and-Expire",
+                text: "Count requests in one step",
             },
             {
                 type: "paragraph",
-                text: "A common concurrency bug in custom rate limiters is executing INCR and EXPIRE as two separate Redis commands—or checking a sorted set in Python before inserting. Under burst concurrency, two workers read the same count simultaneously and both allow the request, or a crash between INCR and EXPIRE leaves a permanent key with no TTL. Packaging the sliding-window check into a single Lua script guarantees strict single-threaded atomicity on the Redis shard.",
+                text: "A common mistake is to count a request and set its expiry in two separate Redis commands. Two requests can then pass at the same moment, or a key can stay forever. One small Lua script does both together, so this cannot happen.",
             },
             {
                 type: "code",
                 language: "lua",
                 filename: "sliding_window.lua",
                 caption:
-                    "Atomic sliding-window log rate limiter executed inside Redis with zero race conditions.",
+                    "A sliding-window limit that runs as one step inside Redis.",
                 content: `-- KEYS[1] = limiter key (e.g. "rl:auth:203.0.113.0/24")
 -- ARGV[1] = current epoch ms
 -- ARGV[2] = window size ms (e.g. 60000)
@@ -270,18 +270,18 @@ return { 1, current + 1, 0 }`,
             },
             {
                 type: "heading",
-                text: "Stateless HMAC Challenges & Dwell-Time Signals",
+                text: "Signed form tokens",
             },
             {
                 type: "paragraph",
-                text: "Rate limits throttle volume, while stateless HMAC tokens stop headless scripts from replaying POST requests directly against API routes. When the form renders, the server signs an issuance timestamp and nonce. On submit, the handler enforces constant-time HMAC verification, a minimum human dwell threshold (1.2 seconds), and a strict 15-minute expiration—consuming zero database rows until submission.",
+                text: "Rate limits slow bots down. Signed tokens stop scripts that skip the form. The server signs a time and a random value when the form opens. On submit, it checks the signature, that at least 1.2 seconds passed, and that the token is under 15 minutes old. No database is needed.",
             },
             {
                 type: "code",
                 language: "typescript",
                 filename: "challenge_verifier.ts",
                 caption:
-                    "Timing-safe HMAC token verification enforcing human dwell bounds and token expiry.",
+                    "Checks the signature, the time spent on the form, and the token age.",
                 content: `import crypto from "node:crypto";
 
 const MIN_DWELL_MS = 1200;
@@ -322,49 +322,49 @@ export function verifyChallengeToken(
             },
             {
                 type: "heading",
-                text: "Operational Tradeoffs: Fail-Open vs. Fail-Closed",
+                text: "What if Redis is down?",
             },
             {
                 type: "list",
                 items: [
-                    "For public registration and login flows, Redis unavailability should fall back to a bounded in-process token bucket rather than taking down authentication entirely.",
-                    "Always return Retry-After headers derived from the oldest entry in the sliding window so clients render accurate countdowns without hammering the endpoint.",
-                    "Key limiters jointly on client subnet and normalized identifier hash so shared university or office NAT gateways do not lock out legitimate learners.",
+                    "Use a small in-memory limit for a while. Do not block every login.",
+                    "Tell the user how long to wait with a Retry-After header.",
+                    "Count by network and account together, so students or staff who share one network are not locked out.",
                 ],
             },
             {
                 type: "quote",
-                text: "Good abuse defense absorbs spikes quietly at the edge and remains invisible to legitimate traffic.",
+                text: "Good protection is quiet. Real users never notice it.",
             },
         ],
     },
     {
         slug: "migrating-realtime-chat-from-python-to-rust",
-        title: "Carving Real-Time Chat Workloads from Django into Rust (Axum + Tokio)",
+        title: "Moving Live Chat from Python to Rust",
         date: "2026-10-18",
         year: 2026,
         summary:
-            "A pragmatic polyglot architecture study: keeping multi-tenant SaaS domain logic in Django while isolating high-concurrency WebSocket and cursor-paginated chat workloads into a compact Rust service.",
-        readingTime: "8 min read",
+            "Why I kept the main app in Django and moved only the live chat to a small Rust service.",
+        readingTime: "4 min read",
         blocks: [
             {
                 type: "paragraph",
-                text: "Python and Django REST Framework excel at shipping rich multi-tenant commerce logic—nested catalogs, order state machines, warranty claims, and admin tooling move rapidly when your ORM and migration graph stay cohesive. Real-time buyer-to-vendor chat follows an opposite runtime profile: thousands of mostly idle WebSocket connections, frequent cursor-based history reads, and low-latency fan-out across rooms.",
+                text: "Django is great for shops: products, orders, warranty claims, and admin pages are fast to build. Live chat is different. It keeps thousands of connections open, and most of them are quiet.",
             },
             {
                 type: "paragraph",
-                text: "Inside a multi-worker Python deployment, holding long-lived connections ties up significant resident memory per worker process and introduces noisy tail latency whenever synchronous endpoints and async sockets compete for resources. Rather than rewriting the monolith, we extracted only the connection-heavy chat seam into a focused Rust service built on Axum, Tokio, and SQLx.",
+                text: "In Python, those open connections use a lot of memory and can slow down other requests. We did not rewrite the whole app. We moved only the chat to a small Rust service.",
             },
             {
                 type: "heading",
-                text: "Clean Polyglot Service Seam",
+                text: "One clear line between the two",
             },
             {
                 type: "code",
                 language: "architecture",
                 filename: "polyglot-chat-topology",
                 caption:
-                    "Isolating WebSocket fan-out and chat reads in Rust while Django remains the source of truth for identity and commerce.",
+                    "Rust runs the chat. Django still owns users and orders.",
                 content: `                  ┌──────────────────────────────┐
                   │        Nginx / Edge          │
                   └──────┬────────────────┬──────┘
@@ -382,22 +382,22 @@ export function verifyChallengeToken(
             },
             {
                 type: "paragraph",
-                text: "Keeping this seam narrow is what makes polyglot systems maintainable. Django still mints short-lived Ed25519/HS256 JWTs carrying user_id, tenant_id, and authorized room scopes. Rust verifies tokens locally with zero round-trips back to Django, writes append-only messages to PostgreSQL, and publishes fan-out events over Redis Pub/Sub so multiple Rust replicas stay synchronized horizontally.",
+                text: "Django creates a short-lived login token. Rust checks that token by itself, saves the message in PostgreSQL, and sends it to the room through Redis. The two services share very little, so both stay easy to maintain.",
             },
             {
                 type: "heading",
-                text: "Keyset Pagination with Compile-Time Checked SQLx",
+                text: "Loading old messages fast",
             },
             {
                 type: "paragraph",
-                text: "Offset pagination (OFFSET 5000 LIMIT 30) degrades linearly as chat threads grow and produces duplicate or skipped messages whenever a new message arrives mid-scroll. Keyset (cursor) pagination indexed on (tenant_id, room_id, id DESC) executes in constant O(log N) index lookup time regardless of thread depth.",
+                text: "Loading messages by page number gets slower as a chat grows, and it can skip or repeat messages. Instead, I ask for “the messages before this one.” With the right index, it stays fast in long chats too.",
             },
             {
                 type: "code",
                 language: "rust",
                 filename: "chat_handler.rs",
                 caption:
-                    "Axum keyset-paginated chat history handler with compile-time SQLx query verification.",
+                    "Loads chat history with a cursor. SQLx checks the query when the code compiles.",
                 content: `use axum::{
     extract::{Path, Query, State},
     http::StatusCode,
@@ -452,45 +452,45 @@ pub async fn list_room_messages(
             },
             {
                 type: "heading",
-                text: "Measured Production Benefits & Boundaries",
+                text: "What we gain",
             },
             {
                 type: "list",
                 items: [
-                    "Memory density: Tokio's green-task runtime sustains thousands of concurrent WebSocket sessions inside tens of megabytes of RSS without garbage-collection spikes.",
-                    "Bounded backpressure: per-connection mpsc channels drop or disconnect slow consumers gracefully instead of letting unread buffers exhaust host RAM.",
-                    "Clear ownership: user onboarding, order disputes, and Telegram vendor webhooks stay inside Django where developer iteration speed is highest.",
+                    "Less memory: thousands of open connections fit in tens of megabytes.",
+                    "Safe limits: one slow user cannot fill the server’s memory.",
+                    "Clear ownership: orders, users, and alerts stay in Django, where changes are quick.",
                 ],
             },
             {
                 type: "quote",
-                text: "The highest-leverage rewrite is never replacing a productive monolith—it is isolating the single hot path whose concurrency model conflicts with your primary runtime.",
+                text: "Do not rewrite an app that works. Move only the part that is slow.",
             },
         ],
     },
     {
         slug: "designing-multi-tenant-isolation-in-django",
-        title: "Multi-Tenant SaaS Architecture: Schema vs. Row-Level Security in PostgreSQL & Django",
+        title: "Keeping Each Customer’s Data Separate in SaaS",
         date: "2026-08-14",
         year: 2026,
         summary:
-            "Evaluating database-per-tenant, schema-per-tenant, and shared-table isolation in Django SaaS—and combining fail-closed ContextVar managers with PostgreSQL Row-Level Security.",
-        readingTime: "8 min read",
+            "Three ways to separate customer data in one SaaS app, and why I check it in both Django and PostgreSQL.",
+        readingTime: "3 min read",
         blocks: [
             {
                 type: "paragraph",
-                text: "Multi-tenancy looks trivial on day one: add a tenant_id foreign key and filter your Django REST Framework viewsets by request.user.tenant_id. Once twenty or more independent client organizations share the platform—running scheduled Celery jobs, asynchronous webhooks, bulk CSV exports, and cached analytics endpoints—relying on developer memory to append .filter(tenant=...) everywhere becomes a structural vulnerability.",
+                text: "In a SaaS app, many companies share one system. The simple way is to filter every query by company. But with more than twenty companies, background jobs, and exports, one forgotten filter can show private data to the wrong customer.",
             },
             {
                 type: "heading",
-                text: "Comparing Isolation Topologies",
+                text: "Three ways to do it",
             },
             {
                 type: "list",
                 items: [
-                    "Database-per-tenant: maximum blast-radius isolation and per-tenant backups, but multiplies connection pooling overhead, migration runtime, and cloud spend linearly.",
-                    "Schema-per-tenant: logical separation inside one Postgres cluster, yet running migrations across dozens or hundreds of schemas quickly turns routine releases into fragile multi-minute lock windows.",
-                    "Shared tables + fail-closed ORM scoping + PostgreSQL Row-Level Security (RLS): one migration graph, one PgBouncer pool, and defense-in-depth enforced simultaneously by Python and the database engine.",
+                    "One database for each customer: very safe, but costs more and takes more work.",
+                    "One schema for each customer: well separated, but updates get slow with many customers.",
+                    "Shared tables with strict rules: one database and one update, checked by both Django and PostgreSQL. This is the one I choose.",
                 ],
             },
             {
@@ -498,7 +498,7 @@ pub async fn list_room_messages(
                 language: "architecture",
                 filename: "tenant-isolation-flow",
                 caption:
-                    "End-to-end tenant context propagation across middleware, fail-closed ORM managers, and PostgreSQL RLS.",
+                    "The customer ID is checked at every step, from request to database.",
                 content: `HTTP / Subdomain / JWT
          │
          ▼
@@ -518,18 +518,18 @@ pub async fn list_room_messages(
             },
             {
                 type: "heading",
-                text: "Fail-Closed ContextVar Managers in Django",
+                text: "No customer, no data",
             },
             {
                 type: "paragraph",
-                text: "The most critical rule for custom Django managers is to fail closed. When a background Celery worker or management command forgets to bind a tenant context, the manager must raise an explicit isolation error rather than silently returning rows across every organization.",
+                text: "The most important rule: if the code does not know which customer it is working for, it must stop with an error. It must never return everyone’s data.",
             },
             {
                 type: "code",
                 language: "python",
                 filename: "tenant_manager.py",
                 caption:
-                    "Fail-closed Django abstract base model enforcing active ContextVar tenant scope.",
+                    "A Django base model that stops when no customer is set.",
                 content: `from contextvars import ContextVar
 from django.db import models
 
@@ -564,18 +564,18 @@ class TenantScopedModel(models.Model):
             },
             {
                 type: "heading",
-                text: "PostgreSQL Row-Level Security & PgBouncer Pitfalls",
+                text: "The database checks too",
             },
             {
                 type: "paragraph",
-                text: "ORM managers protect standard Django queries, but raw SQL analytics or misconfigured prefetch joins can slip past Python. Binding a transaction-local GUC via SET LOCAL app.current_tenant inside atomic request blocks—and enforcing a FORCE ROW LEVEL SECURITY policy—ensures the database itself refuses cross-tenant reads. Crucially, always use SET LOCAL (never session-wide SET) so PgBouncer transaction pooling never bleeds one tenant's context onto the next pooled connection.",
+                text: "Django protects normal queries, but raw SQL can get past it. PostgreSQL Row-Level Security closes that gap. One warning: use SET LOCAL, not SET. Otherwise the next request on a shared connection may see the last customer’s data.",
             },
             {
                 type: "code",
                 language: "sql",
                 filename: "tenant_rls.sql",
                 caption:
-                    "PostgreSQL RLS policy enforcing strict tenant boundaries even on raw SQL.",
+                    "PostgreSQL refuses rows from other customers, even in raw SQL.",
                 content: `ALTER TABLE invoices ENABLE ROW LEVEL SECURITY;
 ALTER TABLE invoices FORCE ROW LEVEL SECURITY;
 
@@ -589,41 +589,41 @@ CREATE POLICY tenant_isolation_invoices ON invoices
             },
             {
                 type: "quote",
-                text: "Isolation holds longest when your database engine enforces the exact invariant your application promises.",
+                text: "Do not only promise that data is separate. Make the database enforce it.",
             },
             {
                 type: "paragraph",
-                text: "Finally, prefix every Redis cache key and object-storage path with tenant_id, and seed automated test suites with at least two tenants so any leaked primary-key lookup fails immediately in CI.",
+                text: "Also put the customer ID in every cache key and file path, and always test with at least two customers.",
             },
         ],
     },
     {
         slug: "bilingual-civic-data-pipelines-and-audit-workflows",
-        title: "Architecting High-Integrity ETL Pipelines & Bilingual Civic Platforms",
+        title: "Turning Government Spreadsheets into Clean Data",
         date: "2026-05-19",
         year: 2026,
         summary:
-            "System design patterns from digitizing public-sector market, land, and leasing systems: idempotent spreadsheet ETL pipelines, strict RBAC state transitions, and bilingual search indexing.",
-        readingTime: "7 min read",
+            "What I learned moving market, land, and rent records from Bengali and English spreadsheets into a working system.",
+        readingTime: "3 min read",
         blocks: [
             {
                 type: "paragraph",
-                text: "Digitizing public-sector property leasing and revenue registries—like municipal market floors, shop tenant arrears, land records, and Dak Bungalow reservations—rarely begins with greenfield JSON. Real operational history lives inside multi-year Bengali and English spreadsheets filled with merged headers, mixed numerals, inconsistent dates, and partial payment entries. Shipping reliable software requires designing the data ingestion layer with the same rigor as production APIs.",
+                text: "Government records often live in old spreadsheets. They mix Bengali and English, use different date styles, and have missing payments. Before building new screens, you need a safe way to bring this data in.",
             },
             {
                 type: "heading",
-                text: "Idempotent Staging & Validation ETL Pipeline",
+                text: "Clean, check, then save",
             },
             {
                 type: "paragraph",
-                text: "Importing raw spreadsheets directly into live transactional tables causes partial writes that are miserable to untangle. Instead, treat bulk digitization as a deterministic three-stage ETL workflow: normalize raw encodings and numerals, validate every row into a structured fixture or staging table with row-level error reporting, and apply atomic upserts keyed on stable natural business identifiers (such as market_code + floor_no + shop_no).",
+                text: "Never import a spreadsheet straight into the live system. First clean the text and numbers. Then check each row and list the errors. Last, save everything together, using a fixed ID such as market, floor, and shop number. If you run it again, nothing is doubled.",
             },
             {
                 type: "code",
                 language: "python",
                 filename: "etl_normalizer.py",
                 caption:
-                    "Deterministic normalization and schema validation prior to atomic database upserts.",
+                    "Each row is cleaned and checked before it is saved.",
                 content: `from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 
@@ -655,18 +655,18 @@ def normalize_decimal(raw: str | int | float | None) -> Decimal:
             },
             {
                 type: "heading",
-                text: "Composite Indexing & Bilingual Query Performance",
+                text: "Fast search in two languages",
             },
             {
                 type: "paragraph",
-                text: "Staff officers routinely filter tenant ledgers simultaneously by administrative location, market floor, arrears status, and partial Bengali/English tenant names. Designing selective composite B-Tree indexes alongside trigram (pg_trgm) GIN indexes keeps multi-filter admin tables responsive under millisecond SLAs without full table scans.",
+                text: "Staff search by place, floor, unpaid rent, and part of a name in Bengali or English. The right database indexes keep these searches fast, even on large tables.",
             },
             {
                 type: "code",
                 language: "sql",
                 filename: "civic_indexes.sql",
                 caption:
-                    "Composite operational indexes and trigram search support for bilingual tenant ledgers.",
+                    "Indexes for common filters and for part-of-name search.",
                 content: `CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
 -- Fast staff filtering across market -> floor -> active lease state
@@ -680,45 +680,45 @@ CREATE INDEX CONCURRENTLY idx_tenants_name_trgm
             },
             {
                 type: "heading",
-                text: "Auditable State Transitions & Deterministic Receipts",
+                text: "Records people can trust",
             },
             {
                 type: "list",
                 items: [
-                    "Model lease allocations and Dak Bungalow bookings as explicit finite state machines (DRAFT -> APPROVED -> PAID -> ACTIVE -> EXPIRED) guarded by role permissions.",
-                    "Record immutable payment-receipt snapshots at settlement time so historical downloadable invoices never mutate if fee schedules change in future fiscal years.",
-                    "Validate gettext translation catalogs (.po -> .mo) automatically in CI so duplicate message IDs never break bilingual deployments.",
+                    "Give every lease and booking clear steps: draft, approved, paid, active, expired.",
+                    "Save each receipt as it was on the payment day. Later price changes must not change it.",
+                    "Check translation files automatically before each release.",
                 ],
             },
             {
                 type: "quote",
-                text: "Institutional software earns daily trust when every imported row is reproducible and every issued receipt is immutable.",
+                text: "People trust a system when every record can be checked and no receipt ever changes.",
             },
         ],
     },
     {
         slug: "zero-downtime-deployments-and-expand-contract-migrations",
-        title: "Zero-Downtime Releases: Expand-Contract Migrations, Health Probes & Docker Cutovers",
+        title: "Releasing Updates Without Downtime",
         date: "2025-11-14",
         year: 2025,
         summary:
-            "Eliminating deployment outages on PostgreSQL and Docker: lock-safe expand-contract migrations, immutable SHA artifacts, readiness-gated upstream switches, and graceful SIGTERM draining.",
-        readingTime: "7 min read",
+            "How to update a live app and its database without stopping users: small steps, health checks, and a clean shutdown.",
+        readingTime: "3 min read",
         blocks: [
             {
                 type: "paragraph",
-                text: "Most production deployment outages are not caused by syntax bugs—they happen during the thirty-second overlap window when old containers and new containers share the same PostgreSQL database simultaneously. A single blocking ALTER TABLE lock or an unready container receiving live traffic can cascade into connection timeouts across the entire API.",
+                text: "Many outages during a release are not caused by bad code. They happen in the short time when the old and new versions use the same database. One blocked table can freeze the whole app.",
             },
             {
                 type: "heading",
-                text: "Rolling Cutover Topology",
+                text: "Switch slowly",
             },
             {
                 type: "code",
                 language: "architecture",
                 filename: "rolling-cutover",
                 caption:
-                    "Readiness-gated container cutover ensuring in-flight requests drain cleanly with zero dropped connections.",
+                    "New containers get traffic only when ready. Old ones finish their work first.",
                 content: `GitHub Actions (Build SHA Image -> Run Tests -> Push Registry)
                          │
                          ▼
@@ -738,18 +738,18 @@ CREATE INDEX CONCURRENTLY idx_tenants_name_trgm
             },
             {
                 type: "heading",
-                text: "Lock-Safe Expand-Contract Migrations in PostgreSQL",
+                text: "Change the database in small steps",
             },
             {
                 type: "paragraph",
-                text: "In PostgreSQL, even a fast ALTER TABLE waits for an ACCESS EXCLUSIVE lock. If a slow analytics query is holding a read lock on that table, the waiting ALTER TABLE blocks every subsequent SELECT and INSERT behind it in the lock queue—freezing the application. Always guard DDL with a strict lock_timeout, build indexes CONCURRENTLY, and separate destructive schema drops into a follow-up release.",
+                text: "In PostgreSQL, even a quick table change may have to wait for a slow query. While it waits, every new request waits too, and the app freezes. So set a short time limit, build indexes with CONCURRENTLY, and delete old columns only in a later release.",
             },
             {
                 type: "code",
                 language: "sql",
                 filename: "expand_contract.sql",
                 caption:
-                    "Safe Phase-1 expand migration using lock_timeout and non-blocking concurrent indexing.",
+                    "Step one: add the new column with a short lock limit.",
                 content: `-- Fail fast instead of queuing behind long-running queries
 SET LOCAL lock_timeout = '3s';
 SET LOCAL statement_timeout = '30s';
@@ -765,14 +765,14 @@ CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_orders_external_ref
             },
             {
                 type: "heading",
-                text: "Immutable Artifacts & Fast Rollback Discipline",
+                text: "One build, easy to undo",
             },
             {
                 type: "code",
                 language: "yaml",
                 filename: "release.yml",
                 caption:
-                    "Promoting a single SHA-pinned Docker digest from CI through staging to production.",
+                    "The same tested Docker image goes to staging, then to production.",
                 content: `jobs:
   release:
     runs-on: ubuntu-latest
@@ -792,40 +792,40 @@ CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_orders_external_ref
                 type: "list",
                 ordered: true,
                 items: [
-                    "Expand: ship nullable columns or shadow tables while keeping legacy reads/writes intact.",
-                    "Backfill & Dual-Write: deploy code writing to both columns and backfill historical rows in throttled batches of 1,000 rows.",
-                    "Contract: drop legacy columns only after old containers have exited and production error budgets stay flat.",
+                    "Expand: add the new column and keep the old one working.",
+                    "Copy: write to both columns, and move old data in groups of 1,000 rows.",
+                    "Contract: remove the old column only when no old version is running.",
                 ],
             },
             {
                 type: "quote",
-                text: "Zero-downtime delivery is less about complex orchestration tools and more about respecting database lock queues and graceful shutdown signals.",
+                text: "You do not need complex tools for this. You need small steps and a clean shutdown.",
             },
         ],
     },
     {
         slug: "building-a-resilient-api-gateway-for-microservices",
-        title: "Designing a Resilient API Gateway: Timeouts, Circuit Breakers & Trace Propagation",
+        title: "One Safe Door for Many Services",
         date: "2025-08-26",
         year: 2025,
         summary:
-            "Architectural lessons from integrating 10+ internal and third-party services behind a centralized API Gateway: edge responsibilities, latency budgets, circuit states, and end-to-end tracing.",
-        readingTime: "7 min read",
+            "What I learned connecting 10+ services through one API gateway: time limits, circuit breakers, and clear logs.",
+        readingTime: "4 min read",
         blocks: [
             {
                 type: "paragraph",
-                text: "Once an enterprise platform talks to ten or more internal services and external partner APIs, pushing integration logic into frontend clients or duplicating vendor adapters across microservices breeds chaos. A centralized API Gateway restores a clean contract—so long as it enforces strict boundaries and never mutates into a bloated distributed monolith.",
+                text: "When a platform uses ten or more services, connecting each one separately gets messy. An API gateway gives them one door. It works well as long as it stays simple.",
             },
             {
                 type: "heading",
-                text: "Gateway Topology & Responsibility Boundary",
+                text: "What the gateway does",
             },
             {
                 type: "code",
                 language: "architecture",
                 filename: "gateway-topology",
                 caption:
-                    "Centralized edge gateway enforcing auth, correlation IDs, bounded timeouts, and circuit isolation.",
+                    "One place for login checks, time limits, and request tracking.",
                 content: `Web / Mobile / Partner Clients
               │
               ▼
@@ -843,18 +843,18 @@ CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_orders_external_ref
             },
             {
                 type: "heading",
-                text: "Bounded Latency Budgets & Circuit Breakers",
+                text: "Slow is worse than broken",
             },
             {
                 type: "paragraph",
-                text: "Slow external vendors destroy availability far faster than crashing ones. A hanging third-party endpoint that takes 60 seconds to fail quickly exhausts async connection pools and starves healthy routes. Every upstream route must declare explicit connect, read, and total timeouts alongside a lightweight circuit breaker (Closed -> Open -> Half-Open) that fails fast when an upstream error rate breaches its threshold.",
+                text: "A service that fails fast is easy to handle. A service that hangs for 60 seconds can block everything else. So every service gets a time limit and a circuit breaker: after too many errors, the gateway stops calling it for a while and answers right away.",
             },
             {
                 type: "code",
                 language: "python",
                 filename: "gateway_proxy.py",
                 caption:
-                    "Async gateway forwarder enforcing strict timeouts, idempotent retries, and trace propagation.",
+                    "Sends requests on with time limits, safe retries, and a trace ID.",
                 content: `import time
 import httpx
 from fastapi import HTTPException, Request
@@ -926,45 +926,45 @@ async def forward_upstream(
             },
             {
                 type: "heading",
-                text: "Non-Negotiable Gateway Rules",
+                text: "Rules I follow",
             },
             {
                 type: "list",
                 items: [
-                    "Keep domain business rules out of the gateway: the moment pricing formulas or cross-service DB joins live at the edge, independent service deployments stop working.",
-                    "Restrict automatic retries strictly to idempotent methods (or requests carrying an explicit Idempotency-Key) with bounded exponential jitter to avoid retry storms.",
-                    "Emit one structured access log per request carrying trace_id, tenant_id, upstream_service, latency_ms, and status_code so cross-service incidents diagnose in seconds.",
+                    "Keep business rules out of the gateway. Prices and reports belong in their own services.",
+                    "Retry only when it is safe to repeat a request, and wait a little longer each time.",
+                    "Write one clear log line per request, so problems are quick to find.",
                 ],
             },
         ],
     },
     {
         slug: "hybrid-nlp-and-llm-inference-pipelines-at-scale",
-        title: "Production AI Pipelines: Hybrid NLP Filtering, Async Queues & Confidence-Gated Triage",
+        title: "Reading Customer Feedback with AI, at Low Cost",
         date: "2025-04-12",
         year: 2025,
         summary:
-            "Designing cost-controlled, fault-tolerant multilingual feedback pipelines by decoupling Llama LLM inference behind message queues, deterministic NLP preprocessing, and confidence thresholds.",
-        readingTime: "6 min read",
+            "How to sort customer reviews in many languages with AI, while keeping it cheap, fast, and safe.",
+        readingTime: "2 min read",
         blocks: [
             {
                 type: "paragraph",
-                text: "Calling an LLM synchronously inside a web request handler is an anti-pattern: inference latency is unpredictable, upstream rate limits cause cascading 500s, and raw multilingual user input burns tokens on noise and PII. When designing production customer-feedback triage pipelines across production SaaS and enterprise client platforms, treating AI inference like any other unreliable external dependency transformed both accuracy and reliability.",
+                text: "Do not make a user wait while an AI model thinks. The model can be slow, reach its limit, or fail. I treat it like any outside service that may break.",
             },
             {
                 type: "heading",
-                text: "Asynchronous Hybrid Pipeline Architecture",
+                text: "Save first, think later",
             },
             {
                 type: "paragraph",
-                text: "Incoming reviews persist immediately to PostgreSQL and enqueue a lightweight task ID onto Redis/RabbitMQ. Background Celery workers run fast, deterministic preprocessing first—Unicode cleanup, language detection, PII scrubbing, and duplicate hashing—before invoking constrained JSON Llama inference only on novel payloads. That preprocessing step lifted automated multilingual accuracy by 12% while shrinking token spend significantly.",
+                text: "Each review is saved at once, and the AI work runs in the background. Before the model sees it, simple code cleans the text, finds the language, removes private details, and skips copies. This raised accuracy by 12% across languages and cut the cost.",
             },
             {
                 type: "code",
                 language: "python",
                 filename: "triage_router.py",
                 caption:
-                    "Confidence-gated routing with strict schema validation and automatic human escalation on high-risk signals.",
+                    "Sure answers go through. Risky or unclear ones go to a person.",
                 content: `from dataclasses import dataclass
 from typing import Literal
 
@@ -997,49 +997,49 @@ def decide_triage_route(result: InferencePayload) -> RouteDecision:
             },
             {
                 type: "heading",
-                text: "Keeping Accuracy Honest Under Production Drift",
+                text: "Keeping it accurate",
             },
             {
                 type: "list",
                 items: [
-                    "Persist the prompt_version, model_id, and raw confidence score alongside every classification so regressions trace cleanly to specific rollouts.",
-                    "Maintain a weekly golden evaluation slice sampled from human-verified reviews across every supported language.",
-                    "Automate the confident ~40% of repetitive quality triage while routing ambiguous or severe edge cases straight to human reviewers.",
+                    "Save the prompt version, model, and score with every answer.",
+                    "Test every week with reviews that people have already checked, in every language.",
+                    "Let AI handle the clear 40% of repeated work. Send the rest to people.",
                 ],
             },
             {
                 type: "quote",
-                text: "Production AI systems earn operational trust not by claiming 100% autonomy, but by bounding latency, schema contracts, and escalation thresholds.",
+                text: "People trust AI when it knows its limits.",
             },
         ],
     },
     {
         slug: "double-entry-bookkeeping-and-ledger-schema-design",
-        title: "Double-Entry Bookkeeping in PostgreSQL: Designing Immutable Financial Ledgers",
+        title: "Building an Accounting Ledger You Can Trust",
         date: "2024-11-03",
         year: 2024,
         summary:
-            "Translating Finance & Banking accounting invariants into PostgreSQL schemas: hierarchical Charts of Accounts, integer minor units, deferred balance constraint triggers, and reversing entries.",
-        readingTime: "8 min read",
+            "How my finance degree shapes the way I store money: every entry balances, and nothing is ever deleted.",
+        readingTime: "3 min read",
         blocks: [
             {
                 type: "paragraph",
-                text: "Coming from a Finance and Banking degree into backend systems engineering makes one flaw jump off the screen instantly: financial tables storing monetary totals as mutable floating-point columns. In an HR accounting engine processing more than 1,000 daily journal entries, floating-point rounding drift or an unbalanced partial write turns payroll reconciliation and tax audits into forensic nightmares.",
+                text: "I studied Finance and Banking, so one mistake stands out to me: storing money as decimal floats that anyone can overwrite. In a system with more than 1,000 journal entries a day, small rounding errors become big problems.",
             },
             {
                 type: "paragraph",
-                text: "Double-entry bookkeeping solves this at the data-model level. Every financial event moves value between at least two accounts, and total debits must strictly equal total credits within every atomic transaction. Money is never overwritten—it flows along an auditable, self-verifying graph.",
+                text: "Double-entry bookkeeping solves this. Every payment moves money between at least two accounts, and both sides must be equal. Nothing is overwritten, so every number can be traced.",
             },
             {
                 type: "heading",
-                text: "Relational Ledger Schema & Deferred Balancing Trigger",
+                text: "Let the database check the balance",
             },
             {
                 type: "code",
                 language: "sql",
                 filename: "ledger_schema.sql",
                 caption:
-                    "Immutable double-entry schema with integer minor units and a deferred PostgreSQL commit-time balance invariant.",
+                    "PostgreSQL refuses to save entries that do not balance.",
                 content: `CREATE TABLE accounts (
     id         BIGSERIAL PRIMARY KEY,
     code       VARCHAR(32) UNIQUE NOT NULL,
@@ -1092,53 +1092,53 @@ CREATE CONSTRAINT TRIGGER trg_assert_journal_balanced
             },
             {
                 type: "heading",
-                text: "Hierarchical Chart of Accounts Rollups",
+                text: "Accounts inside accounts",
             },
             {
                 type: "paragraph",
-                text: "Because organizations define arbitrary parent-child account trees (for example Operating Expenses -> Payroll -> Engineering Salaries), recursive Common Table Expressions (WITH RECURSIVE) allow generating accurate balance sheets and departmental trial balances directly in PostgreSQL without hardcoding account levels.",
+                text: "Every company groups its accounts in its own way, for example Expenses, then Payroll, then Salaries. A recursive SQL query can add up any level, so reports work without fixed account levels.",
             },
             {
                 type: "list",
                 items: [
-                    "Store monetary values in integer minor units (paisa/cents) or exact NUMERIC(18, 4) for compound jurisdiction tax calculations—never IEEE 754 float.",
-                    "Forbid UPDATE and DELETE on posted journal rows; fix human or upstream errors strictly via linked reversing journal entries (reverses_id).",
-                    "Enforce unique idempotency_key constraints so retried banking webhooks cannot double-post a disbursement.",
+                    "Store money as whole numbers (paisa or cents) or exact decimals. Never use floats.",
+                    "Never edit or delete a posted entry. Fix a mistake with a new, opposite entry.",
+                    "Give each payment a unique key, so a repeated bank message cannot pay twice.",
                 ],
             },
             {
                 type: "quote",
-                text: "When your database refuses to commit an unbalanced transaction, financial reconciliation becomes a continuous invariant instead of a monthly rescue operation.",
+                text: "When the database rejects a wrong balance, the books stay correct every day, not only at month end.",
             },
         ],
     },
     {
         slug: "immutable-customer-wallets-concurrency-and-reconciliation",
-        title: "Preventing Double-Spend: Append-Only Wallets, Row Locking & Idempotency Keys",
+        title: "How to Stop Money Being Spent Twice",
         date: "2024-07-19",
         year: 2024,
         summary:
-            "Why naive balance updates fail under concurrent requests—and how append-only wallet ledgers, deterministic lock ordering, idempotency keys, and reconciliation jobs guarantee exact balances.",
-        readingTime: "7 min read",
+            "Two withdrawals at the same moment can break a wallet. Here is how locks, unique keys, and a full history prevent it.",
+        readingTime: "3 min read",
         blocks: [
             {
                 type: "paragraph",
-                text: "Updating a wallets.balance column in place works flawlessly in single-user local tests and breaks catastrophically under concurrent production traffic. When two withdrawal requests arrive within the same millisecond—via a double-tap or retried webhook—both read the same initial balance, both pass the sufficient-funds check, and both commit a deduction, driving the wallet negative while erasing all forensic evidence of the race.",
+                text: "A wallet that only updates its balance works fine in tests. In real life, a user may tap twice. Both requests see the same balance, both pass, and the wallet goes below zero with no record of why.",
             },
             {
                 type: "heading",
-                text: "Serialized Row Locking & Deterministic Deadlock Prevention",
+                text: "One change at a time",
             },
             {
                 type: "paragraph",
-                text: "To guarantee linearizable mutations per wallet without throttling the entire database, lock the target wallet row inside a short transaction using SELECT ... FOR UPDATE, check the idempotency ledger first, verify available funds, append an immutable ledger entry, and update the cached balance checkpoint atomically. For wallet-to-wallet transfers, always acquire row locks in deterministic ascending wallet_id order so simultaneous A->B and B->A transfers can never deadlock.",
+                text: "The fix is to lock one wallet for a very short time. Check if this request was already done, check the balance, save the entry, then update the balance, all as one step. For transfers, always lock the lower wallet ID first, so two transfers never block each other.",
             },
             {
                 type: "code",
                 language: "python",
                 filename: "wallet_service.py",
                 caption:
-                    "Atomic, idempotent wallet debit with row-level serialization and append-only audit entry.",
+                    "A safe withdrawal: locked, never repeated, and always recorded.",
                 content: `from django.db import transaction
 
 class InsufficientFundsError(Exception):
@@ -1183,18 +1183,18 @@ def debit_wallet(
             },
             {
                 type: "heading",
-                text: "Continuous Ledger-vs-Checkpoint Reconciliation",
+                text: "Check it every night",
             },
             {
                 type: "paragraph",
-                text: "The cached_balance_minor column exists strictly for fast reads and lock serialization—the append-only WalletLedgerEntry table remains the sole source of truth. A scheduled reconciliation audit compares SUM(delta_minor) against cached_balance_minor across active wallets every night, alerting immediately if any discrepancy ever reaches a single minor unit.",
+                text: "The saved balance is only for speed. The history of entries is the truth. Every night, a job adds up the history and compares it with the balance. A difference of even one paisa sends an alert.",
             },
             {
                 type: "code",
                 language: "sql",
                 filename: "reconcile_wallets.sql",
                 caption:
-                    "Reconciliation invariant query flagging any drift between immutable ledger sums and cached checkpoints.",
+                    "Finds any wallet where the history and the balance do not match.",
                 content: `SELECT
     w.id AS wallet_id,
     w.cached_balance_minor,
@@ -1208,31 +1208,31 @@ HAVING w.cached_balance_minor <> COALESCE(SUM(e.delta_minor), 0);`,
     },
     {
         slug: "high-concurrency-inventory-and-rbac-architecture",
-        title: "Multi-Warehouse Inventory Consistency & Granular RBAC in Enterprise Backends",
+        title: "Never Selling Stock You Do Not Have",
         date: "2024-03-11",
         year: 2024,
         summary:
-            "Preventing overselling across 200+ product variants and multiple warehouses with atomic conditional stock updates, reservation holds, and Redis-cached capability RBAC.",
-        readingTime: "7 min read",
+            "How to keep stock correct across many warehouses with 200+ product variants, and give each person the right access.",
+        readingTime: "3 min read",
         blocks: [
             {
                 type: "paragraph",
-                text: "Enterprise inventory platforms managing hundreds of product variants across multiple warehouses confront two classic backend failure modes: overselling scarce stock during flash checkouts, and authorization creep where ad-hoc if user.is_staff checks fail to enforce module-level separation across warehouse managers, accountants, and support agents.",
+                text: "Stock systems with many warehouses have two common problems: selling the same item twice when it is busy, and giving staff more access than they need.",
             },
             {
                 type: "heading",
-                text: "Atomic Conditional Reservation Over Naive Read-Modify-Write",
+                text: "Reserve stock in one step",
             },
             {
                 type: "paragraph",
-                text: "Reading stock_qty into Python, verifying stock_qty >= requested, and issuing an UPDATE leaves a classic time-of-check to time-of-use (TOCTOU) window. Pushing the invariant straight into an atomic conditional PostgreSQL UPDATE—paired with short-lived reservation rows that expire cleanly if checkout abandons—guarantees stock can never drop below zero even under heavy concurrent load.",
+                text: "If the code reads the stock and then updates it, another order can get in between. So I do both in one database step: reduce the stock only if there is enough. The item is held for a short time and returns if the customer does not pay.",
             },
             {
                 type: "code",
                 language: "sql",
                 filename: "reserve_inventory.sql",
                 caption:
-                    "Atomic single-statement stock reservation preventing overselling without long table locks.",
+                    "Checks and reserves the stock in a single SQL query.",
                 content: `WITH reserved AS (
     UPDATE warehouse_stock
        SET available_qty = available_qty - $3,
@@ -1252,18 +1252,18 @@ RETURNING id;`,
             },
             {
                 type: "heading",
-                text: "Capability-Based RBAC with Versioned Redis Caching",
+                text: "Give access by task",
             },
             {
                 type: "paragraph",
-                text: "Checking nested role-permission-module joins on every single REST API request adds unnecessary relational overhead. Modeling authorization around explicit capabilities (such as inventory.stock.adjust or hrms.payroll.approve) and caching each user's resolved capability set in Redis—keyed with a monotonic permissions_version counter incremented whenever an admin modifies a role—delivers O(1) authorization checks with instant revocation.",
+                text: "I do not only ask “is this person staff?” I ask “can this person change stock?” The answer is kept in Redis for speed. When an admin changes a role, the version number changes, so the new access works at once.",
             },
             {
                 type: "code",
                 language: "python",
                 filename: "rbac_guard.py",
                 caption:
-                    "O(1) capability-based RBAC decorator backed by version-invalidated Redis permission sets.",
+                    "Checks one permission, using a cached list that updates when a role changes.",
                 content: `from functools import wraps
 from django.core.cache import cache
 from rest_framework.exceptions import PermissionDenied
@@ -1295,9 +1295,9 @@ def require_capability(capability: str):
             {
                 type: "list",
                 items: [
-                    "Separate available_qty, reserved_qty, and committed_qty so abandoned carts never permanently lock sellable warehouse inventory.",
-                    "Version permission cache keys on user.permissions_version instead of relying on TTL expiration—revoking a role takes effect on the very next request.",
-                    "Record every manual stock adjustment with actor_id, warehouse_id, and reason_code for full inventory auditability.",
+                    "Keep available, reserved, and sold stock as separate numbers.",
+                    "When a role is removed, block access on the very next request.",
+                    "Record who changed the stock, where, and why.",
                 ],
             },
         ],

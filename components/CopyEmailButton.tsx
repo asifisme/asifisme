@@ -55,7 +55,7 @@ export function CopyEmailButton({ email }: CopyEmailButtonProps) {
                     ? "Email address copied to clipboard"
                     : `Copy ${email} to clipboard`
             }
-            className="ml-2 inline-flex min-h-[34px] cursor-pointer items-center px-1 font-serif text-xs tracking-[0.06em] text-[var(--ink-muted)] transition-colors duration-200 hover:text-[var(--ink-bright)] sm:min-h-0 sm:px-0"
+            className="ml-2 inline-flex min-h-[34px] cursor-pointer items-center px-1 font-serif text-xs tracking-[0.06em] text-[var(--ink-muted)] transition-colors duration-200 hover:text-[var(--ink-bright)] sm:pointer-fine:min-h-0 sm:px-0"
         >
             <span aria-live="polite">{copied ? "[copied]" : "[copy]"}</span>
         </button>

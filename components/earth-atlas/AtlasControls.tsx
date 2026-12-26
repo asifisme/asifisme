@@ -2,30 +2,24 @@
 
 import { useState, type RefObject } from "react";
 import { useAmbientAudio } from "@/components/AmbientAudioProvider";
-import {
-    ATLAS_SOURCES,
-    OSM_CREDIT,
-    PRIVACY_NOTE,
-    type AtlasSourceId,
-} from "@/lib/earth-atlas/sources";
+import { PRIVACY_NOTE } from "@/lib/earth-atlas/sources";
 import type { AtlasView } from "@/lib/earth-atlas/style";
-import { ALTITUDE_LEVELS } from "@/lib/earth-atlas/view";
+import type { AltitudeLevel } from "@/lib/earth-atlas/view";
+import type { AtlasWorld } from "@/lib/earth-atlas/worlds";
 import { cn } from "@/lib/utils";
 
-const VIEWS: readonly { id: AtlasView; label: string }[] = [
-    { id: "satellite", label: "Satellite" },
-    { id: "atlas", label: "Atlas" },
-    { id: "night", label: "Night" },
-];
-
 export function TopBar({
+    world,
     view,
     onView,
     onLeave,
+    onCross,
 }: {
+    world: AtlasWorld;
     view: AtlasView;
     onView(view: AtlasView): void;
     onLeave(): void;
+    onCross(): void;
 }) {
     const { isPlaying, trackTitle, toggle } = useAmbientAudio();
     return (
@@ -43,12 +37,19 @@ export function TopBar({
                 </span>
             </button>
             <div className="atlas-control atlas-topright">
+                <button
+                    type="button"
+                    className="atlas-pill atlas-crossing atlas-wide"
+                    onClick={onCross}
+                >
+                    {world.crossing.label}
+                </button>
                 <div
                     role="group"
                     aria-label="Map view"
                     className="atlas-pill atlas-views"
                 >
-                    {VIEWS.map(({ id, label }) => (
+                    {world.views.map(({ id, label }) => (
                         <button
                             key={id}
                             type="button"
@@ -84,11 +85,13 @@ export function TopBar({
 }
 
 export function Altimeter({
+    levels,
     level,
     markerRef,
     onLevel,
     onZoom,
 }: {
+    levels: readonly AltitudeLevel[];
     level: number;
     markerRef: RefObject<HTMLSpanElement | null>;
     onLevel(index: number): void;
@@ -112,7 +115,7 @@ export function Altimeter({
                 onClick={() => setExpanded((open) => !open)}
             >
                 <span className="sr-only">Altitude: </span>
-                {ALTITUDE_LEVELS[level].name}
+                {levels[level].name}
             </button>
             <div id="atlas-levels" className="atlas-levels">
                 <button
@@ -129,7 +132,7 @@ export function Altimeter({
                         className="atlas-marker"
                     />
                     <ol>
-                        {ALTITUDE_LEVELS.map(({ name }, index) => (
+                        {levels.map(({ name }, index) => (
                             <li key={name}>
                                 <button
                                     type="button"
@@ -201,17 +204,13 @@ export function Readout({
     );
 }
 
-const CREDITS_BY_VIEW: Record<AtlasView, readonly AtlasSourceId[]> = {
-    satellite: ["map", "orbit", "region", "terrain"],
-    atlas: ["map", "terrain"],
-    night: ["map", "night", "region", "terrain"],
-};
-
 export function Credits({
+    world,
     view,
     open,
     onToggle,
 }: {
+    world: AtlasWorld;
     view: AtlasView;
     open: boolean;
     onToggle(): void;
@@ -225,25 +224,21 @@ export function Credits({
                     className="atlas-panel atlas-credits-panel"
                 >
                     <div className="atlas-scroll" data-atlas-scroll>
-                        {(Object.keys(ATLAS_SOURCES) as AtlasSourceId[]).map(
-                            (id) => (
-                                <p key={id}>
-                                    {ATLAS_SOURCES[id].credit.full}{" "}
-                                    {ATLAS_SOURCES[id].credit.links.map(
-                                        (link) => (
-                                            <a
-                                                key={link.href}
-                                                href={link.href}
-                                                target="_blank"
-                                                rel="noreferrer"
-                                            >
-                                                {link.label}
-                                            </a>
-                                        )
-                                    )}
-                                </p>
-                            )
-                        )}
+                        {world.allCredits.map((credit) => (
+                            <p key={credit.full}>
+                                {credit.full}{" "}
+                                {credit.links.map((link) => (
+                                    <a
+                                        key={link.href}
+                                        href={link.href}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                    >
+                                        {link.label}
+                                    </a>
+                                ))}
+                            </p>
+                        ))}
                         <p>
                             Drawn with{" "}
                             <a
@@ -266,19 +261,19 @@ export function Credits({
                 </section>
             )}
             <div className="atlas-credits">
-                <a href={OSM_CREDIT.href} target="_blank" rel="noreferrer">
-                    {OSM_CREDIT.label}
+                <a href={world.lead.href} target="_blank" rel="noreferrer">
+                    {world.lead.label}
                 </a>
-                {CREDITS_BY_VIEW[view].map((id) => (
+                {world.credits(view).map((credit) => (
                     <a
-                        key={id}
-                        href={ATLAS_SOURCES[id].credit.href}
+                        key={credit.short}
+                        href={credit.href}
                         target="_blank"
                         rel="noreferrer"
                         className="atlas-wide"
                     >
-                        {ATLAS_SOURCES[id].credit.short}
-                        {id === "night" && " (2016 composite)"}
+                        {credit.short}
+                        {credit.note}
                     </a>
                 ))}
                 <button

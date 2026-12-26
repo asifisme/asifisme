@@ -15,7 +15,7 @@ export const JOURNEY_CHAPTERS: readonly JourneyChapter[] = [
         label: "About",
         href: "/about/",
         closingReflection:
-            "Now that we've met, step into the systems and ventures I've built.",
+            "Next, see what I have built.",
     },
     {
         slug: "work",
@@ -23,7 +23,7 @@ export const JOURNEY_CHAPTERS: readonly JourneyChapter[] = [
         label: "Work",
         href: "/work/",
         closingReflection:
-            "Behind every production system are architectural tradeoffs written down in Thoughts.",
+            "Next, read what I learned while building.",
     },
     {
         slug: "thoughts",
@@ -31,7 +31,7 @@ export const JOURNEY_CHAPTERS: readonly JourneyChapter[] = [
         label: "Thoughts",
         href: "/thoughts/",
         closingReflection:
-            "Thank you for reading deeply—explore the Archive or Resume next.",
+            "Next, see my journey so far.",
     },
     {
         slug: "archive",
@@ -39,7 +39,7 @@ export const JOURNEY_CHAPTERS: readonly JourneyChapter[] = [
         label: "Archive",
         href: "/archive/",
         closingReflection:
-            "One final leaf remains—view the print-ready Resume ahead.",
+            "One page left: my resume.",
     },
     {
         slug: "resume",
@@ -47,7 +47,7 @@ export const JOURNEY_CHAPTERS: readonly JourneyChapter[] = [
         label: "Resume",
         href: "/resume/",
         closingReflection:
-            "Thank you for completing the journey—my inbox is always open.",
+            "Thank you for reading. My inbox is always open.",
     },
 ] as const;
 
@@ -158,16 +158,16 @@ export function subscribeJourney(callback: () => void): () => void {
 }
 
 export function getGreetingServerSnapshot(): string {
-    return "Welcome, traveler";
+    return "Welcome";
 }
 
 export function getGreetingSnapshot(): string {
-    if (typeof window === "undefined") return "Welcome, traveler";
+    if (typeof window === "undefined") return "Welcome";
     const hour = new Date().getHours();
-    if (hour >= 5 && hour < 12) return "Good morning, traveler";
-    if (hour >= 12 && hour < 17) return "Good afternoon, traveler";
-    if (hour >= 17 && hour < 22) return "Good evening, traveler";
-    return "Quiet night, traveler";
+    if (hour >= 5 && hour < 12) return "Good morning";
+    if (hour >= 12 && hour < 17) return "Good afternoon";
+    if (hour >= 17 && hour < 22) return "Good evening";
+    return "Hello";
 }
 
 export function subscribeGreeting(): () => void {

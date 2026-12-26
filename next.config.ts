@@ -23,6 +23,8 @@ function resolveBuildId(): string {
 }
 
 const nextConfig: NextConfig = {
+    // The idle badge sat on top of the Mission button; errors still appear
+    devIndicators: false,
     output: "export",
     ...(basePath ? { basePath, assetPrefix: basePath } : {}),
     env: {

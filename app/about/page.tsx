@@ -1,33 +1,37 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { ChapterLayout } from "@/components/ChapterLayout";
 import { CopyEmailButton } from "@/components/CopyEmailButton";
 import { JsonLd } from "@/components/JsonLd";
+import { Portrait } from "@/components/Portrait";
+import {
+    LabelledRows,
+    OutsideLink,
+    PageSection,
+} from "@/components/PageSection";
 import {
     certifications,
     education,
-    interests,
+    keyFacts,
+    selectedWork,
+    services,
     skillGroups,
     workshops,
 } from "@/lib/profile-data";
 import { buildBreadcrumbJsonLd, buildPageMetadata } from "@/lib/seo";
 import { siteConfig } from "@/lib/site-config";
-import portraitImg from "@/public/asif.jpeg";
 
 export const metadata: Metadata = buildPageMetadata({
-    title: "About — Tech Founder, AI Agents & Full-Stack Engineer",
+    title: "About",
     description:
-        "Meet Asif Faisal — Co-Founder of CloudSnow, Full-Stack & AI Agents Software Engineer, and Finance & Banking graduate building agentic workflows, SaaS platforms, and financial systems.",
+        "Meet Asif Faisal: Co-Founder of CloudSnow, full-stack programmer, and Finance and Banking graduate, based in Uttara, Dhaka.",
     path: "/about/",
     ogType: "profile",
     keywords: [
         "About Asif Faisal",
         "CloudSnow Co-Founder",
         "AI Agents Developer",
-        "Finance and Banking Software Engineer",
-        "JUST Alumni Developer",
-        "Full-Stack Engineer Bangladesh",
+        "Full-Stack Programmer Bangladesh",
     ],
 });
 
@@ -56,298 +60,202 @@ export default function AboutPage() {
             next={{ label: "Work", roman: "II", href: "/work/" }}
         >
             <JsonLd data={aboutJsonLd} />
-            {/* Opening Narrative with Floated Monochrome Portrait & Two-Line Drop Cap */}
             <section
                 aria-label="Biography"
-                className="flow-root text-[1.15rem] leading-[1.76] sm:text-[1.22rem]"
+                className="grid items-center gap-x-9 gap-y-5 text-[1.15rem] leading-[1.68] sm:grid-cols-[15.625rem_1fr] short:grid-cols-[10rem_1fr] short:items-start sm:text-[1.2rem]"
             >
-                <figure className="mx-auto mb-6 aspect-square w-[156px] overflow-hidden rounded-sm border border-[var(--border)] shadow-[0_12px_36px_rgba(0,0,0,0.75)] ring-1 ring-[var(--foreground)]/10 sm:float-left sm:mx-0 sm:mt-1.5 sm:mr-6 sm:mb-2 sm:w-[168px]">
-                    <Image
-                        src={portraitImg}
-                        alt="Portrait of Asif Faisal"
-                        width={336}
-                        height={336}
-                        priority
-                        unoptimized
-                        className="h-full w-full object-cover object-top grayscale contrast-[1.04] brightness-[0.88]"
-                    />
-                </figure>
-
-                <p className="drop-cap mb-6">
-                    Hey! I&apos;m Asif Faisal, a programmer, entrepreneur, and
-                    Finance &amp; Banking graduate from Jashore University of
-                    Science and Technology (JUST), based in Uttara, Dhaka,
-                    Bangladesh. I build resilient web platforms, distributed
-                    backend services, and financial systems designed for
-                    clarity, integrity, and lasting value.
-                </p>
-
-                <p className="mb-6">
-                    Alongside my software engineering career, I co-founded and
-                    remotely manage{" "}
-                    <a
-                        href="https://cloudsnow.ca"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="editorial-link font-medium"
-                    >
-                        CloudSnow
-                    </a>
-                    , a Canada-based software development and technology
-                    solutions company focused on AI agents, business automation,
-                    SaaS platforms, e-commerce solutions, and digital
-                    transformation. Across my{" "}
-                    <Link href="/work/" className="editorial-link">
-                        production work
-                    </Link>{" "}
-                    at CloudSnow, Exoveon Ltd., and Miicon Solutions, I have
-                    delivered double-entry accounting ledgers, bilingual
-                    government leasing portals, healthcare mobile APIs and CRMs,
-                    multi-tenant SaaS commerce suites, and telecom analytics
-                    workspaces.
-                </p>
-
-                <p className="mb-6">
-                    A major chapter of my engineering work focuses on{" "}
-                    <strong className="font-semibold">
-                        AI &amp; AI Agents development
-                    </strong>
-                    . My path into agentic systems grew directly out of
-                    production backend engineering—starting with asynchronous
-                    Llama and NLP customer-feedback triage pipelines and
-                    evolving into multi-step, tool-calling AI agents and
-                    business automation workflows at CloudSnow. Rather than
-                    shipping fragile prompt wrappers, I architect AI agents like
-                    distributed backend services: enforcing typed JSON-schema
-                    tool contracts, bounded state machines, tenant-scoped RAG
-                    retrieval, async queue isolation, and confidence-gated
-                    human-in-the-loop escalation so autonomous workflows remain
-                    auditable and safe around real customer and financial data.
-                </p>
-
-                <p className="mb-6">
-                    Combining Finance and Banking with systems engineering also
-                    keeps me close to teaching and community building. In 2025,
-                    I facilitated a two-day{" "}
-                    <strong className="font-semibold">
-                        FinTech Workshop for 30+ MBA students
-                    </strong>{" "}
-                    at JUST&apos;s Department of Finance and Banking, exploring
-                    digital ledger financial services and technology-driven
-                    financial transformation. I am also helping build{" "}
-                    <strong className="font-semibold">
-                        Startup School JUST
-                    </strong>{" "}
-                    for my alma mater&apos;s entrepreneurship community.
-                </p>
-
-                <p>
-                    Day to day, I reach for Python, Django, FastAPI, TypeScript,
-                    React, and Next.js while exploring Rust, Go, and MCP agent
-                    tooling for performance-sensitive services. You can inspect
-                    my code on{" "}
-                    <a
-                        href="https://github.com/asifisme"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="editorial-link"
-                    >
-                        GitHub
-                    </a>
-                    , connect on{" "}
-                    <a
-                        href="https://www.linkedin.com/in/asifisme"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="editorial-link"
-                    >
-                        LinkedIn
-                    </a>
-                    , read architectural deep-dives in{" "}
-                    <Link href="/thoughts/" className="editorial-link">
-                        Thoughts
-                    </Link>
-                    , or view my print-ready{" "}
-                    <Link href="/resume/" className="editorial-link">
-                        Resume
-                    </Link>
-                    .
-                </p>
-            </section>
-
-            {/* Craft & Tools */}
-            <section
-                aria-labelledby="tools-craft-heading"
-                className="mt-14 border-t border-[var(--rule)] pt-10"
-            >
-                <h2
-                    id="tools-craft-heading"
-                    className="mb-6 font-serif text-sm tracking-[0.16em] uppercase text-[var(--ink-muted)]"
-                >
-                    Tools &amp; Craft
-                </h2>
-
-                <dl className="space-y-4 text-[1.08rem] leading-[1.68] sm:text-[1.14rem]">
-                    {skillGroups.map((group) => (
-                        <div
-                            key={group.category}
-                            className="grid grid-cols-1 gap-1 sm:grid-cols-[170px_1fr] sm:gap-5"
+                <Portrait className="mx-auto w-[13.125rem] sm:w-full" />
+                <div className="space-y-4">
+                    <p className="text-[1.35rem] leading-[1.45] text-[var(--foreground)] sm:text-[1.5rem]">
+                        I&apos;m Asif, a full-stack programmer and{" "}
+                        <span className="whitespace-nowrap">Co-Founder</span> of{" "}
+                        <OutsideLink href="https://cloudsnow.ca">
+                            CloudSnow
+                        </OutsideLink>
+                        , a software company based in Canada.
+                    </p>
+                    <p>
+                        I studied Finance and Banking before I became a
+                        programmer, so I understand both the code and the
+                        business behind it.
+                    </p>
+                    <p>
+                        I work from Uttara, Dhaka, with clients in Bangladesh
+                        and abroad.
+                    </p>
+                    <div className="flex flex-wrap gap-3 pt-1">
+                        <a
+                            href={`mailto:${siteConfig.email}`}
+                            className="action is-main"
                         >
-                            <dt className="font-serif font-medium italic">
-                                {group.category}
-                            </dt>
-                            <dd className="font-serif">
-                                {group.items.join(", ")}
-                            </dd>
-                        </div>
-                    ))}
-                </dl>
-            </section>
-
-            {/* Teaching & Workshops */}
-            <section
-                aria-labelledby="teaching-workshops-heading"
-                className="mt-14 border-t border-[var(--rule)] pt-10"
-            >
-                <h2
-                    id="teaching-workshops-heading"
-                    className="mb-6 font-serif text-sm tracking-[0.16em] uppercase text-[var(--ink-muted)]"
-                >
-                    Teaching &amp; Workshops
-                </h2>
-
-                <div className="space-y-5 text-[1.08rem] leading-[1.68] sm:text-[1.14rem]">
-                    {workshops.map((workshop) => (
-                        <article key={workshop.title}>
-                            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                                <h3 className="font-serif font-medium">
-                                    {workshop.title}
-                                </h3>
-                                <span className="font-serif text-sm text-[var(--ink-muted)]">
-                                    {workshop.period}
-                                </span>
-                            </div>
-                            <p className="font-serif italic text-[var(--ink-muted)]">
-                                {workshop.organization} · {workshop.location}
-                            </p>
-                            <p className="mt-2">{workshop.summary}</p>
-                        </article>
-                    ))}
+                            Email me
+                        </a>
+                        <Link href="/work/" className="action">
+                            See my work
+                        </Link>
+                    </div>
                 </div>
             </section>
 
-            {/* Education & Credentials */}
-            <section
-                aria-labelledby="education-credentials-heading"
-                className="mt-14 border-t border-[var(--rule)] pt-10"
+            <dl
+                aria-label="Key facts"
+                className="mt-10 grid grid-cols-3 gap-x-4 border-y border-[var(--rule)] py-7 text-center sm:mt-12"
             >
-                <h2
-                    id="education-credentials-heading"
-                    className="mb-6 font-serif text-sm tracking-[0.16em] uppercase text-[var(--ink-muted)]"
-                >
-                    Education &amp; Certifications
-                </h2>
+                {keyFacts.map((fact) => (
+                    <div
+                        key={fact.label}
+                        className="flex flex-col-reverse justify-end"
+                    >
+                        <dt className="mx-auto mt-1.5 max-w-[19ch] text-[0.98rem] leading-snug text-[var(--ink)]">
+                            {fact.label}
+                        </dt>
+                        <dd className="font-serif text-[2.2rem] leading-none text-[var(--foreground)] sm:text-[2.9rem]">
+                            {fact.value}
+                        </dd>
+                    </div>
+                ))}
+            </dl>
 
-                <div className="space-y-6 text-[1.08rem] leading-[1.68] sm:text-[1.14rem]">
+            <div className="mt-12">
+                <PageSection id="services-heading" title="What I Do" first>
+                    <dl className="grid gap-x-8 gap-y-6 sm:grid-cols-3">
+                        {services.map((service) => (
+                            <div key={service.label}>
+                                <dt className="font-serif text-[1.25rem] text-[var(--foreground)]">
+                                    {service.label}
+                                </dt>
+                                <dd className="mt-1 text-[1.06rem] leading-[1.55]">
+                                    {service.value}
+                                </dd>
+                            </div>
+                        ))}
+                    </dl>
+                </PageSection>
+            </div>
+
+            <PageSection id="projects-heading" title="Recent Projects">
+                <ul className="space-y-4 text-[1.08rem] leading-[1.5] sm:text-[1.14rem]">
+                    {selectedWork
+                        .filter((project) => project.featured)
+                        .slice(0, 4)
+                        .map((project) => (
+                            <li key={project.id}>
+                                <span className="text-[var(--foreground)]">
+                                    {project.title}
+                                </span>
+                                <span className="mt-0.5 block text-[0.98rem] text-[var(--ink-muted)]">
+                                    {project.context}
+                                </span>
+                            </li>
+                        ))}
+                </ul>
+                <p className="mt-6 text-[1.08rem]">
+                    <Link href="/work/" className="editorial-link">
+                        Read about each project
+                    </Link>
+                </p>
+            </PageSection>
+
+            <PageSection id="skills-heading" title="Skills">
+                <LabelledRows
+                    items={skillGroups.map((group) => ({
+                        label: group.category,
+                        value: group.items.join(", "),
+                    }))}
+                />
+            </PageSection>
+
+            <PageSection id="education-heading" title="Education">
+                <div className="space-y-6 text-[1.08rem] leading-[1.6] sm:text-[1.14rem]">
                     {education.map((item) => (
                         <div key={item.institution}>
                             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                                <h3 className="font-serif font-medium">
+                                <h3 className="font-serif font-medium text-[var(--foreground)]">
                                     {item.degree}
                                 </h3>
                                 <span className="font-serif text-sm text-[var(--ink-muted)]">
                                     {item.period}
                                 </span>
                             </div>
-                            <p className="font-serif italic text-[var(--ink-muted)]">
-                                {item.institution} · {item.location}
-                            </p>
+                            <p>{item.institution}</p>
                             {item.note && (
-                                <p className="mt-1 text-[0.98rem] text-[var(--ink-muted)]">
+                                <p className="text-[0.98rem] text-[var(--ink-muted)]">
                                     {item.note}
                                 </p>
                             )}
                         </div>
                     ))}
-
-                    <ul className="space-y-3.5 pt-2">
-                        {certifications.map((cert) => (
-                            <li key={cert.title} className="flex gap-3">
-                                <span
-                                    aria-hidden="true"
-                                    className="select-none text-[var(--ink-muted)]"
-                                >
-                                    —
-                                </span>
-                                <div>
-                                    {cert.href ? (
-                                        <a
-                                            href={cert.href}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="editorial-link font-medium"
-                                        >
-                                            {cert.title}
-                                        </a>
-                                    ) : (
-                                        <span className="font-medium">
-                                            {cert.title}
-                                        </span>
-                                    )}
-                                    <span className="text-[var(--ink-muted)]">
-                                        {" "}
-                                        · {cert.issuer}
-                                        {cert.period ? ` (${cert.period})` : ""}
-                                    </span>
-                                </div>
-                            </li>
-                        ))}
-                    </ul>
                 </div>
-            </section>
+            </PageSection>
 
-            {/* Beyond Code */}
-            <section
-                aria-labelledby="interests-heading"
-                className="mt-14 border-t border-[var(--rule)] pt-10"
-            >
-                <h2
-                    id="interests-heading"
-                    className="mb-6 font-serif text-sm tracking-[0.16em] uppercase text-[var(--ink-muted)]"
-                >
-                    Interests
-                </h2>
-
-                <dl className="space-y-3.5 text-[1.06rem] leading-[1.68] sm:text-[1.12rem]">
-                    {interests.map((interest) => (
-                        <div
-                            key={interest.title}
-                            className="grid grid-cols-1 gap-1 sm:grid-cols-[200px_1fr] sm:gap-5"
-                        >
-                            <dt className="font-serif font-medium italic">
-                                {interest.title}
-                            </dt>
-                            <dd>{interest.description}</dd>
+            <PageSection id="teaching-heading" title="Teaching">
+                {workshops.map((workshop) => (
+                    <div
+                        key={workshop.title}
+                        className="text-[1.08rem] leading-[1.6] sm:text-[1.14rem]"
+                    >
+                        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                            <h3 className="font-serif font-medium text-[var(--foreground)]">
+                                {workshop.title}
+                            </h3>
+                            <span className="font-serif text-sm text-[var(--ink-muted)]">
+                                {workshop.period}
+                            </span>
                         </div>
+                        <p>{workshop.summary}</p>
+                    </div>
+                ))}
+            </PageSection>
+
+            <PageSection id="certificates-heading" title="Certificates">
+                <ul className="space-y-4 text-[1.08rem] leading-[1.5] sm:text-[1.14rem]">
+                    {certifications.map((cert) => (
+                        <li key={cert.title}>
+                            {cert.href ? (
+                                <OutsideLink href={cert.href}>
+                                    {cert.title}
+                                </OutsideLink>
+                            ) : (
+                                <span className="text-[var(--foreground)]">
+                                    {cert.title}
+                                </span>
+                            )}
+                            <span className="mt-0.5 block text-[0.98rem] text-[var(--ink-muted)]">
+                                {cert.issuer}
+                            </span>
+                        </li>
                     ))}
-                </dl>
-            </section>
+                </ul>
+            </PageSection>
 
-            {/* Correspondence / Elsewhere */}
-            <section
-                aria-labelledby="elsewhere-heading"
-                className="mt-14 border-t border-[var(--rule)] pt-10"
-            >
-                <h2
-                    id="elsewhere-heading"
-                    className="mb-6 font-serif text-sm tracking-[0.16em] uppercase text-[var(--ink-muted)]"
-                >
-                    Elsewhere &amp; Correspondence
-                </h2>
-
+            <PageSection id="contact-heading" title="Contact">
+                <p className="text-[1.15rem] leading-[1.7] sm:text-[1.22rem]">
+                    Have a project or an idea? I would like to hear about it.
+                </p>
+                <div className="mt-5 mb-8 flex flex-wrap gap-3">
+                    <a
+                        href={`mailto:${siteConfig.email}`}
+                        className="action is-main"
+                    >
+                        Email me
+                    </a>
+                    <Link href="/resume/" className="action">
+                        See my resume
+                    </Link>
+                </div>
                 <ul className="space-y-3.5 text-[1.05rem] sm:text-[1.12rem]">
                     <li className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                        <span className="shrink-0 font-serif text-xs tracking-[0.14em] uppercase text-[var(--ink-muted)]">
+                        <span className="shrink-0 font-serif text-xs tracking-[0.14em] text-[var(--ink-muted)] uppercase">
+                            Based in
+                        </span>
+                        <span
+                            aria-hidden="true"
+                            className="toc-leader hidden opacity-45 sm:inline-block"
+                        />
+                        <span>{siteConfig.location}</span>
+                    </li>
+                    <li className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                        <span className="shrink-0 font-serif text-xs tracking-[0.14em] text-[var(--ink-muted)] uppercase">
                             Email
                         </span>
                         <span
@@ -370,25 +278,20 @@ export default function AboutPage() {
                             key={social.label}
                             className="flex flex-wrap items-baseline gap-x-3 gap-y-1"
                         >
-                            <span className="shrink-0 font-serif text-xs tracking-[0.14em] uppercase text-[var(--ink-muted)]">
+                            <span className="shrink-0 font-serif text-xs tracking-[0.14em] text-[var(--ink-muted)] uppercase">
                                 {social.label}
                             </span>
                             <span
                                 aria-hidden="true"
                                 className="toc-leader hidden opacity-45 sm:inline-block"
                             />
-                            <a
-                                href={social.href}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="editorial-link"
-                            >
+                            <OutsideLink href={social.href}>
                                 {social.display}
-                            </a>
+                            </OutsideLink>
                         </li>
                     ))}
                 </ul>
-            </section>
+            </PageSection>
         </ChapterLayout>
     );
 }

@@ -27,7 +27,7 @@ export function ChapterFooter({
         <footer
             className={cn(
                 "no-print mx-auto mt-16 w-full px-5 pb-28 sm:mt-24 sm:px-6 sm:pb-28",
-                wide ? "max-w-[728px]" : "max-w-[668px]",
+                wide ? "max-w-[45.5rem]" : "max-w-[41.75rem]",
             )}
         >
             <nav
@@ -77,7 +77,7 @@ export function ChapterFooter({
                         {prev && (
                             <Link
                                 href={prev.href}
-                                className="group inline-flex items-baseline gap-2 font-serif text-sm tracking-[0.09em] uppercase text-[var(--ink)] transition-colors hover:text-[var(--ink-bright)]"
+                                className="tap group inline-flex items-baseline gap-2 font-serif text-sm tracking-[0.09em] uppercase text-[var(--ink)] transition-colors hover:text-[var(--ink-bright)]"
                             >
                                 <span
                                     aria-hidden="true"
@@ -95,26 +95,26 @@ export function ChapterFooter({
                     <div className="flex flex-col items-center gap-2 text-center">
                         <Link
                             href="/"
-                            className="editorial-link inline-flex min-h-[40px] items-center px-3 font-serif text-sm tracking-[0.12em] uppercase sm:min-h-0 sm:px-0"
+                            className="editorial-link inline-flex min-h-[40px] items-center px-3 font-serif text-sm tracking-[0.12em] uppercase sm:pointer-fine:min-h-0 sm:pointer-fine:px-0"
                         >
                             Contents
                         </Link>
                         <div className="flex items-center gap-2.5 text-xs text-[var(--ink-muted)]">
                             <Link
                                 href="/archive/"
-                                className="inline-flex min-h-[36px] items-center px-1.5 font-serif tracking-[0.08em] transition-colors hover:text-[var(--ink-bright)] sm:min-h-0 sm:px-0"
+                                className="inline-flex min-h-[40px] min-w-[40px] pointer-fine:min-w-0 items-center justify-center px-1.5 font-serif tracking-[0.08em] transition-colors hover:text-[var(--ink-bright)] sm:pointer-fine:min-h-0 sm:pointer-fine:px-0"
                             >
                                 {siteConfig.edition}
                             </Link>
                             <span aria-hidden="true">·</span>
                             <ThemeToggle className="h-8 w-8 sm:h-7 sm:w-7" />
                         </div>
-                        <div className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 font-serif text-[11px] tracking-[0.11em] uppercase text-[var(--ink-muted)] sm:text-xs">
+                        <div className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 font-serif text-xs tracking-[0.11em] uppercase text-[var(--ink-muted)]">
                             <a
                                 href="https://github.com/asifisme"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="transition-colors hover:text-[var(--ink-bright)]"
+                                className="tap transition-colors hover:text-[var(--ink-bright)]"
                             >
                                 GitHub
                             </a>
@@ -125,7 +125,7 @@ export function ChapterFooter({
                                 href="https://www.linkedin.com/in/asifisme"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="transition-colors hover:text-[var(--ink-bright)]"
+                                className="tap transition-colors hover:text-[var(--ink-bright)]"
                             >
                                 LinkedIn
                             </a>
@@ -136,7 +136,7 @@ export function ChapterFooter({
                                 href="https://cloudsnow.ca"
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="transition-colors hover:text-[var(--ink-bright)]"
+                                className="tap transition-colors hover:text-[var(--ink-bright)]"
                             >
                                 CloudSnow
                             </a>
@@ -145,7 +145,7 @@ export function ChapterFooter({
                             </span>
                             <a
                                 href={`mailto:${siteConfig.email}`}
-                                className="transition-colors hover:text-[var(--ink-bright)]"
+                                className="tap transition-colors hover:text-[var(--ink-bright)]"
                             >
                                 Email
                             </a>
@@ -156,7 +156,7 @@ export function ChapterFooter({
                         {next && (
                             <Link
                                 href={next.href}
-                                className="group inline-flex items-baseline gap-2 font-serif text-sm tracking-[0.09em] uppercase text-[var(--ink)] transition-colors hover:text-[var(--ink-bright)]"
+                                className="tap group inline-flex items-baseline gap-2 font-serif text-sm tracking-[0.09em] uppercase text-[var(--ink)] transition-colors hover:text-[var(--ink-bright)]"
                             >
                                 <span>
                                     {next.roman} · {next.label}

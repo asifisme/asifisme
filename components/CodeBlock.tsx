@@ -85,7 +85,7 @@ export function CodeBlock({
                             <span className="h-2.5 w-2.5 rounded-full bg-[#ffbd2e]/70" />
                             <span className="h-2.5 w-2.5 rounded-full bg-[#27c93f]/70" />
                         </span>
-                        <span className="min-w-0 truncate font-mono text-[0.7rem] tracking-[0.05em] text-[#8a8377] sm:text-[0.72rem] sm:tracking-[0.06em]">
+                        <span className="min-w-0 truncate font-mono text-xs tracking-[0.05em] text-[#8a8377] sm:tracking-[0.06em]">
                             {filename ? (
                                 <>
                                     <span className="text-[#d1ba92]">
@@ -110,7 +110,7 @@ export function CodeBlock({
                         aria-label={
                             copied ? "Code copied" : "Copy code snippet"
                         }
-                        className="no-print inline-flex min-h-[30px] shrink-0 cursor-pointer items-center rounded px-2.5 py-1 font-mono text-[0.7rem] tracking-[0.06em] text-[#8a8377] transition-colors duration-150 hover:bg-[#24201b] hover:text-[#dec89e] active:bg-[#2e2923]"
+                        className="no-print inline-flex min-h-[30px] pointer-coarse:min-h-[40px] shrink-0 cursor-pointer items-center rounded px-2.5 py-1 font-mono text-xs tracking-[0.06em] text-[#8a8377] transition-colors duration-150 hover:bg-[#24201b] hover:text-[#dec89e] active:bg-[#2e2923]"
                     >
                         <span aria-live="polite">
                             {copied ? "Copied ✓" : "Copy"}

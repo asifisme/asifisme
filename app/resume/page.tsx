@@ -15,17 +15,16 @@ import { buildBreadcrumbJsonLd, buildPageMetadata } from "@/lib/seo";
 import { siteConfig } from "@/lib/site-config";
 
 export const metadata: Metadata = buildPageMetadata({
-    title: "Resume (CV) — AI Agents, Full-Stack Engineer & CloudSnow Co-Founder",
+    title: "Resume",
     description:
-        "Curriculum vitae of Asif Faisal — Co-Founder of CloudSnow and Full-Stack / Backend & AI Agents Engineer specializing in Python, Django, FastAPI, Rust, Go, Next.js, agentic workflows, multi-tenant SaaS, and financial platforms.",
+        "Resume of Asif Faisal, Co-Founder of CloudSnow and full-stack programmer: experience, projects, skills, and education.",
     path: "/resume/",
     ogType: "profile",
     keywords: [
         "Asif Faisal Resume",
         "Asif Faisal CV",
-        "AI Agents Engineer Resume",
-        "Full-Stack Software Developer Resume",
-        "Backend Engineer CV Python Django Rust",
+        "Full-Stack Programmer Resume",
+        "AI Agents Developer Resume",
     ],
 });
 
@@ -48,13 +47,12 @@ export default function ResumePage() {
             {/* On-screen print utility row */}
             <div className="no-print mb-10 flex flex-wrap items-center justify-between gap-4 border-y border-[var(--rule)] py-4">
                 <p className="font-serif text-sm italic text-[var(--ink-muted)]">
-                    Formatted for crisp A4 black-on-white printing via your
-                    browser&apos;s Print dialog.
+                    Ready to print or save as a PDF.
                 </p>
                 <PrintResumeButton />
             </div>
 
-            <article className="resume-sheet space-y-9 print:space-y-4">
+            <article className="resume-sheet space-y-9 print:space-y-2 print:leading-[1.3]">
                 {/* CV Masthead */}
                 <header className="border-b border-[var(--rule)] pb-6 print:pb-3">
                     <h2 className="font-display text-3xl leading-tight tracking-[0.06em] uppercase sm:text-4xl print:font-serif print:text-2xl print:font-bold print:tracking-[0.04em]">
@@ -105,7 +103,7 @@ export default function ResumePage() {
                     >
                         Summary
                     </h3>
-                    <p className="text-[1.08rem] leading-[1.72] print:text-[10pt] print:leading-[1.45]">
+                    <p className="text-[1.08rem] leading-[1.72] print:text-[10pt] print:leading-[1.35]">
                         {resumeSummary}
                     </p>
                 </section>
@@ -117,12 +115,12 @@ export default function ResumePage() {
                 >
                     <h3
                         id="cv-experience"
-                        className="mb-5 font-serif text-xs tracking-[0.16em] uppercase text-[var(--ink-muted)] print:mb-2 print:border-b print:border-[#cccccc] print:pb-0.5 print:text-[9pt] print:font-semibold"
+                        className="mb-5 font-serif text-xs tracking-[0.16em] uppercase text-[var(--ink-muted)] print:mb-1 print:border-b print:border-[#cccccc] print:pb-0.5 print:text-[9pt] print:font-semibold"
                     >
                         Experience
                     </h3>
 
-                    <div className="space-y-8 print:space-y-3.5">
+                    <div className="space-y-8 print:space-y-2">
                         {experiences.map((exp) => (
                             <div key={exp.id} className="print-avoid-break">
                                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
@@ -136,10 +134,10 @@ export default function ResumePage() {
                                         {exp.period}
                                     </span>
                                 </div>
-                                <p className="mb-2.5 font-serif text-sm italic text-[var(--ink-muted)] print:mb-1 print:text-[9.5pt]">
+                                <p className="mb-2.5 font-serif text-sm italic text-[var(--ink-muted)] print:mb-0.5 print:text-[9.5pt]">
                                     {exp.location}
                                 </p>
-                                <ul className="space-y-1.5 text-[1.02rem] leading-[1.64] print:space-y-0.5 print:text-[9.5pt] print:leading-[1.4]">
+                                <ul className="space-y-1.5 text-[1.02rem] leading-[1.64] print:space-y-0.5 print:text-[9.5pt] print:leading-[1.32]">
                                     {exp.highlights.map((bullet) => (
                                         <li
                                             key={bullet}
@@ -160,21 +158,21 @@ export default function ResumePage() {
                     </div>
                 </section>
 
-                {/* Selected Systems */}
+                {/* Projects */}
                 <section
                     aria-labelledby="cv-projects"
                     className="border-t border-[var(--rule)] pt-7 print:border-t-0 print:pt-1"
                 >
                     <h3
                         id="cv-projects"
-                        className="mb-5 font-serif text-xs tracking-[0.16em] uppercase text-[var(--ink-muted)] print:mb-2 print:border-b print:border-[#cccccc] print:pb-0.5 print:text-[9pt] print:font-semibold"
+                        className="mb-5 font-serif text-xs tracking-[0.16em] uppercase text-[var(--ink-muted)] print:mb-1 print:border-b print:border-[#cccccc] print:pb-0.5 print:text-[9pt] print:font-semibold"
                     >
-                        Selected Systems
+                        Projects
                     </h3>
 
-                    <div className="space-y-5 print:space-y-2">
+                    <div className="space-y-5 print:space-y-1.5">
                         {selectedWork
-                            .filter((project) => project.resumeFeatured)
+                            .filter((project) => project.featured)
                             .map((project) => (
                                 <div
                                     key={project.id}
@@ -186,12 +184,11 @@ export default function ResumePage() {
                                         </h4>
                                         <span className="font-serif text-xs text-[var(--ink-muted)] print:text-[9pt]">
                                             {project.stack
-                                                .slice(0, 5)
                                                 .join(" · ")}
                                         </span>
                                     </div>
-                                    <p className="mt-1 text-[1rem] leading-[1.62] print:mt-0.5 print:text-[9.5pt] print:leading-[1.4]">
-                                        {project.impact} {project.summary}
+                                    <p className="mt-1 text-[1rem] leading-[1.62] print:mt-0.5 print:text-[9.5pt] print:leading-[1.32]">
+                                        {project.summary}
                                     </p>
                                 </div>
                             ))}
@@ -205,12 +202,12 @@ export default function ResumePage() {
                 >
                     <h3
                         id="cv-skills"
-                        className="mb-4 font-serif text-xs tracking-[0.16em] uppercase text-[var(--ink-muted)] print:mb-2 print:border-b print:border-[#cccccc] print:pb-0.5 print:text-[9pt] print:font-semibold"
+                        className="mb-4 font-serif text-xs tracking-[0.16em] uppercase text-[var(--ink-muted)] print:mb-1 print:border-b print:border-[#cccccc] print:pb-0.5 print:text-[9pt] print:font-semibold"
                     >
-                        Technical Skills
+                        Skills
                     </h3>
 
-                    <dl className="space-y-2.5 text-[1.02rem] leading-[1.6] print:space-y-1 print:text-[9.5pt] print:leading-[1.4]">
+                    <dl className="space-y-2.5 text-[1.02rem] leading-[1.6] print:space-y-1 print:text-[9.5pt] print:leading-[1.32]">
                         {skillGroups.map((group) => (
                             <div
                                 key={group.category}
@@ -232,12 +229,12 @@ export default function ResumePage() {
                 >
                     <h3
                         id="cv-education"
-                        className="mb-4 font-serif text-xs tracking-[0.16em] uppercase text-[var(--ink-muted)] print:mb-2 print:border-b print:border-[#cccccc] print:pb-0.5 print:text-[9pt] print:font-semibold"
+                        className="mb-4 font-serif text-xs tracking-[0.16em] uppercase text-[var(--ink-muted)] print:mb-1 print:border-b print:border-[#cccccc] print:pb-0.5 print:text-[9pt] print:font-semibold"
                     >
-                        Education, Teaching &amp; Certifications
+                        Education and Certificates
                     </h3>
 
-                    <div className="space-y-4 print:space-y-2">
+                    <div className="space-y-4 print:space-y-1">
                         {education.map((item) => (
                             <div key={item.institution}>
                                 <div className="flex flex-wrap items-baseline justify-between gap-x-4">
@@ -264,17 +261,13 @@ export default function ResumePage() {
                                         {workshop.period}
                                     </span>
                                 </div>
-                                <p className="font-serif text-sm italic text-[var(--ink-muted)] print:text-[9.5pt]">
-                                    {workshop.organization} ·{" "}
-                                    {workshop.location}
-                                </p>
-                                <p className="mt-0.5 text-[0.98rem] leading-[1.58] print:text-[9.5pt] print:leading-[1.38]">
+                                <p className="mt-0.5 text-[0.98rem] leading-[1.58] print:text-[9.5pt] print:leading-[1.32]">
                                     {workshop.summary}
                                 </p>
                             </div>
                         ))}
 
-                        <ul className="space-y-1.5 pt-1 text-[1rem] leading-[1.6] print:space-y-0.5 print:text-[9.5pt] print:leading-[1.4]">
+                        <ul className="space-y-1.5 pt-1 text-[1rem] leading-[1.6] print:space-y-0.5 print:text-[9.5pt] print:leading-[1.32]">
                             {certifications.map((cert) => (
                                 <li key={cert.title} className="flex gap-2.5">
                                     <span

@@ -7,6 +7,22 @@ import {
     type VectorTileSource,
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
+import {
+    registerLunarProtocol,
+    warmLunarGround,
+} from "@/lib/earth-atlas/moon-ground";
+import {
+    APOLLO_SITES,
+    nearApollo,
+    SURFACE,
+} from "@/lib/earth-atlas/moon-sources";
+import {
+    buildMoonStyle,
+    MOON_LABELS,
+    MOON_OPEN_ZOOM,
+    readMoonNames,
+    setMoonViewPaint,
+} from "@/lib/earth-atlas/moon-style";
 import { ATLAS_SOURCES, type AtlasSourceId } from "@/lib/earth-atlas/sources";
 import {
     buildAtlasStyle,
@@ -26,10 +42,12 @@ import {
     greatCircle,
     MAX_PITCH,
     MAX_ZOOM,
+    MOON_LEVELS,
     orbitDiscRadius,
     wrapLon,
     zoomForDiscRadius,
     type AtlasCamera,
+    type WorldId,
 } from "@/lib/earth-atlas/view";
 
 // Bundled next to the library, so its version always matches the package.
@@ -52,6 +70,8 @@ export interface AtlasEvents {
     onDepart(): void;
     /** The camera came to rest. */
     onSettle(camera: AtlasCamera, spot: AtlasSpot): void;
+    /** One of the marked places was clicked. */
+    onPlace(id: string): void;
     /** Empty ground was clicked. */
     onGround(spot: AtlasSpot): void;
     /** The visitor took over; flights and drifting have already stopped. */
@@ -63,6 +83,7 @@ export interface AtlasEvents {
 
 export interface AtlasEngineOptions {
     container: HTMLElement;
+    world: WorldId;
     camera: AtlasCamera;
     view: AtlasView;
     reducedMotion: boolean;
@@ -71,7 +92,7 @@ export interface AtlasEngineOptions {
     events: AtlasEvents;
 }
 
-type SourceKey = AtlasSourceId | "relief" | "underpaint";
+type SourceKey = AtlasSourceId | "relief" | "underpaint" | "lunar";
 type AutoMotion = "none" | "spin" | "drift";
 
 const SPIN_DEG_PER_SEC = 1.5;
@@ -80,6 +101,8 @@ const SPIN_REST_LAT = 14;
 const IDLE_SPIN_AFTER_MS = 45_000;
 const ORBIT_CEILING = 3;
 const FAILURES_BEFORE_GIVING_UP = 3;
+/** MapLibre measures in Earth metres; the Moon is this much smaller. */
+const MOON_RELIEF_SCALE = 3.667;
 
 const wait = (ms: number) =>
     new Promise<void>((resolve) => window.setTimeout(resolve, ms));
@@ -88,6 +111,8 @@ export class AtlasEngine {
     private readonly map: GlobeMap;
     private readonly container: HTMLElement;
     private readonly events: AtlasEvents;
+    private readonly moon: boolean;
+    private readonly labels: readonly string[];
     private readonly reducedMotion: boolean;
     private readonly compact: boolean;
     private readonly abort = new AbortController();
@@ -123,6 +148,8 @@ export class AtlasEngine {
     constructor(options: AtlasEngineOptions) {
         this.container = options.container;
         this.events = options.events;
+        this.moon = options.world === "moon";
+        this.labels = this.moon ? MOON_LABELS : Object.keys(CLICKABLE_LABELS);
         this.reducedMotion = options.reducedMotion;
         this.view = options.view;
         this.terrainAllowed = !options.lite;
@@ -131,10 +158,13 @@ export class AtlasEngine {
         ).matches;
         const { camera } = options;
 
+        if (this.moon) registerLunarProtocol();
         // Throws GPUInitializationError when WebGL2 is unavailable.
         this.map = new GlobeMap({
             container: options.container,
-            style: buildAtlasStyle(options.view),
+            style: this.moon
+                ? buildMoonStyle(options.view)
+                : buildAtlasStyle(options.view),
             center: [camera.lon, camera.lat],
             zoom: camera.zoom,
             bearing: camera.bearing,
@@ -148,11 +178,10 @@ export class AtlasEngine {
             // Flights zoom all the way: cancelling would leave them no ground
             cancelPendingTileRequestsWhileZooming: false,
             locale: {
-                "Map.Title":
-                    "Earth. Arrow keys pan, plus and minus zoom, Shift with arrows rotates and tilts.",
+                "Map.Title": `${this.moon ? "The Moon" : "Earth"}. Arrow keys pan, plus and minus zoom, Shift with arrows rotates and tilts.`,
             },
         });
-        if (options.lite) {
+        if (options.lite && !this.moon) {
             this.map.on("style.load", () => {
                 this.map.setLayoutProperty(
                     "hillshade-relief",
@@ -162,6 +191,25 @@ export class AtlasEngine {
             });
         }
         this.listen();
+        if (this.moon) void this.nameTheMoon();
+    }
+
+    /** The gazetteer travels separately; without it the Moon is only silent. */
+    private async nameTheMoon(): Promise<void> {
+        try {
+            const [{ MOON_NAMES }] = await Promise.all([
+                import("@/lib/earth-atlas/moon-names"),
+                this.map.loaded() || this.map.isStyleLoaded()
+                    ? undefined
+                    : this.map.once("style.load"),
+            ]);
+            if (this.disposed) return;
+            (this.map.getSource("names") as GeoJSONSource | undefined)?.setData(
+                readMoonNames(MOON_NAMES)
+            );
+        } catch {
+            // Offline since: the landing sites still carry their names
+        }
     }
 
     // ------------------------------------------------------------------
@@ -174,12 +222,13 @@ export class AtlasEngine {
         while (!this.disposed) {
             // Whatever draws the ground at this height is what must be there
             const zoom = this.map.getZoom();
-            const base =
-                this.view === "atlas" || zoom > 13
-                    ? "map"
-                    : zoom > 7.5
-                      ? "region"
-                      : "orbit";
+            const base = this.moon
+                ? "lunar"
+                : this.view === "atlas" || zoom > 13
+                  ? "map"
+                  : zoom > 7.5
+                    ? "region"
+                    : "orbit";
             if (this.loaded.has(base) && this.map.isSourceLoaded(base)) {
                 return true;
             }
@@ -187,9 +236,14 @@ export class AtlasEngine {
             const late = performance.now() > deadline - timeoutMs * 0.6;
             if (late && this.loaded.has(base)) return true;
             if (performance.now() > deadline) {
-                return this.loaded.has("orbit") || this.loaded.has("map");
+                return ["orbit", "map", "lunar"].some((id) =>
+                    this.loaded.has(id)
+                );
             }
-            if (this.givenUp.has("map") && this.givenUp.has("orbit")) {
+            if (
+                this.givenUp.has("lunar") ||
+                (this.givenUp.has("map") && this.givenUp.has("orbit"))
+            ) {
                 return false;
             }
             await wait(60);
@@ -263,6 +317,8 @@ export class AtlasEngine {
         const id = ++this.flight;
         this.stopMotion();
         this.events.onDepart();
+        // The limit follows once the camera has landed
+        if (this.moon) this.map.setMaxZoom(MAX_ZOOM);
         const from = this.camera();
         const km = distanceKm(from.lat, from.lon, target.lat, target.lon);
         const duration =
@@ -303,8 +359,29 @@ export class AtlasEngine {
         if (index === 0) {
             return this.flyTo(this.orbitCamera(), { durationMs: 2600 });
         }
-        const level = ALTITUDE_LEVELS[index];
+        const level = (this.moon ? MOON_LEVELS : ALTITUDE_LEVELS)[index];
         const here = this.camera();
+        if (
+            this.moon &&
+            level.zoom > MOON_OPEN_ZOOM &&
+            !nearApollo(here.lat, here.lon)
+        ) {
+            // Nothing sharp below: go where there is
+            const site = APOLLO_SITES.map(({ bounds: [w, s, e, n] }) => ({
+                lat: (s + n) / 2,
+                lon: (w + e) / 2,
+            })).sort(
+                (a, b) =>
+                    distanceKm(here.lat, here.lon, a.lat, a.lon) -
+                    distanceKm(here.lat, here.lon, b.lat, b.lon)
+            )[0];
+            return this.flyTo({
+                ...here,
+                ...site,
+                zoom: level.zoom,
+                pitch: level.pitch,
+            });
+        }
         return this.flyTo(
             { ...here, zoom: level.zoom, pitch: level.pitch },
             { durationMs: 2600 }
@@ -431,6 +508,21 @@ export class AtlasEngine {
         if (this.disposed) return;
         this.view = view;
         const { map } = this;
+        if (this.moon) {
+            const [layer, property, value] = setMoonViewPaint(view);
+            if (value > 0)
+                map.setLayoutProperty(layer, "visibility", "visible");
+            else {
+                window.setTimeout(() => {
+                    if (this.disposed || this.view === "heights") return;
+                    map.setLayoutProperty(layer, "visibility", "none");
+                    this.redrawDrape();
+                }, 700);
+            }
+            map.setPaintProperty(layer, property, value);
+            this.redrawDrape();
+            return;
+        }
         if (view === "night" && !map.getSource("night")) {
             map.addSource("night", rasterSource("night"));
             map.addLayer(NIGHT_LAYER, "hillshade-relief");
@@ -497,9 +589,11 @@ export class AtlasEngine {
         if (this.disposed || !this.map.getSource("terrain")) return;
         const zoom = this.map.getZoom();
         let scale = 0;
-        const floor = this.terrainScale > 0 ? 5.2 : 5.6;
+        const floor =
+            (this.terrainScale > 0 ? 5.2 : 5.6) - (this.moon ? 0.8 : 0);
         if (this.terrainAllowed && zoom > floor) {
             scale = zoom < 11.2 ? 1.3 : zoom < 12 ? 1.2 : zoom < 12.7 ? 1.1 : 1;
+            if (this.moon) scale *= MOON_RELIEF_SCALE;
         }
         if (scale === this.terrainScale) return;
         this.terrainScale = scale;
@@ -512,6 +606,14 @@ export class AtlasEngine {
         const now = performance.now();
         const gap = now - this.lastRender;
         this.lastRender = now;
+        // A flight streams a whole new region in; judging the device by it would
+        // cost the destination its relief and buildings
+        if (this.flying) {
+            this.frameTotal = 0;
+            this.frameCount = 0;
+            this.slowWindows = 0;
+            return;
+        }
         if (gap > 400 || document.hidden || !this.map.isMoving()) return;
         this.frameTotal += gap;
         if (++this.frameCount < 50) return;
@@ -527,6 +629,8 @@ export class AtlasEngine {
 
     private lowerQuality(): void {
         this.qualityStep++;
+        // The Moon has no buildings to give up
+        if (this.moon && this.qualityStep === 1) this.qualityStep = 2;
         if (this.qualityStep === 1) {
             this.map.setLayoutProperty("building-3d", "visibility", "none");
         } else if (this.qualityStep === 2) {
@@ -555,20 +659,35 @@ export class AtlasEngine {
 
         map.on("style.load", () => this.syncTerrain());
         map.on("zoom", () => this.syncTerrain());
-        map.on("move", () => this.events.onFrame(this.camera()));
+        map.on("move", () => {
+            if (this.moon) this.limitLunarZoom();
+            this.events.onFrame(this.camera());
+        });
         map.on("render", () => this.watchFrames());
         map.on("moveend", () => {
             if (this.motion !== "none") return;
             const camera = this.camera();
             this.events.onSettle(camera, this.describe(camera));
+            // After a jump the new labels are not drawn yet: name it again
+            const flight = this.flight;
+            void map.once("idle").then(() => {
+                if (this.disposed || map.isMoving()) return;
+                if (this.motion !== "none" || this.flight !== flight) return;
+                const now = this.camera();
+                this.events.onSettle(now, this.describe(now));
+            });
         });
 
         map.on("click", (event) => {
             // The press that stops a flight does nothing else
             if (performance.now() - this.haltedAt < 500) return;
             const feature = map.queryRenderedFeatures(event.point, {
-                layers: Object.keys(CLICKABLE_LABELS),
+                layers: this.labels.filter((id) => map.getLayer(id)),
             })[0];
+            if (feature?.layer.id.startsWith("own-")) {
+                this.events.onPlace(String(feature.properties.id));
+                return;
+            }
             if (feature) {
                 void this.visitLabel(feature);
                 return;
@@ -584,7 +703,7 @@ export class AtlasEngine {
                 });
             }
         });
-        for (const layer of Object.keys(CLICKABLE_LABELS)) {
+        for (const layer of this.labels) {
             map.on("mouseenter", layer, () => {
                 map.getCanvas().style.cursor = "pointer";
             });
@@ -652,9 +771,33 @@ export class AtlasEngine {
         this.events.onInput();
     }
 
+    /** Past the last sharp photograph there is only blur, so stop there. */
+    private limitLunarZoom(): void {
+        if (this.flying) return;
+        const { lat, lng } = this.map.getCenter();
+        // Never tightened under a visitor who is already deeper
+        if (this.map.getZoom() > MOON_OPEN_ZOOM + 0.2) return;
+        const limit = nearApollo(lat, wrapLon(lng)) ? MAX_ZOOM : MOON_OPEN_ZOOM;
+        if (this.map.getMaxZoom() !== limit) {
+            this.map.setMaxZoom(Math.max(limit, this.map.getZoom()));
+        }
+    }
+
     private async visitLabel(feature: MapGeoJSONFeature): Promise<void> {
         if (feature.geometry.type !== "Point") return;
         const [lon, lat] = feature.geometry.coordinates;
+        if (this.moon) {
+            const zoom = Number(feature.properties.fly);
+            const arrived = await this.flyTo({
+                lat,
+                lon,
+                zoom,
+                bearing: this.map.getBearing(),
+                pitch: zoom > 12 ? 40 : zoom > 5 ? 52 : 14,
+            });
+            if (arrived) this.startDrift();
+            return;
+        }
         const zoom = CLICKABLE_LABELS[feature.layer.id] ?? 12;
         const peak = feature.layer.id === "label-peak";
         const arrived = await this.flyTo({
@@ -674,7 +817,8 @@ export class AtlasEngine {
             lat: camera.lat,
             lon: camera.lon,
         };
-        if (camera.zoom < 7.5 || !this.map.isStyleLoaded()) return spot;
+        if (camera.zoom < (this.moon ? 4.5 : 7.5) || !this.map.isStyleLoaded())
+            return spot;
         const { clientWidth: w, clientHeight: h } = this.container;
         const reach = Math.min(w, h) * 0.3;
         let best = Infinity;
@@ -683,7 +827,7 @@ export class AtlasEngine {
                 [w / 2 - reach, h / 2 - reach],
                 [w / 2 + reach, h / 2 + reach],
             ],
-            { layers: [...PLACE_LABELS] }
+            { layers: this.moon ? [...MOON_LABELS] : [...PLACE_LABELS] }
         )) {
             if (feature.geometry.type !== "Point") continue;
             const [lon, lat] = feature.geometry.coordinates;
@@ -707,6 +851,8 @@ export class AtlasEngine {
         this.failures.set(id, count);
         if (
             id === "underpaint" ||
+            // One Apollo close-up fewer still leaves the global photograph
+            APOLLO_SITES.some((site) => site.id === (id as string)) ||
             this.disposed ||
             this.givenUp.has(id) ||
             this.loaded.has(id) ||
@@ -735,8 +881,15 @@ export class AtlasEngine {
                     "none"
                 );
             }
+            if (this.moon) {
+                this.setView("satellite");
+                this.events.onViewForced("satellite");
+            }
             this.notice("Mountain relief is unavailable just now.");
-        } else if (this.givenUp.has("map") && this.givenUp.has("orbit")) {
+        } else if (
+            id === "lunar" ||
+            (this.givenUp.has("map") && this.givenUp.has("orbit"))
+        ) {
             this.events.onFault("unreachable");
         } else if (id === "map") {
             this.notice("Roads and names are unavailable just now.");
@@ -800,6 +953,10 @@ export class AtlasEngine {
 
     /** The one tile under the destination, at the few zooms on the way down. */
     warmGround(target: AtlasCamera): void {
+        if (this.moon) {
+            warmLunarGround(SURFACE, target.lat, target.lon);
+            return;
+        }
         if (this.view === "atlas") return;
         const lat = (target.lat * Math.PI) / 180;
         const u = (target.lon + 180) / 360;
