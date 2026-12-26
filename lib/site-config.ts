@@ -17,7 +17,7 @@ export interface SocialLink {
 }
 
 const rawSiteUrl = (
-    process.env.NEXT_PUBLIC_SITE_URL || "https://asifisme.github.io"
+    process.env.NEXT_PUBLIC_SITE_URL || "https://asifisme.site"
 ).replace(/\/+$/, "");
 
 const rawBasePath = (process.env.NEXT_PUBLIC_BASE_PATH || "").replace(

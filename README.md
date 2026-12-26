@@ -6,7 +6,7 @@
 <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=22&duration=3000&pause=1000&color=2F81F7&center=true&vCenter=true&width=640&lines=Co-Founder+%40+CloudSnow+%7C+Full+Stack+Developer;AI+Agents+%7C+Microservices+%7C+SaaS+Architecture;Python+%7C+Go+%7C+Rust+%7C+TypeScript+%7C+Next.js" alt="Typing animation" />
 
 <p>
-  <a href="https://asifisme.github.io/asifisme/">
+  <a href="https://asifisme.site/">
     <img src="https://img.shields.io/badge/Portfolio-Live_Site-292524?style=for-the-badge&logo=googlechrome&logoColor=D1BA92" alt="Portfolio" />
   </a>
   <a href="https://www.linkedin.com/in/asifisme">
@@ -132,11 +132,11 @@ Feel free to contact me for software development, collaborations, or professiona
 
 Explore my live personal portfolio, projects, and backend system design essays:
 
-<a href="https://asifisme.github.io/asifisme/">
-  <img src="https://img.shields.io/badge/Visit_Portfolio-asifisme.github.io%2Fasifisme-292524?style=for-the-badge&logo=githubpages&logoColor=D1BA92" alt="Visit Portfolio" />
+<a href="https://asifisme.site/">
+  <img src="https://img.shields.io/badge/Visit_Portfolio-asifisme.site-292524?style=for-the-badge&logo=githubpages&logoColor=D1BA92" alt="Visit Portfolio" />
 </a>
 
-- **Live URL:** [https://asifisme.github.io/asifisme/](https://asifisme.github.io/asifisme/)
+- **Live URL:** [https://asifisme.site/](https://asifisme.site/)
 
 ### 📧 Email Address
 

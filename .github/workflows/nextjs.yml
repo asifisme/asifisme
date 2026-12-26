@@ -71,7 +71,7 @@ jobs:
             - name: Build with Next.js
               env:
                   NEXT_PUBLIC_BASE_PATH: ${{ steps.pages.outputs.base_path }}
-                  NEXT_PUBLIC_SITE_URL: ${{ steps.pages.outputs.origin }}
+                  NEXT_PUBLIC_SITE_URL: https://asifisme.site
                   NEXT_PUBLIC_BUILD_ID: ${{ github.sha }}
               run: ${{ steps.detect-package-manager.outputs.runner }} next build
             - name: Upload artifact
