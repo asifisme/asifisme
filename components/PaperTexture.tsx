@@ -1,6 +1,14 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
+import {
+    earthLive,
+    getSkyGlide,
+    publishEarthFrame,
+    sky,
+    subscribeSky,
+} from "@/lib/earth-atlas/bridge";
+import { CANVAS_CENTER_LON_OFFSET, wrapLon } from "@/lib/earth-atlas/view";
 
 interface Star {
     x: number;
@@ -2545,6 +2553,18 @@ export function PaperTexture() {
                 sunY: rawSy / sMag,
                 sunZ: rawSz / sMag,
                 bloodDepth,
+            };
+        };
+
+        /** Earth part of the way between its corner and the middle of the view. */
+        const glideEarth = (earth: EarthAnchor, glide: number): EarthAnchor => {
+            const growth = Math.pow(sky.targetR / earth.discR, glide);
+            return {
+                ...earth,
+                x: earth.x + (sky.targetX - earth.x) * glide,
+                y: earth.y + (sky.targetY - earth.y) * glide,
+                discR: earth.discR * growth,
+                scale: earth.scale * growth,
             };
         };
 
@@ -6156,6 +6176,22 @@ export function PaperTexture() {
             const moon = computeMoonAnchor(elapsedSec);
             const comet = computeCometAnchor(elapsedSec);
             const earth = computeEarthAnchor(elapsedSec);
+
+            // Living Atlas bridge: Earth leaves its corner while a visitor descends or
+            // returns. Missions keep flying around the corner anchor and fade meanwhile.
+            const glide = getSkyGlide(performance.now());
+            const inTransit = glide > 0;
+            const starsOnly = sky.command === "atlas";
+            const drawnEarth = inTransit ? glideEarth(earth, glide) : earth;
+            earthLive.x = drawnEarth.x;
+            earthLive.y = drawnEarth.y;
+            earthLive.discR = drawnEarth.discR;
+            earthLive.centerLon = wrapLon(
+                CANVAS_CENTER_LON_OFFSET - (earth.rotAngle * 180) / Math.PI,
+            );
+            earthLive.ready = true;
+            publishEarthFrame();
+
             updateEarthSurface(nowMs, earth, lastEarthShadeMs === 0);
             const leoSat = computeLeoSatellite(elapsedSec, earth);
             const mission = computeMissionState(elapsedSec, moon, comet, earth);
@@ -6221,6 +6257,57 @@ export function PaperTexture() {
 
             const spanW = width + BLEED * 2;
             const spanH = height + BLEED * 2;
+
+            const drawFarTraffic = () => {
+                // Pass A (2.5D Occlusion): Far-side trail, LEO satellite, Lunar Gateway & spacecraft behind Moon/Earth
+                ctx.globalAlpha = 1;
+                drawOrbitalTrail("behind", moon.isCompact);
+                if (leoSat.zDepth < 0) {
+                    drawLeoSatellite(leoSat, earth);
+                }
+                if (mission.gatewayVisible && mission.gatewayZ < 0) {
+                    drawLunarGateway(mission, moon, elapsedSec);
+                }
+                if (mission.visible && mission.zDepth < 0) {
+                    drawSpacecraft(mission, moon, earth, elapsedSec);
+                }
+            };
+
+            const drawNearTraffic = () => {
+                // Pass C: Lunar & Earth surface effects, near-side trail, LEO satellite, Gateway, Apollo LEM, spacecraft, sparks & rare UAP
+                ctx.globalAlpha = 1;
+                drawSurfaceDustAndShadow(mission, moon);
+                drawEarthSurfaceEffects(mission, earth);
+                drawOrbitalTrail("front", moon.isCompact);
+                if (leoSat.zDepth >= 0) {
+                    drawLeoSatellite(leoSat, earth);
+                }
+                if (mission.gatewayVisible && mission.gatewayZ >= 0) {
+                    drawLunarGateway(mission, moon, elapsedSec);
+                }
+                if (mission.lemVisible) {
+                    drawLunarModule(mission, moon);
+                }
+                if (mission.visible && mission.zDepth >= 0) {
+                    drawSpacecraft(mission, moon, earth, elapsedSec);
+                }
+                updateAndDrawSparks(dt, mission, moon);
+                drawAlienEncounter(alien, earth, elapsedSec);
+            };
+
+            // Everything but stars, Moon and Earth dissolves as the descent begins
+            const trafficAlpha = 1 - smoothstep(0, 0.3, glide);
+            if (inTransit && !starsOnly && trafficAlpha > 0) {
+                drawFarTraffic();
+                drawDhumketu(dt, elapsedSec, comet);
+                drawNearTraffic();
+                ctx.save();
+                ctx.globalCompositeOperation = "destination-out";
+                ctx.globalAlpha = 1 - trafficAlpha;
+                ctx.fillStyle = "#000";
+                ctx.fillRect(0, 0, width, height);
+                ctx.restore();
+            }
 
             // Render multi-layer parallax starfield
             for (let i = 0; i < stars.length; i++) {
@@ -6311,47 +6398,21 @@ export function PaperTexture() {
                 }
             }
 
-            // Pass A (2.5D Occlusion): Far-side trail, LEO satellite, Lunar Gateway & spacecraft behind Moon/Earth
-            ctx.globalAlpha = 1;
-            drawOrbitalTrail("behind", moon.isCompact);
-            if (leoSat.zDepth < 0) {
-                drawLeoSatellite(leoSat, earth);
+            if (inTransit) {
+                ctx.globalAlpha = 1;
+                drawMoon(elapsedSec, moon);
+                if (!starsOnly) drawEarthAndOceanShips(elapsedSec, drawnEarth);
+            } else {
+                drawFarTraffic();
+                ctx.globalAlpha = 1;
+                drawMoon(elapsedSec, moon);
+                drawDhumketu(dt, elapsedSec, comet);
+                drawEarthAndOceanShips(elapsedSec, earth);
+                drawNearTraffic();
             }
-            if (mission.gatewayVisible && mission.gatewayZ < 0) {
-                drawLunarGateway(mission, moon, elapsedSec);
-            }
-            if (mission.visible && mission.zDepth < 0) {
-                drawSpacecraft(mission, moon, earth, elapsedSec);
-            }
-
-            // Pass B: Live 3D Moon (top-left), Dhumketu comet (upper-right) & rotating 3D Planet Earth + ships (bottom-right)
-            ctx.globalAlpha = 1;
-            drawMoon(elapsedSec, moon);
-            drawDhumketu(dt, elapsedSec, comet);
-            drawEarthAndOceanShips(elapsedSec, earth);
-
-            // Pass C: Lunar & Earth surface effects, near-side trail, LEO satellite, Gateway, Apollo LEM, spacecraft, sparks & rare UAP
-            ctx.globalAlpha = 1;
-            drawSurfaceDustAndShadow(mission, moon);
-            drawEarthSurfaceEffects(mission, earth);
-            drawOrbitalTrail("front", moon.isCompact);
-            if (leoSat.zDepth >= 0) {
-                drawLeoSatellite(leoSat, earth);
-            }
-            if (mission.gatewayVisible && mission.gatewayZ >= 0) {
-                drawLunarGateway(mission, moon, elapsedSec);
-            }
-            if (mission.lemVisible) {
-                drawLunarModule(mission, moon);
-            }
-            if (mission.visible && mission.zDepth >= 0) {
-                drawSpacecraft(mission, moon, earth, elapsedSec);
-            }
-            updateAndDrawSparks(dt, mission, moon);
-            drawAlienEncounter(alien, earth, elapsedSec);
 
             // Occasional distant gliding star / faint cosmic streak
-            if (!reducedMotion) {
+            if (!reducedMotion && !starsOnly) {
                 if (!glider) {
                     nextGliderIn -= dt;
                     if (nextGliderIn <= 0) {
@@ -6421,6 +6482,11 @@ export function PaperTexture() {
         const startLoop = () => {
             if (rafId !== null) return;
             lastTime = performance.now();
+            if (sky.command === "atlas") {
+                // The atlas owns the screen: one still frame of stars and Moon
+                renderFrame(0, getSessionElapsedSec());
+                return;
+            }
             if (reducedMotion) {
                 renderFrame(0, getSessionElapsedSec());
             } else if (!document.hidden) {
@@ -6441,7 +6507,7 @@ export function PaperTexture() {
             resizeTimer = setTimeout(() => {
                 configureCanvas(true);
                 clearMissionTrail();
-                if (reducedMotion) {
+                if (reducedMotion || sky.command === "atlas") {
                     renderFrame(0, getSessionElapsedSec());
                 }
             }, 140);
@@ -6477,8 +6543,18 @@ export function PaperTexture() {
             startLoop();
         };
 
+        const handleSkyCommand = () => {
+            if (sky.command === "return") {
+                clearMissionTrail();
+                updateMoonPhase(Date.now(), true);
+            }
+            if (sky.command === "atlas" || reducedMotion) stopLoop();
+            startLoop();
+        };
+
         configureCanvas(true);
         startLoop();
+        const unsubscribeSky = subscribeSky(handleSkyCommand);
 
         window.addEventListener("resize", handleResize, { passive: true });
         window.addEventListener("scroll", handleScroll, { passive: true });
@@ -6491,6 +6567,8 @@ export function PaperTexture() {
 
         return () => {
             stopLoop();
+            unsubscribeSky();
+            earthLive.ready = false;
             if (resizeTimer) clearTimeout(resizeTimer);
             window.removeEventListener("resize", handleResize);
             window.removeEventListener("scroll", handleScroll);

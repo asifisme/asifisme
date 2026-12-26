@@ -1,179 +1,256 @@
-# System Prompt — Realistic Rotating 3D Planet Earth, Living Oceans/Forests/Ships & True Earth ↔ Moon Orbital Physics
+# System Prompt — The Living Atlas: Click the Earth, Descend from Orbit, Travel the Real World
 
-You are upgrading the live HTML5 `<canvas>` deep-space backdrop (`components/PaperTexture.tsx`) of an existing, production-deployed **Next.js 16 (App Router, `output: "export"`, TypeScript, Tailwind CSS v4)** personal portfolio website for **Asif Faisal** (`https://asifisme.github.io/asifisme/`).
+You are upgrading the production **Next.js 16 (App Router, `output: "export"`, TypeScript, Tailwind CSS v4)** portfolio of **Asif Faisal** (`https://asifisme.github.io/asifisme/`).
 
-> **Strict Design & Preservation Rules:**
-> - **Canvas-Only Upgrade:** Modify **ONLY `components/PaperTexture.tsx`** (plus optional colophon note in `lib/profile-data.ts` if appropriate). Do **NOT** alter typography, layout, navigation, audio player, floating chapter dock, Service Worker caching, SEO, or the eye-friendly **shadcn/ui Dark Stone & Moonlit Sand** UI palette (`#010102`, `#0E0D0B`, `#D1BA92`, `#BDB6A7`, `#8A8377`).
-> - **DARK MODE ONLY & EYE-FRIENDLY:** Avoid blinding pure-white glare on clouds, polar ice, or ocean specular highlights (cap peak luminance softly around `225–232` RGB) so the nocturnal portfolio remains calm, restful, and effortless to read.
-> - **Preserve All Existing Celestial Systems:** Keep the seeded refresh-persistent multi-layer starfield, 10-minute circular Moon cycle + Blood Moon Eclipse + Month-Closing Total Eclipse + expanding moonlight field, Dhumketu comet (upper-right), Lunar Gateway micro-station, and all 3-Era × 5-Mission lunar stories (including Direct Moon Landings and ONLY 1 Dhumketu flyby on Mission 15) **100% intact** — while upgrading spacecraft launches and returns so they physically originate from and splash down onto **Planet Earth**!
+Today a small, beautiful Earth turns in the bottom-right of a deep-space canvas, and nobody can touch it. After this upgrade a visitor clicks it, the page falls quiet, the planet swells to fill the screen, they drop through the clouds, and they arrive over real mountains, rivers, roads and cities that they can explore freely. When they leave, they rise back to orbit and the portfolio is exactly where they left it.
 
----
-
-## 1. Visual Placement & Spatial Composition (`EarthAnchor`)
-
-Place **Planet Earth** in the **bottom-right quadrant** of the viewport (balancing the **Moon** in the top-left and **Dhumketu** in the upper-right, creating a classic cislunar diagonal across the sky):
-
-1. **Desktop Layout (`width >= 768`):**
-   - Anchor center near `baseX = width * 0.855`, `baseY = height * 0.84` (safely right of the centered reading column, Table of Contents, footer, and floating bottom-center `[ Home | I · II · III · IV · V ]` dock).
-   - Astronomical proportion: Earth must read visibly larger than the Moon (`earthScale = Math.max(0.78, Math.min(1.08, width / 1440))`, `discR = 84 * earthScale` vs. Moon's `54 * moonScale`), creating authentic cislunar scale without dominating page copy.
-2. **Mobile-First Layout (`width < 768`):**
-   - Compact graceful scale (`earthScale = Math.max(0.38, Math.min(0.52, width / 920))`, `discR = 80 * earthScale` ≈ `32–42px`), tucked cleanly into the lower-right (`baseX = width * 0.86`, `baseY = height * 0.865`) so it stays completely clear of the bottom-center chapter dock and readable text.
-3. **Parallax, Scroll Depth & Session Persistence:**
-   - Apply gentle pointer parallax (`smoothPointerX * 9.5`, `smoothPointerY * 6.5`) and subtle scroll shift (`-Math.min(smoothScrollY * 0.035, height * 0.14)`).
-   - Drive Earth's axial rotation, cloud drift, ocean vessel movement, and LEO satellite phase strictly from the continuous session clock (`getSessionElapsedSec()` anchored to `asifisme-moon-cycle-start`) so **browser refreshes never reset Earth's rotation, clouds, ships, or orbits**.
+**The feeling to protect:** an astronaut's quiet window, drawn as an antique atlas at night. It should never feel like a map widget pasted onto a website. When a choice is not covered here, pick the calmer, more cinematic option.
 
 ---
 
-## 2. Physically Grounded 3D Rotating Planet Earth (`createEarthRenderer`)
+## 1. What Exists Today (Read Before Coding)
 
-Build a high-performance, zero-per-frame-allocation offscreen sphere renderer (mirroring `createMoonRenderer`'s precomputed normal/pixel-buffer architecture) so Earth rotates smoothly at **60 FPS** with low CPU/GPU load:
+| Fact | Consequence |
+| :--- | :--- |
+| Earth, Moon, comet and missions are all drawn on one 2D canvas in `components/PaperTexture.tsx` (~6,500 lines). | Do not build the explorer in this file. Add only a small bridge (section 4). |
+| Its container is `aria-hidden`, `pointer-events-none`, `z-0`. Page content sits above it in a full-width `z-10` wrapper. | A click handler on the canvas will never fire. The trigger must be a separate element. |
+| The Earth surface is a 512 × 256 procedural atlas with noise-warped coastlines. | It cannot be zoomed: one cell is about 78 km wide at the equator. Real map data must take over during the descent. |
+| Earth's anchor moves with scroll and pointer parallax. The disc radius is 84 px × scale on desktop, about 30–42 px on mobile. | The trigger must follow the live anchor, not a fixed CSS position. |
+| Rotation, Moon and missions derive from a `Date.now()` session clock. | The canvas loop can pause and resume without losing its place. |
+| The site is a static export under the `/asifisme` base path. CI runs `next build` directly. | No server or secret keys. `prebuild` npm hooks **do not run in CI**, so never depend on one. |
+| The Service Worker ignores cross-origin requests. | Map tiles use the normal browser cache. Leave the Service Worker's strategy alone. |
 
-### 2.1 Precomputed 3D Sphere Geometry & True Axial Tilt
-- Offscreen render canvas (`size = 240–280px`, `discR = 84` in sprite space + soft atmospheric halo margin).
-- Precompute per-pixel spherical coordinates once at startup:
-  - Unit sphere normals `(nx, ny, nz)` for every pixel inside the disc, plus sub-pixel anti-aliased edge alpha (`edgeArr`).
-  - Apply **Earth's real `23.44°` axial obliquity (`0.409 rad`)** when transforming `(nx, ny, nz)` into planet-centric `(lat, lon)` so continents, polar caps, and cloud bands tilt authentically like real orbital photography!
-- **Real Prograde Rotation (West → East):**
-  - Continuously rotate Earth eastward (`lon = lonBase - rotationAngle`) at a calm, cinematic orbital cadence (~`140–180` seconds per full 360° planetary rotation — slow enough to feel majestic and peaceful, fast enough to clearly watch continents, oceans, forests, and clouds moving across the globe).
-  - Throttle Earth's offscreen pixel re-shade cadence smartly (`EARTH_REFRESH_STEP_MS ≈ 65–85ms`, ~12–15 surface updates/sec drawn onto the 60 FPS main canvas) so rotation, clouds, and ships look buttery smooth while consuming minimal CPU!
-
-### 2.2 Authentic Geography: Continents, Oceans, Forests, Deserts, Mountains & Polar Ice
-Pre-bake a lightweight deterministic **equirectangular Earth albedo + land/biome + elevation + night-lights atlas** (`512 × 256` `Uint8ClampedArray` built once on mount using curated simplified geographic continent polygons + multi-octave coherent FBM coastline/biome noise — zero external image fetches, 100% offline/static-export safe!):
-1. **Recognizable Continents Rotating Naturally:**
-   - Craft recognizable silhouettes for **Eurasia & South Asia (including the Bengal Delta / Indian subcontinent & Himalayas)**, **Africa**, **North & South America**, **Australia**, **Greenland**, and **Antarctica**.
-2. **Oceans & Bathymetry (`isWater` mask):**
-   - Deep abyssal ocean sapphire-indigo (`#0b2140` → `#113461`) transitioning naturally into shallower coastal turquoise/teal shelves (`#1b5572`) near coastlines and island chains.
-   - **Realistic Blinn-Phong Solar Specular Glint on Water:** Compute half-vector `H = normalize(sunDir + viewDir)` and add a soft, realistic sun-glint reflection **strictly on ocean pixels** (attenuated by surface roughness and blocked wherever cloud opacity is high).
-3. **Forests, Plains, Deserts & Highland Snow:**
-   - **Lush Tropical & Temperate Forests:** Rich dark emerald and deep pine canopy tones (`#1d4829` → `#2c5d35`) across equatorial/temperate basins (Amazon, Congo, South/Southeast Asia, boreal Eurasia & North America).
-   - **Deserts & Arid Plateaus:** Muted warm sandstone/ochre (`#8e7a5a` → `#756449` across Sahara, Arabia, Central Asia, Outback) — harmonizing naturally with the Moonlit Sand UI palette.
-   - **Mountain Ranges & Polar Ice Caps:** Subtle elevation shading along highland ridges plus soft polar sea-ice & Antarctic caps (`#bfc8d2`, capped below blinding white).
-
-### 2.3 Dynamic Multi-Layer Atmospheric Clouds & Weather Systems
-- Pre-bake a separate **procedural swirling cloud atlas** (`512 × 256`) using domain-warped FBM with **Coriolis curvature** (equatorial trade-wind bands, mid-latitude jet-stream swirls, and 2–3 subtle spiral depressions).
-- Drift the cloud layer slightly **faster than Earth's solid rotation** (`cloudLon = lon - rotationAngle * 1.16`, plus gentle latitudinal shear) so visitors visibly see clouds moving independently over oceans and continents!
-- **Cloud Micro-Shadows:** Offset cloud lookup slightly opposite the Sun direction on the lit hemisphere to cast delicate soft shadows onto the oceans and forests beneath.
-
-### 2.4 Real Solar Physics: Synchronized Day/Night Terminator, Rayleigh Atmosphere & Night-Side City Lights
-1. **Shared Sun Vector Physics:**
-   - Synchronize Earth's solar illumination direction `(sx, sy, sz)` with the live lunar phase illumination geometry (keeping a clear, legible sunlit crescent-to-gibbous view with a dramatic curving terminator — or gently biased so Earth always exhibits both a sunlit ocean/forest hemisphere and a mysterious twilight/night side with city lights!).
-   - *Physical rule:* When the Moon enters a **Blood Moon Lunar Eclipse**, Earth sits physically between the Sun and the Moon; subtly warm Earth's atmospheric twilight limb with copper-amber Rayleigh refraction during the eclipse window!
-2. **Atmospheric Rayleigh Scattering & Twilight Band:**
-   - Along the day/night terminator (`dot ∈ [-0.10, 0.16]`), blend a soft warm amber-peach twilight scatter into the clouds and atmosphere.
-   - Around the planetary limb (`nz < 0.38`), render a crisp **thin pale-cerulean Rayleigh atmospheric horizon rim** (strongest on the sunlit limb, fading softly into deep twilight blue on the night limb), plus a delicate outer atmospheric glow halo behind the disc.
-3. **Night-Side City Lights (Urban Constellations):**
-   - On land pixels inside the night hemisphere (`dot < -0.06`), illuminate sparse, realistic coastal & metropolitan light clusters (Europe, South Asia / Dhaka / Ganges-Bengal basin, East Asia, North & South America coastlines, Middle East) in **warm muted amber-gold (`#d8ad66`)**, modulated by gentle atmospheric scintillation and realistically **dimmed/occluded beneath cloud cover**!
+Follow `AGENTS.md`: check the docs shipped with the installed Next.js version before using its APIs.
 
 ---
 
-## 3. Realistic Living Ships & Orbital Traffic (Following Real Physics)
+## 2. Technology Decisions (Already Made)
 
-Add subtle, physically accurate maritime and orbital details so looking closely at Earth reveals a living, moving world without visual clutter:
+**Engine: MapLibre GL JS v6** (`maplibre-gl`, BSD-3-Clause). It provides a real globe, 3D terrain, atmosphere, vector roads and labels, building extrusion, camera flights, and touch, mouse and keyboard control. Do not add Three.js, Cesium or a React map wrapper.
 
-### 3.1 Ocean-Going Ships with Real Kelvin Wakes
-- Define **6–8 curated real-world maritime shipping routes** in `(lat, lon)` coordinates strictly over open ocean water (e.g., Indian Ocean / Bay of Bengal lane, North Atlantic crossing, South Atlantic, Pacific trade lane, Arabian Sea, Mediterranean/Red Sea approach).
-- Each ship advances steadily along its great-circle ocean lane based on `elapsedSec`, projected cleanly onto the 3D rotating Earth sphere via orthographic projection `(lat, lon) → (screenX, screenY, nz)`:
-  - **Strict Horizon & Ocean Physics:**
-    - Only draw when on the front hemisphere (`nz > 0.22`) so ships smoothly rotate over Earth's horizon instead of popping.
-    - Verify underlying atlas cell is open ocean (`isWater`) so no ship ever crosses land!
-    - Apply **3D spherical foreshortening** (scale radial thickness by `nz` near the limb) and gently fade ships beneath heavy cloud cover.
-  - **Visual Realism (Miniature Orbital Scale):**
-    - Tiny elongated hull silhouette (`2–4px` scaled by `earthScale * nz`) aligned strictly to its instantaneous projected velocity vector.
-    - Physically accurate **V-shaped Kelvin wake** (`~19.5°` half-angle) trailing behind the stern in subtle muted sea-foam cyan/silver on sunlit ocean, fading cleanly with distance.
-    - On the night/twilight side of Earth, display a faint, pinpoint warm masthead/deck light (`rgba(226, 188, 122, ...)`).
+Version 6 differs from most examples online:
+- ESM only, with no default export. Use named imports: `import { Map, setWorkerUrl } from "maplibre-gl"`.
+- With a bundler you must call `setWorkerUrl()` once, pointing at a self-hosted `maplibre-gl-worker.mjs`. Prefer a bundler-emitted asset URL. If Turbopack cannot emit it, commit the worker under `public/` and prefix the URL with the base path. Its version must always match the installed package.
+- WebGL2 is required. The `Map` constructor throws `GPUInitializationError` when it is unavailable.
+- `map.transform` no longer exists. Use the public camera API.
 
-### 3.2 Sunlit Earth-Orbiting Satellite / Micro-ISS in Low Earth Orbit (LEO)
-- Render a miniature **orbital station / Earth-observation satellite** orbiting Earth on a realistic **51.6° inclined Low Earth Orbit** (`rx ≈ 1.24 * earth.discR`, `ry ≈ 0.56 * earth.discR`):
-  - **Keplerian Angular Speed:** Faster orbital period (`~28–36s` per orbit — noticeably faster than the Moon's orbit, matching Kepler's Third Law $T \propto r^{3/2}$!).
-  - **True 2.5D Behind-Earth Occlusion:** Draw behind Earth when `satZ < 0` and in front of Earth when `satZ >= 0` (matching the Moon's 2.5D occlusion passes!).
-  - **Earth Umbra Shadow Physics:** Dim the satellite smoothly into near-darkness when it passes through **Earth's shadow cone on the night side**, and show a brief realistic **solar-array glint** as it crosses Earth's sunrise/sunset terminator!
+**Data sources.** All need no API key and returned tiles with CORS headers when checked on 2026-12-26:
 
----
+| Layer | Source | Notes |
+| :--- | :--- | :--- |
+| Orbit imagery, z0–8 | NASA GIBS `BlueMarble_ShadedRelief_Bathymetry` (`GoogleMapsCompatible_Level8`, `.jpeg`) | Land relief and ocean floor. Tile path order is `{z}/{y}/{x}`. |
+| Regional imagery, z6–13 | EOX Sentinel-2 cloudless **2016** (`s2cloudless_3857`, `.jpg`) | 2016 is CC BY 4.0. **Do not use the 2018 or later layers**: they are non-commercial, and this site promotes a business. Path order is `{z}/{y}/{x}`. |
+| Night lights, z0–8 | NASA GIBS `VIIRS_Black_Marble` (`2016-01-01`, `.png`) | Load only when Night mode is switched on. |
+| Terrain height | Mapterhorn `https://tiles.mapterhorn.com/{z}/{x}/{y}.webp` | `raster-dem`, `encoding: "terrarium"`, `tileSize: 512`. Use `maxzoom: 12`; deeper tiles are missing in many regions, Dhaka included. |
+| Roads, cities, rivers, peaks, buildings, borders | OpenFreeMap `https://tiles.openfreemap.org/planet` | OpenMapTiles schema, z0–14, overzoomed beyond. Use its glyph server for label fonts. |
 
-## 4. Real Two-Body Physics Upgrade for Apollo / Gateway / Artemis Missions
+Keep every URL, zoom range and attribution in one typed config file so a provider can be swapped in one place. These are free services without uptime guarantees, so each layer must be able to fail on its own (section 9).
 
-Upgrade `computeMissionState()` and `getMissionFlightProfile()` so **every spacecraft mission physically departs from and returns to Planet Earth (`EarthAnchor`)** instead of launching from empty viewport corners:
-
-### 4.1 Real Earth Launch, Gravity Turn & Low Earth Parking Orbit (LEO)
-- Replace static screen-edge `launchX / launchY` with **Earth-anchored launch trajectories**:
-  - Pick a varied **launch azimuth / coastal launchpad site** on Earth's front-facing hemisphere per mission (so every mission lifts off from a distinct point and climbs into a fresh orbital inclination — never repeating the exact same path!).
-  - **Liftoff & Gravity Turn (`u ∈ [0.00, 0.08]`):**
-    - Craft rises radially from Earth's surface (`earth.discR`) with a bright warm **first-stage / booster exhaust plume** and tiny atmospheric ascent sparks, smoothly pitching over into a **prograde gravity turn** until tangent to Earth's Low Earth Parking Orbit (`~1.22 * earth.discR`).
-  - **Parking Orbit & Trans-Lunar Injection (TLI) Burn (`u ∈ [0.08, 0.16]`):**
-    - Craft coasts along a short curved arc of **Earth's LEO** (respecting 2.5D behind-Earth occlusion if the chosen inclination swings behind the limb), then ignites its **SPS/S-IVB TLI burn** precisely at the **tangent departure point** toward the Moon!
-
-### 4.2 Realistic Vis-Viva / Two-Body Gravity Speed Profile (Cislunar Transfer)
-- Replace uniform easing during the Earth ↔ Moon coast with a **physically inspired two-body gravitational velocity profile**:
-  - **Fastest right after Earth TLI departure** (high kinetic energy deep in Earth's gravity well).
-  - **Gradually decelerates through cislunar coast** to its **minimum speed near the Earth–Moon L1 gravitational balance point** (~75–82% of the way to the Moon).
-  - **Accelerates again as Lunar gravity captures the spacecraft** approaching periapsis / Lunar Orbit Insertion (LOI) or Direct Retro-Descent!
-- Mirror the exact inverse physics on **Trans-Earth Injection (TEI) Return**:
-  - Leaves the Moon, slows briefly crossing L1, then **accelerates continuously as it falls down Earth's deep gravity well**!
-
-### 4.3 Authentic Earth Atmospheric Reentry, Bow-Shock Plasma & Splashdown
-- Replace viewport-edge disappearance at the end of every mission with a real **Earth Reentry & Recovery sequence** (`u ∈ [0.84, 0.96]`):
-  - Spacecraft approaches Earth along a **distinct return corridor** (different altitude/angle from its launch path!) aimed cleanly at Earth's upper atmosphere (`~1.12 * earth.discR`) at a shallow **reentry skip-angle** (never clipping straight through Earth's center!).
-  - **Atmospheric Interface & Bow-Shock Plasma (`1.12R → 1.02R`):**
-    - Craft pitches heat-shield-first (**retrograde attitude** — blunt capsule facing velocity vector!), igniting a realistic **ionized amber-orange bow-shock plasma arc** ahead of the heat shield plus trailing glowing reentry sparks as aerodynamic drag rapidly decelerates the capsule!
-  - **Parachute Descent & Ocean Splashdown (`1.02R → 1.00R`):**
-    - Plasma extinguishes as velocity drops; a subtle miniature **drogue/main parachute glint** deploys briefly before touching down on Earth's ocean with a tiny expanding **splashdown ripple ring**, then fading calmly into standby before the next mission launches!
-
-### 4.4 Preserve All 3 Eras × 5 Missions Completely
-- **Era I (Missions 1–5):** Apollo Lunar Program — Direct Express Moon Landings (`M1, M4`), Orbital Touchdown (`M2`), Apollo CSM + Gold-Foil LEM (`M3, M5`) — now launching from and splashing down on **Earth**!
-- **Era II (Missions 6–10):** Lunar Gateway Resupply & Direct Surface Outpost (`M8`) — Earth → Gateway → Earth!
-- **Era III (Missions 11–15):** Deep Lunar Exploration (`M11–M14`, pure Earth ↔ Moon) + **ONLY Mission 15 (`?mission=15`)** performing the rare Lunar Gravity Slingshot → Dhumketu Comet Flyby & Sample Return back to **Earth**!
+**Attribution is a licence requirement.** Credit NASA GIBS, EOX (with its Copernicus Sentinel text), Mapterhorn, OpenMapTiles and OpenStreetMap contributors. Confirm the exact wording on each provider's page. Restyle the attribution control to match the site, but keep it legible and reachable at every zoom.
 
 ---
 
-## 5. Render Order (2.5D Depth & Occlusion Passes)
+## 3. The Journey
 
-Structure `renderFrame()` cleanly so 2.5D depth occlusion works accurately around **BOTH the Moon AND Planet Earth**:
+### 3.1 Invitation
+- Earth's trigger is a real `<button>` over the disc, labelled "Explore Earth", with a minimum 44 × 44 px target.
+- On hover or focus, a hairline sand ring draws itself around the planet and a small serif caption, *Explore Earth*, fades in. The cursor becomes a pointer.
+- On a visitor's first Home visit in a session, the ring breathes once after about 4 seconds, then never asks again. No tooltips, badges or bouncing arrows.
+- **Where it is active:** Home at every width, and all other pages at `lg` and wider. On smaller chapter pages Earth sits behind reading text, so a tap there must not hijack reading.
+- The trigger must never cover a link, the dock or any other control.
 
-1. **Multi-layer Parallax Starfield** (drifting stars).
-2. **Pass A (Behind-Body Layer):**
-   - Far-side orbital trail segments (`behindMoon` or `behindEarth`).
-   - LEO Satellite when `satZ < 0` (behind Earth).
-   - Lunar Gateway when `gatewayZ < 0` (behind Moon).
-   - Spacecraft when `zDepth < 0` (behind Moon or Earth).
-3. **Pass B (Celestial Bodies Layer):**
-   - Live 3D **Moon** (top-left) + expanding moonlight field & eclipses.
-   - Live **Dhumketu Comet** (upper-right).
-   - Live rotating 3D **Planet Earth** (bottom-right) with oceans, forests, deserts, swirling clouds, night city lights, Rayleigh atmosphere, and front-hemisphere ocean ships + Kelvin wakes.
-4. **Pass C (Foreground Orbital & Surface Effects Layer):**
-   - Lunar surface regolith dust & contact shadow + Earth launchpad/splashdown ripple effects.
-   - Near-side orbital trail segments (`front`).
-   - LEO Satellite when `satZ >= 0` (in front of Earth).
-   - Lunar Gateway when `gatewayZ >= 0` (in front of Moon).
-   - Apollo LEM (when undocked).
-   - Spacecraft when `zDepth >= 0` (in front of Moon & Earth), including reentry bow-shock plasma & liftoff booster plume.
-   - Zero-allocation particle sparks pool (exhaust plumes, RCS puffs, reentry embers, comet dust).
-   - Occasional distant gliding shooting star.
+### 3.2 Descent (about 4.5 seconds, always skippable)
+1. **Hush (0–0.6 s):** page text, dock and pills fade out. Stars and Moon remain.
+2. **Approach (0.4–2.0 s):** the canvas Earth glides from its corner to the centre and grows.
+3. **Cloud veil (1.6–3.0 s):** soft cloud layers sweep past the camera. Behind the veil the canvas Earth crossfades to the MapLibre globe, which starts with the **same centre longitude, screen position, radius and axial tilt**. The two coastlines do not match exactly, and the veil hides that.
+4. **Reveal (2.8–4.5 s):** clouds part on the real planet, slowly turning, with a thin blue atmosphere. The interface fades in last.
 
----
+If the map is not ready when the veil closes, hold inside drifting clouds with a quiet "Descending…" line. Never show a blank globe or a spinner. After 10 seconds without a usable map, show the fallback in section 9. Any click, tap, key or scroll during the descent skips to the reveal.
 
-## 6. Performance, Accessibility & Debugging Requirements
+### 3.3 Exploration
+- The globe idles with slow rotation until first touched. It resumes only after 45 seconds of inactivity, and only at orbit altitude.
+- Drag turns the planet with gentle inertia. Wheel or pinch zooms toward the pointer. Right-drag or two-finger drag tilts and rotates. Double-click dives in.
+- Clicking a city or peak label flies there. Clicking empty ground only shows its coordinates.
 
-1. **Zero Per-Frame Heap Allocations:**
-   - Pre-allocate Earth's `ImageData`, normal/lat/lon typed arrays, equirectangular biome/cloud/city-light atlases, ship descriptors, and trail/spark buffers once on canvas initialization.
-   - Pause all RAF updates automatically when `document.hidden === true`.
-2. **Reduced Motion Support (`prefers-reduced-motion: reduce`):**
-   - Render a crisp, calm static 3D Earth (with continents, oceans, clouds, twilight, and subtle atmosphere) and static orbital state without continuous motion.
-3. **Non-Intrusive Telemetry & Optional Preview Params:**
-   - Expose lightweight `data-earth-lon` / `data-mission-phase` attributes on the canvas container (zero visible HUD overlays).
-   - Support optional `?earthLon=<deg>` preview parameter alongside existing `?moonDay=`, `?moonPreview=`, and `?mission=1..15` query overrides for easy verification.
-4. **Readability Safeguard:**
-   - Ensure Earth's atmospheric glow and cloud brightness remain restrained enough that text on Home, About, Work, Thoughts, Archive, and Resume stays 100% legible on both desktop and mobile screens.
+### 3.4 Return
+- *Return to orbit*, `Escape` or the browser Back button all leave. If a panel is open, `Escape` closes the panel first.
+- The camera rises, the veil passes, Earth settles back into its corner **at its live position**, and the page fades in with its scroll position unchanged and focus restored to the trigger. About 2.5 seconds.
 
 ---
 
-## 7. Verification Checklist (Must Pass Completely)
+## 4. Architecture
 
-1. `npm run lint` → **0 errors, 0 warnings**.
-2. `npx tsc --noEmit` → **0 errors**.
-3. `NEXT_PUBLIC_BASE_PATH=/asifisme NEXT_PUBLIC_SITE_URL=https://asifisme.github.io npm run build` → succeeds cleanly (`27/27` routes).
-4. `node --check out/sw.js` → passes cleanly.
-5. Clean local `npm run build` → succeeds cleanly.
-6. Confirm zero unintended edits outside `components/PaperTexture.tsx` (and optional colophon text in `lib/profile-data.ts`), zero regressions to the Moonlit Sand / shadcn Dark Stone theme, zero red/white UI regressions, and visually verify on desktop & mobile viewports:
-   - Rotating 3D Earth in bottom-right with oceans, forests, deserts, swirling clouds, Rayleigh limb glow, and night-side city lights.
-   - Tiny ocean ships with realistic Kelvin wakes strictly on water routes + inclined LEO satellite with Earth-umbra dimming.
-   - Spacecraft physically launching from Earth via gravity turn → LEO → TLI burn → Moon landing/orbit → TEI return → heat-shield reentry plasma → splashdown on Earth!
+```
+components/earth-atlas/
+  EarthTrigger.tsx     Button that follows the canvas Earth; the only part in the initial bundle
+  EarthAtlas.tsx       Full-screen dialog: lifecycle, focus, history, fallback
+  AtlasControls.tsx    Altimeter, compass, view modes, exit
+  AtlasPlaces.tsx      Destination drawer and place card
+  CloudVeil.tsx        Descent and return transition
+lib/earth-atlas/
+  bridge.ts            Tiny external store shared with PaperTexture
+  sources.ts           Tile URLs, zoom ranges, attribution
+  style.ts             Builds the MapLibre style from the site palette
+  places.ts            Curated destinations
+```
+
+This is a guide; merge files that turn out to be trivial.
+
+- **Bridge.** `PaperTexture` writes Earth's live `x`, `y`, `discR` and centre longitude each frame to a mutable object, with no React state and no allocations. The bridge also carries one command back: `idle | approach | atlas | return`.
+- **Changes allowed in `PaperTexture.tsx`:** publish the anchor, move and scale Earth during `approach` and `return`, and in `atlas` mode draw one final frame of only stars and Moon, then stop its loop. On return, clear the mission trail and restart from the session clock. All existing celestial behaviour stays intact.
+- **Loading.** Import the map code dynamically, with SSR disabled. Start the import on hover, focus or press of the trigger. The library is roughly 270 KB gzipped plus a 145 KB worker, so **no map code, map CSS or tile request may load before the visitor shows intent**.
+- **Teardown.** Leaving calls `map.remove()`, frees the WebGL context and removes every listener. Opening and closing ten times must not leak contexts or memory.
+- **Dialog.** Render in a portal above everything, as a labelled modal. Make the page behind it `inert` and lock its scroll without causing a layout shift.
+- **Shareable views.** Opening pushes one history entry. The camera is written with throttled `replaceState` as `?atlas=lat,lon,zoom,bearing,pitch`. Validate and clamp every value on load. A shared link opens straight into that view with a short fade. Keep canonical URLs and SEO metadata unchanged.
+
+---
+
+## 5. A Planet That Reveals Itself by Altitude
+
+Each altitude has its own character. Layers fade across at least one zoom level and never pop.
+
+| Altitude | Zoom | What the visitor sees |
+| :--- | :--- | :--- |
+| **Orbit** | 0–3 | Blue Marble globe, atmosphere, ocean floor relief. No labels except a few faint ocean and continent names. |
+| **Continent** | 3–6 | Country names, hairline borders, great rivers, major mountain ranges in relief. |
+| **Region** | 6–9 | Sentinel imagery, 3D terrain, large cities, motorways as fine sand-gold threads, named peaks with height. |
+| **Valley** | 9–12 | Main roads, towns, lakes, forests. Terrain at its most dramatic. |
+| **City** | 12–14.5 | Imagery dissolves into the dark-stone vector map: full road network, parks, rivers, neighbourhood names. |
+| **Street** | 14.5–17 | 3D buildings rising softly, street names, railways, bridges. Maximum zoom is 17. |
+
+The satellite source holds about 10 m per pixel, so it blurs past z13. That is why imagery hands over to a drawn map at the city level. Treat the change as a signature moment: a photograph becoming an engraving.
+
+**Mountains.** Use terrain plus a restrained hillshade. Exaggeration is about 1.3 and eases to 1.0 by z13, so cities do not sit on distorted ground. Peak labels show name and elevation in metres.
+
+**Roads.** Three tiers (motorway, main, local) told apart by width and brightness, not by many colours. Bridges and tunnels stay readable.
+
+**Cities.** Label size follows importance. Show the English name with the local name beneath it when they differ, so Dhaka also reads ঢাকা. Check that Bengali conjuncts and Arabic render correctly. If a script does not shape properly, show only the English name rather than broken text.
+
+**Night mode.** A toggle that dims the planet and brings up NASA's city lights from orbit to z8. Closer in, roads take on a soft lamp-amber glow. Label it as a 2016 composite in the attribution; it is not live.
+
+---
+
+## 6. Visual Language
+
+- Use the existing tokens only: `#010102` space, `#0E0D0B` panels, `#2E2923` borders, `#D1BA92` headings, `#BDB6A7` text, `#8A8377` metadata, `#DEC89E` hover. No pure white, no crimson, no light mode.
+- Grade the satellite imagery slightly darker, less saturated and warmer, so snow and cloud never glare. Forests must still look green and oceans blue; this is a living planet, not a sepia filter.
+- Vector map: land in warm near-black stone, water in deep indigo, parks in muted moss, roads in sand, buildings in dark stone with softly lit edges.
+- Interface type is the site's EB Garamond, with JetBrains Mono for coordinates and altitude. Map labels use the glyph server's fonts, styled to sit quietly beside them.
+- Panels follow the existing dock: rounded, hairline border, soft shadow, slight blur.
+- Motion eases slowly in and out. Nothing bounces.
+
+---
+
+## 7. Interface
+
+Everything fits in the corners and the planet owns the middle. Controls dim to about 40% after 4 seconds without input and return on any movement, touch or focus. They never dim while focused.
+
+- **Top left:** *Return to orbit*.
+- **Top right:** view switch with **Satellite**, **Atlas** (the drawn map at all zooms) and **Night**. The existing audio pill stays usable here if practical; do not add new sounds.
+- **Right edge, desktop:** a slim vertical **altimeter** with the six altitude names from section 5. It shows the current level, and clicking a name travels there. This is the signature control and replaces generic plus and minus buttons, but must expose zoom in and out to keyboard and assistive technology.
+- **Bottom left:** place name or coordinates, camera altitude in km, and a compass that resets north when pressed.
+- **Bottom centre:** *Places*, which opens the destination drawer.
+- **Mobile:** the altimeter becomes a compact pill showing the current level, and Places becomes a bottom sheet. Respect safe areas. Use one-finger pan and two-finger zoom, rotate and tilt.
+
+**Keyboard:** arrows pan, `+` and `-` zoom, `Shift` + arrows rotate and tilt, `N` faces north, `P` opens Places, `Escape` goes back.
+
+---
+
+## 8. Travel
+
+### 8.1 Places
+A small, hand-picked list in two groups. Each has a name, coordinates, an ideal camera (zoom, pitch, bearing) and one factual sentence. Verify every coordinate and fact before shipping, and tune each camera by eye.
+
+**Asif's world** (copy must agree with `lib/profile-data.ts` and `lib/site-config.ts`):
+- **Dhaka, Bangladesh** — home base, and full-stack work at Exoveon Ltd. Frame the city around Uttara, never a street address or a precise pin.
+- **Jashore, Bangladesh** — Jashore University of Science and Technology.
+- **Mississauga, Canada** — CloudSnow, co-founded by Asif and managed remotely from Bangladesh.
+
+**Wonders of the planet:**
+- Mountains: Everest, Matterhorn, Mount Fuji
+- Water: the Sundarbans, Cox's Bazar, the Nile at Cairo
+- Land: Grand Canyon, Machu Picchu
+- Cities: Istanbul, Tokyo, New York
+- Space: Cape Canaveral and Baikonur, where the missions in the site's sky lift off. The canvas code also contains invented launch sites such as "Dhaka Spaceport". Never present those as real.
+
+### 8.2 The flight
+- Travel follows a true arc: rise, cross the curve of the Earth, descend. Duration scales with distance, from about 2.5 to 8 seconds, and any input cancels it.
+- Draw a thin sand great-circle line between departure and arrival that fades after landing. It must cross the antimeridian cleanly.
+- On arrival, a small place card appears with the name, the sentence, coordinates and *Next place*. Then the camera drifts very slowly around the subject until touched.
+
+### 8.3 The guided voyage
+One optional button in Places: **Begin the voyage**. It travels Dhaka → Jashore → Mississauga → Everest → back to orbit, pausing about 6 seconds at each stop, with visible *Pause* and *End* controls. This turns the portfolio's story into geography: home, university, company, and what lies beyond.
+
+**Not in this version:** free-text search, routing, live traffic or weather, user location, street-level photos. Do not add placeholders for them.
+
+---
+
+## 9. Resilience, Performance and Accessibility
+
+**Failure states.** Each has a designed result:
+- *No WebGL2, or the map library fails to load:* the veil opens on a calm panel saying the atlas cannot open on this device, with the Places list as readable text and a way back.
+- *Offline:* say so plainly, offer *Try again*, and let the visitor return.
+- *One source fails:* continue without it. No terrain means a flat map; no imagery means Atlas view. Show one quiet notice at most.
+- *WebGL context lost:* recover once, otherwise show the fallback panel.
+
+**Performance targets:**
+- Zero bytes of map code or tiles before intent, and no measurable change to the site's Lighthouse scores.
+- Smooth 60 fps on a mid-range laptop and at least 30 fps on a mid-range phone. Cap pixel ratio at 2 on desktop and 1.5 on mobile.
+- Lower quality in this order when frames stay slow: 3D buildings, terrain, pixel ratio.
+- With `navigator.connection.saveData`, start in Atlas view without terrain or imagery.
+- Never run the space canvas loop and the map's idle animation together outside the transitions.
+- Do not bulk-prefetch tiles. Prefetching only the next voyage stop's initial view is acceptable.
+
+**Accessibility:**
+- With `prefers-reduced-motion`: replace the descent, flights and return with short fades, and disable idle spin and camera drift. The voyage advances by button only.
+- Focus moves into the dialog, stays there, and returns to the trigger. Every control has a name and a visible focus ring.
+- Announce arrivals and altitude-level changes politely, not every camera movement.
+- Text meets WCAG AA over both bright snow and dark ocean, using panel backing or halos.
+
+**Privacy.** Opening the atlas contacts the tile providers, which see the visitor's IP address as with any map. Send nothing else, set no cookies, never request geolocation, and mention this briefly beside the attribution.
+
+---
+
+## 10. Build Order
+
+Finish and verify each phase before starting the next. The site must build and be shippable after every one.
+
+1. **Foundation:** dependency, worker loading in dev and in the `/asifisme` production export, a plain globe opening from a temporary button. Prove this first, because it is the riskiest step.
+2. **Bridge and trigger:** live-tracked button, canvas pause and resume, dialog, focus, history, teardown.
+3. **The planet:** the full style, all six altitudes, terrain, buildings, Satellite and Atlas views.
+4. **The descent:** cloud veil, matched handover, return.
+5. **Interface:** altimeter, compass, readouts, mobile layout, Night mode.
+6. **Travel:** places, flights, cards, voyage, shareable links.
+7. **Polish:** failure states, reduced motion, quality scaling, visual tuning on real screens.
+
+Keep both committed lockfiles (`package-lock.json` and `pnpm-lock.yaml`) in sync with the new dependency.
+
+---
+
+## 11. Do Not Touch
+
+Typography, page layouts, chapter dock, audio player, Service Worker strategy, SEO and JSON-LD, print styles, essays, resume, and every existing sky system: starfield, Moon cycle, eclipses, comet, Gateway, ships, satellite and all 15 missions. The only permitted copy changes are the *Explore Earth* label, the atlas interface itself, and one optional archive note.
+
+---
+
+## 12. Acceptance Checklist
+
+**Automated**
+1. `npm run lint` and `npx tsc --noEmit` → 0 errors, 0 warnings.
+2. `NEXT_PUBLIC_BASE_PATH=/asifisme NEXT_PUBLIC_SITE_URL=https://asifisme.github.io npm run build` succeeds. Serve `out/` under `/asifisme/` and confirm that the atlas and its worker load there, not only in `next dev`.
+3. `node --check out/sw.js` passes, then a clean local `npm run build` succeeds.
+
+**In a real browser, with screenshots at 1440 × 900 and 390 × 844**
+4. The network panel shows no map code or tile requests before the trigger is hovered, focused or pressed.
+5. Clicking Earth opens the atlas on Home, and at desktop width on every page. No link or dock button is covered at 360, 390, 768, 1024 and 1440 px.
+6. The handover shows no jump in position, size or longitude, and no blank frame on a throttled connection.
+7. Capture Everest at z11 (relief and peak label), Dhaka at z7, z12 and z16 (roads, Bengali label, buildings), and the full globe. Each must look good enough to be a wallpaper.
+8. Drag, wheel, pinch, tilt, keyboard, Places, flights and voyage work, and any input interrupts a flight.
+9. `Escape`, Back and *Return to orbit* all restore scroll position, focus and a running sky. The Moon and mission are where the clock says they should be.
+10. Ten open and close cycles produce no console errors, lost contexts or steadily growing memory.
+11. Reduced motion, offline, blocked terrain host and disabled WebGL2 each give their designed result.
+12. All required attribution is visible and correct.
+
+Report what was verified, what was not, and any provider term that needs Asif's decision. Do not claim a check that was not run.
+
+**The final test:** hand it to someone without explanation. They should click the Earth out of curiosity, go quiet during the descent, and then look for their own home.

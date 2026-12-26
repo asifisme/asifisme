@@ -1,0 +1,771 @@
+/* The Living Atlas. Loaded with its code, never before a visitor asks. */
+
+.atlas-root {
+    --edge: 1.75rem;
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    overflow: hidden;
+    overscroll-behavior: none;
+    outline: none;
+    color: var(--ink);
+    font-family: var(--font-serif), Georgia, serif;
+    line-height: 1.45;
+}
+
+.atlas-root button {
+    cursor: pointer;
+}
+
+.atlas-root :focus-visible {
+    outline: 2px solid var(--ink-bright);
+    outline-offset: 2px;
+}
+
+.atlas-root .maplibregl-canvas:focus-visible {
+    outline-offset: -3px;
+    outline-width: 1px;
+}
+
+.atlas-planet {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+}
+
+.atlas-map {
+    position: absolute !important;
+    inset: 0;
+}
+
+/* The thin blue line: 100px stands for the planet's radius */
+.atlas-halo {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 260px;
+    height: 260px;
+    margin: -130px;
+    background: radial-gradient(
+        circle closest-side,
+        rgba(120, 176, 236, 0.85) 76%,
+        rgba(96, 152, 220, 0.42) 78%,
+        rgba(70, 120, 196, 0.16) 82.5%,
+        rgba(54, 96, 170, 0.05) 90%,
+        transparent 100%
+    );
+}
+
+.atlas-root .maplibregl-map {
+    font: inherit;
+}
+
+.atlas-mono {
+    font-family: var(--font-mono), ui-monospace, monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.01em;
+}
+
+.atlas-meta {
+    color: #a39b8d;
+    font-size: 0.86em;
+}
+
+.atlas-root h2:focus-visible {
+    outline: none;
+}
+
+/* ---- Clouds ---- */
+
+.atlas-veil {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.atlas-veil-sheet {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    background: radial-gradient(
+        ellipse at 50% 46%,
+        #34373e 0%,
+        #1c1e24 52%,
+        #0a0b0e 100%
+    );
+}
+
+.atlas-veil-layer {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 120vmax;
+    height: 120vmax;
+    margin: -60vmax;
+    opacity: 0;
+    will-change: transform, opacity;
+}
+
+.atlas-veil-layer > div {
+    width: 100%;
+    height: 100%;
+    background-size: 100% 100%;
+}
+
+.atlas-veil-message {
+    position: absolute;
+    right: 0;
+    bottom: 22%;
+    left: 0;
+    text-align: center;
+    font-size: 1.15rem;
+    font-style: italic;
+    letter-spacing: 0.05em;
+    color: var(--ink-bright);
+    text-shadow: 0 0 14px #010102;
+    animation: atlas-appear 900ms ease both;
+}
+
+@keyframes atlas-appear {
+    from {
+        opacity: 0;
+    }
+}
+
+/* ---- Interface: corners only, the planet owns the middle ---- */
+
+.atlas-interface {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 450ms ease;
+}
+
+.atlas-interface[data-shown] {
+    opacity: 1;
+    transition-duration: 900ms;
+}
+
+.atlas-interface[data-shown] > *,
+.atlas-interface[data-shown] .atlas-foot > * {
+    pointer-events: auto;
+}
+
+.atlas-interface[data-shown] > .atlas-foot {
+    pointer-events: none;
+}
+
+.atlas-control {
+    transition: opacity 700ms ease;
+}
+
+.atlas-root[data-quiet] .atlas-control:not(:focus-within) {
+    opacity: 0.4;
+}
+
+.atlas-pill,
+.atlas-panel {
+    border: 1px solid var(--border);
+    background: rgba(14, 13, 11, 0.9);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(10px);
+}
+
+.atlas-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    padding: 0 1.05rem;
+    border-radius: 9999px;
+    font-size: 0.95rem;
+    letter-spacing: 0.04em;
+    color: var(--foreground);
+    transition:
+        color 200ms ease,
+        border-color 200ms ease;
+}
+
+.atlas-control.atlas-pill {
+    transition:
+        color 200ms ease,
+        border-color 200ms ease,
+        opacity 700ms ease;
+}
+
+button.atlas-pill:hover {
+    color: var(--ink-bright);
+    border-color: #4a4236;
+}
+
+.atlas-root svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.atlas-round {
+    flex: none;
+    width: 44px;
+    padding: 0;
+}
+
+.atlas-exit {
+    position: absolute;
+    top: max(var(--edge), env(safe-area-inset-top));
+    left: max(var(--edge), env(safe-area-inset-left));
+}
+
+.atlas-topright {
+    position: absolute;
+    top: max(var(--edge), env(safe-area-inset-top));
+    right: max(var(--edge), env(safe-area-inset-right));
+    display: flex;
+    gap: 0.5rem;
+}
+
+.atlas-views {
+    gap: 0;
+    padding: 0 0.25rem;
+}
+
+.atlas-views button,
+.atlas-voyage button {
+    min-height: 44px;
+    padding: 0 0.8rem;
+    color: #a39b8d;
+    transition: color 200ms ease;
+}
+
+.atlas-views button:hover,
+.atlas-voyage button:hover {
+    color: var(--ink-bright);
+}
+
+.atlas-views button[aria-pressed="true"] {
+    color: var(--ink-bright);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 6px;
+}
+
+.atlas-voyage button {
+    color: var(--foreground);
+}
+
+.atlas-voyage {
+    gap: 0.25rem;
+    padding-right: 0.4rem;
+    white-space: nowrap;
+}
+
+/* ---- Altimeter ---- */
+
+.atlas-altimeter {
+    position: absolute;
+    top: 50%;
+    right: max(var(--edge), env(safe-area-inset-right));
+    transform: translateY(-50%);
+}
+
+.atlas-altimeter-pill {
+    display: none;
+}
+
+.atlas-levels {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+}
+
+.atlas-scale {
+    position: relative;
+}
+
+.atlas-levels ol {
+    display: flex;
+    flex-direction: column;
+    height: min(46vh, 22rem);
+    border-right: 1px solid rgba(209, 186, 146, 0.45);
+    /* Keeps the names readable over snow; invisible against space */
+    border-radius: 0.6rem 0 0 0.6rem;
+    background: rgba(1, 1, 2, 0.84);
+}
+
+.atlas-levels li {
+    flex: 1;
+    display: flex;
+}
+
+.atlas-levels li button {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    width: 100%;
+    min-width: 6rem;
+    padding-right: 1.1rem;
+    font-size: 0.95rem;
+    letter-spacing: 0.05em;
+    color: var(--ink);
+    text-shadow:
+        0 0 3px #010102,
+        0 0 8px #010102,
+        0 0 14px #010102;
+    transition: color 250ms ease;
+}
+
+.atlas-levels li button::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    width: 7px;
+    height: 1px;
+    background: rgba(209, 186, 146, 0.6);
+}
+
+.atlas-levels li button:hover,
+.atlas-levels li button[aria-current] {
+    color: var(--ink-bright);
+}
+
+.atlas-levels li button[aria-current] {
+    font-style: italic;
+}
+
+.atlas-marker {
+    position: absolute;
+    top: calc(var(--at, 0) * 100%);
+    right: -4px;
+    width: 7px;
+    height: 7px;
+    margin-top: -3px;
+    border-radius: 50%;
+    background: var(--ink-bright);
+    box-shadow: 0 0 10px rgba(222, 200, 158, 0.7);
+}
+
+/* For keyboard and assistive technology; the wheel and pinch serve the rest */
+.atlas-zoom-key:not(:focus-visible) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.atlas-zoom-key {
+    margin: 0.5rem 0;
+    padding: 0.3rem 0.8rem;
+    border-radius: 9999px;
+    background: var(--card);
+    color: var(--foreground);
+}
+
+/* ---- Readout ---- */
+
+.atlas-readout {
+    position: absolute;
+    bottom: max(var(--edge), env(safe-area-inset-bottom));
+    left: max(var(--edge), env(safe-area-inset-left));
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.atlas-readout svg {
+    width: 26px;
+    height: 26px;
+    stroke-width: 0.8;
+}
+
+.atlas-needle path {
+    stroke: none;
+    fill: currentColor;
+}
+
+.atlas-backed {
+    padding: 0.3rem 0.6rem;
+    border-radius: 0.6rem;
+    background: rgba(1, 1, 2, 0.84);
+}
+
+.atlas-place-name {
+    font-size: 1.12rem;
+    line-height: 1.2;
+    color: var(--ink-bright);
+}
+
+/* ---- Foot: places, card and voyage ---- */
+
+.atlas-foot {
+    position: absolute;
+    right: 0;
+    bottom: max(var(--edge), env(safe-area-inset-bottom));
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.8rem;
+}
+
+.atlas-panel {
+    border-radius: 1rem;
+    animation: atlas-appear 500ms ease both;
+}
+
+.atlas-root h2 {
+    font-size: 1.4rem;
+    line-height: 1.2;
+    color: var(--foreground);
+    outline: none;
+}
+
+.atlas-root h3 {
+    margin: 1.2rem 0 0.25rem;
+    font-size: 0.95rem;
+    font-style: italic;
+    color: #a39b8d;
+}
+
+.atlas-card {
+    width: min(23rem, calc(100vw - 1.75rem));
+    padding: 1rem 1.2rem 0.5rem;
+}
+
+@media (min-width: 768px) {
+    /* Beside the subject, never over it */
+    .atlas-card {
+        position: absolute;
+        bottom: 5rem;
+        left: max(var(--edge), env(safe-area-inset-left));
+    }
+}
+
+.atlas-card p {
+    margin-top: 0.35rem;
+    font-size: 1.05rem;
+}
+
+.atlas-card .atlas-mono {
+    font-size: 0.72rem;
+    color: #a39b8d;
+}
+
+.atlas-card footer {
+    display: flex;
+    justify-content: space-between;
+}
+
+.atlas-text-button {
+    min-height: 44px;
+    color: var(--foreground);
+    text-decoration: underline;
+    text-decoration-color: rgba(209, 186, 146, 0.4);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+}
+
+.atlas-text-button:hover {
+    color: var(--ink-bright);
+}
+
+.atlas-drawer {
+    position: absolute;
+    bottom: max(var(--edge), env(safe-area-inset-bottom));
+    left: 50%;
+    display: flex;
+    flex-direction: column;
+    width: min(25rem, calc(100vw - 1.75rem));
+    max-height: min(70vh, 38rem);
+    transform: translateX(-50%);
+}
+
+.atlas-drawer header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.7rem 1.3rem 0.4rem;
+}
+
+.atlas-scroll {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #38332c transparent;
+}
+
+.atlas-drawer .atlas-scroll {
+    padding: 0 1.3rem 1.1rem;
+}
+
+.atlas-drawer li button {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    width: 100%;
+    min-height: 44px;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid rgba(196, 179, 148, 0.12);
+    font-size: 1.08rem;
+    text-align: left;
+    transition: color 200ms ease;
+}
+
+.atlas-drawer li button .atlas-meta {
+    text-align: right;
+}
+
+.atlas-drawer li button:hover,
+.atlas-drawer li button[aria-current] {
+    color: var(--ink-bright);
+}
+
+.atlas-voyage-start {
+    display: block;
+    width: 100%;
+    padding: 0.8rem 1rem;
+    border: 1px solid #4a4236;
+    border-radius: 0.8rem;
+    font-size: 1.12rem;
+    line-height: 1.35;
+    text-align: left;
+    color: var(--ink-bright);
+}
+
+.atlas-voyage-start:hover {
+    border-color: var(--primary);
+}
+
+.atlas-voyage-start > span {
+    display: block;
+}
+
+/* ---- Credits: a licence requirement, so they never dim ---- */
+
+.atlas-credits {
+    position: absolute;
+    right: max(0.75rem, env(safe-area-inset-right));
+    bottom: max(0.5rem, env(safe-area-inset-bottom));
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    column-gap: 0.7rem;
+    max-width: 27rem;
+    padding: 0.15rem 0.6rem;
+    border-radius: 0.6rem;
+    background: rgba(1, 1, 2, 0.84);
+    font-size: 0.76rem;
+}
+
+.atlas-credits a:hover,
+.atlas-credits button:hover {
+    color: var(--ink-bright);
+}
+
+.atlas-credits a,
+.atlas-credits button {
+    min-height: 24px;
+    line-height: 24px;
+}
+
+.atlas-credits button {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+}
+
+.atlas-credits-panel {
+    position: absolute;
+    right: max(0.75rem, env(safe-area-inset-right));
+    bottom: 4.4rem;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    width: min(27rem, calc(100vw - 1.5rem));
+    max-height: 60vh;
+    padding: 1rem 1.2rem 0.3rem;
+    font-size: 0.95rem;
+}
+
+.atlas-credits-panel p + p {
+    margin-top: 0.7rem;
+}
+
+.atlas-credits-panel a {
+    margin-right: 0.7rem;
+    color: var(--foreground);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+}
+
+.atlas-notice {
+    position: absolute;
+    top: 6rem;
+    left: 50%;
+    padding: 0.5rem 1.1rem;
+    transform: translateX(-50%);
+    font-style: italic;
+}
+
+/* ---- When the planet cannot be reached ---- */
+
+.atlas-fallback {
+    position: absolute;
+    inset: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    animation: atlas-appear 700ms ease both;
+}
+
+.atlas-fallback > div {
+    width: min(36rem, calc(100vw - 2.5rem));
+    margin: 11vh auto 4rem;
+    padding: 1.8rem clamp(1.2rem, 5vw, 2.4rem);
+    font-size: 1.1rem;
+}
+
+.atlas-fallback h2 {
+    margin-bottom: 0.5rem;
+    font-size: 1.8rem;
+}
+
+.atlas-fallback-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.7rem;
+    margin: 1.4rem 0 1rem;
+}
+
+.atlas-text-places li {
+    padding: 0.5rem 0;
+}
+
+.atlas-text-places strong {
+    font-weight: 500;
+    color: var(--foreground);
+}
+
+/* ---- Phones ---- */
+
+@media (max-width: 767px) {
+    .atlas-root {
+        --edge: 0.875rem;
+    }
+
+    .atlas-wide {
+        display: none;
+    }
+
+    .atlas-exit {
+        padding: 0 0.85rem 0 0.7rem;
+    }
+
+    .atlas-views button {
+        padding: 0 0.5rem;
+        font-size: 0.88rem;
+    }
+
+    .atlas-topright {
+        gap: 0.35rem;
+    }
+
+    .atlas-foot,
+    .atlas-readout,
+    .atlas-altimeter {
+        bottom: calc(max(0.5rem, env(safe-area-inset-bottom)) + 2.1rem);
+    }
+
+    .atlas-readout {
+        gap: 0.35rem;
+    }
+
+    .atlas-readout .atlas-mono {
+        font-size: 0.64rem;
+    }
+
+    .atlas-readout .atlas-backed {
+        max-width: 5.9rem;
+        padding: 0.25rem 0.4rem;
+    }
+
+    .atlas-foot {
+        padding-bottom: 0;
+    }
+
+    .atlas-card {
+        margin-bottom: 0;
+    }
+
+    .atlas-voyage {
+        margin-bottom: 3.4rem;
+    }
+
+    .atlas-altimeter {
+        top: auto;
+        transform: none;
+        display: flex;
+        flex-direction: column-reverse;
+        align-items: flex-end;
+        gap: 0.5rem;
+        z-index: 1;
+    }
+
+    .atlas-altimeter-pill {
+        display: inline-flex;
+        padding: 0 0.9rem;
+    }
+
+    .atlas-altimeter .atlas-levels {
+        display: none;
+        padding: 0.4rem 1rem 0.4rem 0.4rem;
+        border: 1px solid var(--border);
+        border-radius: 1rem;
+        background: rgba(14, 13, 11, 0.92);
+    }
+
+    .atlas-altimeter.is-open .atlas-levels {
+        display: flex;
+    }
+
+    .atlas-levels ol {
+        height: 17rem;
+    }
+
+    .atlas-drawer {
+        bottom: 0;
+        width: 100%;
+        max-height: 72vh;
+        padding-bottom: env(safe-area-inset-bottom);
+        border-width: 1px 0 0;
+        border-radius: 1.2rem 1.2rem 0 0;
+        z-index: 3;
+    }
+
+    .atlas-credits {
+        right: 0;
+        left: 0;
+        justify-content: center;
+        margin: 0 auto;
+        width: max-content;
+        max-width: calc(100vw - 1rem);
+    }
+
+    .atlas-credits-panel {
+        right: 0.75rem;
+        left: 0.75rem;
+        bottom: 6.4rem;
+        width: auto;
+    }
+}

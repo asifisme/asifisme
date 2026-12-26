@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next";
 import { EB_Garamond, JetBrains_Mono, Metamorphous } from "next/font/google";
 import { AmbientAudioPlayer } from "@/components/AmbientAudioPlayer";
 import { AmbientAudioProvider } from "@/components/AmbientAudioProvider";
+import { EarthTrigger } from "@/components/earth-atlas/EarthTrigger";
 import { FloatingChapterDock } from "@/components/FloatingChapterDock";
 import { JourneyTracker } from "@/components/JourneyTracker";
 import { JsonLd } from "@/components/JsonLd";
@@ -288,6 +289,7 @@ export default function RootLayout({
                         <ServiceWorkerRegistrar />
                         <AmbientAudioPlayer />
                         <FloatingChapterDock />
+                        <EarthTrigger />
                         <div className="relative z-10 min-h-dvh">
                             {children}
                         </div>
