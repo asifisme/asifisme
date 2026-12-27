@@ -76,28 +76,13 @@ export interface MilestoneEntry {
 }
 
 export const resumeSummary =
-    "Full-stack programmer and Co-Founder of CloudSnow, a software company based in Canada. I build AI agents, SaaS platforms, and finance systems, from the database to the screen. My degree in Finance and Banking helps me understand the business behind the code.";
+    "Full-stack developer and Co-Founder of CloudSnow, a software company based in Canada. I build AI agents, SaaS platforms, and finance systems, from the database to the screen. My degree in Finance and Banking helps me understand the business behind the code.";
 
 /** Numbers that also appear, with their story, on the Work page. */
 export const keyFacts: LabelledText[] = [
     { value: "20+", label: "organizations on platforms I built" },
     { value: "10+", label: "services joined in one API gateway" },
     { value: "30+", label: "MBA students in my FinTech workshop" },
-];
-
-export const services: LabelledText[] = [
-    {
-        label: "AI agents",
-        value: "Helpers that answer customers, sort requests, and read documents. A person approves the big decisions.",
-    },
-    {
-        label: "SaaS platforms",
-        value: "One system that serves many companies and keeps each one’s data private.",
-    },
-    {
-        label: "Finance systems",
-        value: "Accounting, wallets, and payments where every number can be checked.",
-    },
 ];
 
 export const experiences: ExperienceEntry[] = [
@@ -123,8 +108,7 @@ export const experiences: ExperienceEntry[] = [
         company: "Exoveon Ltd.",
         period: "Jul 2025 – Present",
         location: "Dhaka, Bangladesh (hybrid)",
-        summary:
-            "Software for healthcare, government, and business clients.",
+        summary: "Software for healthcare, government, and business clients.",
         highlights: [
             "Built the mobile app APIs and patient feedback system for Labaid Diagnostic.",
             "Built a government property portal in Bengali and English for Zila Parishad Pabna.",
@@ -247,7 +231,8 @@ export const selectedWork: SelectedWorkItem[] = [
         summary:
             "Stock, sales, and billing for several businesses, with 200+ product variants across many warehouses.",
         stack: ["Django", "FastAPI", "PostgreSQL"],
-        essayHref: "/thoughts/high-concurrency-inventory-and-rbac-architecture/",
+        essayHref:
+            "/thoughts/high-concurrency-inventory-and-rbac-architecture/",
     },
 ];
 
@@ -262,7 +247,8 @@ export const activeProjects: ActiveProjectItem[] = [
         id: "startup-school-just",
         title: "Startup School JUST",
         context: "Dept. of Finance & Banking, JUST",
-        summary: "An online community for the startup program at my university.",
+        summary:
+            "An online community for the startup program at my university.",
     },
     {
         id: "modern-lms",

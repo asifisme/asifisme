@@ -22,7 +22,7 @@ const rawSiteUrl = (
 
 const rawBasePath = (process.env.NEXT_PUBLIC_BASE_PATH || "").replace(
     /\/+$/,
-    "",
+    ""
 );
 
 export const siteConfig = {
@@ -31,9 +31,11 @@ export const siteConfig = {
     lastName: "FAISAL",
     subtitle: "Programmer & Entrepreneur",
     headline:
-        "Co-Founder of CloudSnow and full-stack programmer. I build AI agents, SaaS platforms, and finance systems that businesses use every day.",
+        "Co-Founder of CloudSnow and full-stack developer. I build AI agents, SaaS platforms, and finance systems that businesses use every day.",
     description:
-        "Asif Faisal is a full-stack programmer and Co-Founder of CloudSnow, building AI agents, SaaS platforms, and finance systems for real businesses.",
+        "Full-stack developer in Dhaka and Co-Founder of CloudSnow. I build AI agents, SaaS platforms, and finance software for clients in Bangladesh and abroad.",
+    /** The title of Home in search results and share cards. */
+    homeTitle: "Asif Faisal — Full-Stack Developer for AI Agents and SaaS",
     edition: "v. I",
     editionYear: "2026",
     location: "Uttara, Dhaka, Bangladesh",

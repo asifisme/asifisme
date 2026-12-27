@@ -52,8 +52,14 @@ export function HireMe({ className }: { className?: string }) {
                         >
                             {siteConfig.phone}
                         </a>
-                        <a href={`tel:+${digits}`} className="hire-side">
-                            Call
+                        <a
+                            href={`https://wa.me/${digits}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={`Message ${siteConfig.phone} on WhatsApp`}
+                            className="hire-side"
+                        >
+                            Message
                         </a>
                     </div>
                     <div className="hire-row">

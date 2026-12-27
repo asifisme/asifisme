@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChapterLayout } from "@/components/ChapterLayout";
+import { HireCallout } from "@/components/HireCallout";
 import { JsonLd } from "@/components/JsonLd";
 import { OutsideLink, PageSection } from "@/components/PageSection";
 import { activeProjects, experiences, selectedWork } from "@/lib/profile-data";
@@ -9,8 +10,9 @@ import { siteConfig } from "@/lib/site-config";
 
 export const metadata: Metadata = buildPageMetadata({
     title: "Work",
+    fullTitle: "Projects by Asif Faisal — AI, SaaS, Healthcare, Finance",
     description:
-        "Experience and projects of Asif Faisal: AI agents, online store and school platforms, a government portal, healthcare apps, and accounting systems.",
+        "Real projects by Asif Faisal: AI agents, online store and school platforms, a government portal, a healthcare app, and accounting systems.",
     path: "/work/",
     keywords: [
         "Asif Faisal Projects",
@@ -39,11 +41,10 @@ const workJsonLd = [
                 "@type": "ListItem",
                 position: index + 1,
                 item: {
-                    "@type": "SoftwareApplication",
+                    "@type": "CreativeWork",
                     name: project.title,
-                    applicationCategory: project.context,
-                    operatingSystem: "Web / Cloud",
                     description: project.summary,
+                    keywords: project.stack.join(", "),
                     author: { "@id": `${siteConfig.canonicalBaseUrl}/#person` },
                     ...(project.href ? { url: project.href } : {}),
                 },
@@ -67,7 +68,11 @@ export default function WorkPage() {
             <JsonLd data={workJsonLd} />
             <p className="mb-12 text-[1.15rem] leading-[1.72] sm:text-[1.22rem]">
                 I have built software for healthcare, government, education,
-                telecom, online stores, and finance.
+                telecom, online stores, and finance. See{" "}
+                <Link href="/services/" className="editorial-link">
+                    what I can build for you
+                </Link>
+                .
             </p>
 
             <PageSection id="projects-heading" title="Main Projects" first>
@@ -152,6 +157,8 @@ export default function WorkPage() {
             <PageSection id="more-projects-heading" title="More Projects">
                 <CompactProjects items={otherProjects} />
             </PageSection>
+
+            <HireCallout />
 
             <p className="mt-14 border-t border-[var(--rule)] pt-8 text-center font-serif text-base text-[var(--ink-muted)] sm:text-lg">
                 Some client work is private. You can see my public code on{" "}

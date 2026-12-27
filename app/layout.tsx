@@ -11,6 +11,7 @@ import { MissionControl } from "@/components/MissionControl";
 import { PaperTexture } from "@/components/PaperTexture";
 import { ServiceWorkerRegistrar } from "@/components/ServiceWorkerRegistrar";
 import { ThemeProvider } from "@/components/ThemeProvider";
+import { SERVICES, serviceHref } from "@/lib/services";
 import { siteConfig } from "@/lib/site-config";
 import { withBasePath } from "@/lib/utils";
 
@@ -43,7 +44,7 @@ const googleVerification =
 export const metadata: Metadata = {
     metadataBase: new URL(siteConfig.siteUrl),
     title: {
-        default: `${siteConfig.name} — Co-Founder of CloudSnow & Full-Stack Programmer`,
+        default: siteConfig.homeTitle,
         template: `%s — ${siteConfig.name}`,
     },
     description: siteConfig.description,
@@ -52,8 +53,8 @@ export const metadata: Metadata = {
         "Asif Faisal",
         "asifisme",
         "CloudSnow Co-Founder",
-        "Full-Stack Programmer",
-        "AI Agents Developer",
+        "Full-Stack Developer",
+        "AI Agent Developer",
         "SaaS Developer",
         "Backend Developer",
         "Python Django Developer",
@@ -61,7 +62,9 @@ export const metadata: Metadata = {
         "FinTech Developer",
         "Software Developer Dhaka Bangladesh",
     ],
-    authors: [{ name: siteConfig.name, url: `${siteConfig.canonicalBaseUrl}/` }],
+    authors: [
+        { name: siteConfig.name, url: `${siteConfig.canonicalBaseUrl}/` },
+    ],
     creator: siteConfig.name,
     publisher: siteConfig.name,
     category: "Technology",
@@ -92,7 +95,7 @@ export const metadata: Metadata = {
         locale: "en_US",
         url: `${siteConfig.canonicalBaseUrl}/`,
         siteName: siteConfig.name,
-        title: `${siteConfig.name} — Co-Founder of CloudSnow & Full-Stack Programmer`,
+        title: siteConfig.homeTitle,
         description: siteConfig.description,
         images: [
             {
@@ -105,7 +108,7 @@ export const metadata: Metadata = {
     },
     twitter: {
         card: "summary_large_image",
-        title: `${siteConfig.name} — Co-Founder of CloudSnow & Full-Stack Programmer`,
+        title: siteConfig.homeTitle,
         description: siteConfig.description,
         images: [ogImageUrl],
     },
@@ -146,8 +149,7 @@ const globalJsonLd = {
             "@id": `${siteConfig.canonicalBaseUrl}/#person`,
             name: siteConfig.name,
             alternateName: ["asifisme", "Asif Faisal CloudSnow"],
-            jobTitle:
-                "Co-Founder and Full-Stack Programmer",
+            jobTitle: "Co-Founder and Full-Stack Developer",
             description: siteConfig.headline,
             url: `${siteConfig.canonicalBaseUrl}/`,
             mainEntityOfPage: {
@@ -172,7 +174,7 @@ const globalJsonLd = {
                 },
                 {
                     "@type": "Occupation",
-                    name: "Full-Stack Programmer",
+                    name: "Full-Stack Developer",
                     description:
                         "Builds AI agents, SaaS platforms, and finance systems with Python, Django, FastAPI, Rust, Go, PostgreSQL, and Next.js.",
                 },
@@ -202,7 +204,18 @@ const globalJsonLd = {
                     },
                 },
             ],
-            sameAs: siteConfig.socials.map((s) => s.href),
+            makesOffer: SERVICES.map((service) => ({
+                "@type": "Offer",
+                itemOffered: {
+                    "@type": "Service",
+                    "@id": `${siteConfig.canonicalBaseUrl}${serviceHref(service.slug)}#service`,
+                    name: service.heading,
+                    url: `${siteConfig.canonicalBaseUrl}${serviceHref(service.slug)}`,
+                },
+            })),
+            sameAs: siteConfig.socials
+                .filter((s) => s.label !== "Company")
+                .map((s) => s.href),
             knowsAbout: [
                 "AI Agents & Agentic Workflows",
                 "LLM Tool Calling & MCP",
@@ -266,9 +279,7 @@ export default function RootLayout({
             className={`${metamorphous.variable} ${ebGaramond.variable} ${jetbrainsMono.variable}`}
         >
             <head>
-                <script
-                    dangerouslySetInnerHTML={{ __html: themeInitScript }}
-                />
+                <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
                 <JsonLd data={globalJsonLd} />
             </head>
             <body className="relative min-h-dvh overflow-x-hidden antialiased">

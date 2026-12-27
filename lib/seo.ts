@@ -3,11 +3,19 @@ import { siteConfig } from "@/lib/site-config";
 
 export interface PageSeoInput {
     title: string;
+    /** Used as it is, without the name added at the end. */
+    fullTitle?: string;
     description: string;
     path: string; // e.g. "/about/"
     keywords?: string[];
     ogType?: "website" | "profile" | "article";
 }
+
+/** The day the pages last changed in a way a reader would notice. */
+export const SITE_UPDATED = "2026-12-27";
+
+/** Google wants a time and a zone with every date; this is midnight in Dhaka. */
+export const toDateTime = (day: string): string => `${day}T00:00:00+06:00`;
 
 export function getOgImageUrl(): string {
     return `${siteConfig.canonicalBaseUrl}/og-image.png`;
@@ -19,6 +27,7 @@ export function getOgImageUrl(): string {
  */
 export function buildPageMetadata({
     title,
+    fullTitle = `${title} — ${siteConfig.name}`,
     description,
     path,
     keywords,
@@ -26,11 +35,10 @@ export function buildPageMetadata({
 }: PageSeoInput): Metadata {
     const normalizedPath = path.startsWith("/") ? path : `/${path}`;
     const canonicalUrl = `${siteConfig.canonicalBaseUrl}${normalizedPath}`;
-    const fullTitle = `${title} — ${siteConfig.name}`;
     const ogImageUrl = getOgImageUrl();
 
     return {
-        title,
+        title: { absolute: fullTitle },
         description,
         ...(keywords && keywords.length > 0 ? { keywords } : {}),
         alternates: {

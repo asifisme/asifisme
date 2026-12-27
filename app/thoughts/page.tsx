@@ -2,13 +2,18 @@ import type { Metadata } from "next";
 import { ChapterLayout } from "@/components/ChapterLayout";
 import { JsonLd } from "@/components/JsonLd";
 import { ThoughtsTimeline } from "@/components/ThoughtsTimeline";
-import { buildBreadcrumbJsonLd, buildPageMetadata } from "@/lib/seo";
+import {
+    buildBreadcrumbJsonLd,
+    buildPageMetadata,
+    toDateTime,
+} from "@/lib/seo";
 import { siteConfig } from "@/lib/site-config";
 import { getAllEssays, getEssaysGroupedByYear } from "@/lib/thoughts";
 import { withBasePath } from "@/lib/utils";
 
 export const metadata: Metadata = buildPageMetadata({
     title: "Thoughts",
+    fullTitle: "Notes on AI Agents, SaaS, and Finance Software — Asif Faisal",
     description:
         "Short, simple notes by Asif Faisal on AI agents, SaaS, databases, and finance software.",
     path: "/thoughts/",
@@ -36,14 +41,13 @@ export default function ThoughtsPage() {
             "@type": "Blog",
             url: `${siteConfig.canonicalBaseUrl}/thoughts/`,
             name: `Thoughts — ${siteConfig.name}`,
-            description:
-                "Short notes on building software by Asif Faisal.",
+            description: "Short notes on building software by Asif Faisal.",
             author: { "@id": `${siteConfig.canonicalBaseUrl}/#person` },
             blogPost: essays.map((essay) => ({
-                "@type": "TechArticle",
+                "@type": "BlogPosting",
                 headline: essay.title,
                 description: essay.summary,
-                datePublished: essay.date,
+                datePublished: toDateTime(essay.date),
                 url: `${siteConfig.canonicalBaseUrl}/thoughts/${essay.slug}/`,
                 author: { "@id": `${siteConfig.canonicalBaseUrl}/#person` },
             })),
@@ -67,7 +71,7 @@ export default function ThoughtsPage() {
 
             <ThoughtsTimeline groups={groups} />
 
-            <p className="mt-16 text-center font-serif text-base italic text-[var(--ink-muted)] sm:mt-20">
+            <p className="mt-16 text-center font-serif text-base text-[var(--ink-muted)] italic sm:mt-20">
                 Get new notes by{" "}
                 <a
                     href={withBasePath("/feed.xml")}

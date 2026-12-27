@@ -5,6 +5,7 @@ import {
     experiences,
     selectedWork,
 } from "@/lib/profile-data";
+import { SERVICES, serviceHref } from "@/lib/services";
 import { siteConfig } from "@/lib/site-config";
 import { getAllEssays } from "@/lib/thoughts";
 
@@ -30,6 +31,13 @@ export function GET(): Response {
         `- Email: ${siteConfig.email}`,
         ...siteConfig.socials.map((s) => `- ${s.label}: ${s.href}`),
         "",
+        "## Services (open to new clients)",
+        "",
+        ...SERVICES.map(
+            (service) =>
+                `- [${service.heading}](${baseUrl}${serviceHref(service.slug)}): ${service.short}`
+        ),
+        "",
         "## Core Pages",
         "",
         `- [Home & Table of Contents](${baseUrl}/): Start here.`,
@@ -44,38 +52,37 @@ export function GET(): Response {
         "",
         ...experiences.map(
             (exp) =>
-                `- **${exp.role}** at ${exp.company} (${exp.period}, ${exp.location}): ${exp.summary}`,
+                `- **${exp.role}** at ${exp.company} (${exp.period}, ${exp.location}): ${exp.summary}`
         ),
         "",
         "## Projects",
         "",
         ...selectedWork.map(
             (proj) =>
-                `- **${proj.title}** (${proj.period} · ${proj.context}): ${proj.summary} [${proj.stack.join(", ")}]`,
+                `- **${proj.title}** (${proj.period} · ${proj.context}): ${proj.summary} [${proj.stack.join(", ")}]`
         ),
         "",
         "## Now Building",
         "",
         ...activeProjects.map(
-            (proj) =>
-                `- **${proj.title}** (${proj.context}): ${proj.summary}`,
+            (proj) => `- **${proj.title}** (${proj.context}): ${proj.summary}`
         ),
         "",
         "## Notes",
         "",
         ...essays.map(
             (essay) =>
-                `- [${essay.title}](${baseUrl}/thoughts/${essay.slug}/) (${essay.date}): ${essay.summary}`,
+                `- [${essay.title}](${baseUrl}/thoughts/${essay.slug}/) (${essay.date}): ${essay.summary}`
         ),
         "",
         "## Education and Certificates",
         "",
         ...education.map(
-            (edu) => `- ${edu.degree} — ${edu.institution} (${edu.period})`,
+            (edu) => `- ${edu.degree} — ${edu.institution} (${edu.period})`
         ),
         ...certifications.map(
             (cert) =>
-                `- ${cert.title} — ${cert.issuer}${cert.period ? ` (${cert.period})` : ""}`,
+                `- ${cert.title} — ${cert.issuer}${cert.period ? ` (${cert.period})` : ""}`
         ),
         "",
     ];

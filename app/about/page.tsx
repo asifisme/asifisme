@@ -10,12 +10,12 @@ import {
     OutsideLink,
     PageSection,
 } from "@/components/PageSection";
+import { ServiceList } from "@/components/ServiceList";
 import {
     certifications,
     education,
     keyFacts,
     selectedWork,
-    services,
     skillGroups,
     workshops,
 } from "@/lib/profile-data";
@@ -24,8 +24,9 @@ import { siteConfig } from "@/lib/site-config";
 
 export const metadata: Metadata = buildPageMetadata({
     title: "About",
+    fullTitle: "About Asif Faisal — Full-Stack Developer in Dhaka",
     description:
-        "Meet Asif Faisal: Co-Founder of CloudSnow, full-stack programmer, and Finance and Banking graduate, based in Uttara, Dhaka.",
+        "Meet Asif Faisal: full-stack developer, Co-Founder of CloudSnow, and Finance and Banking graduate. Based in Uttara, Dhaka, and open to new clients.",
     path: "/about/",
     ogType: "profile",
     keywords: [
@@ -68,7 +69,7 @@ export default function AboutPage() {
                 <Portrait className="mx-auto w-[13.125rem] sm:w-full" />
                 <div className="space-y-4">
                     <p className="text-[1.35rem] leading-[1.45] text-[var(--foreground)] sm:text-[1.5rem]">
-                        I&apos;m Asif, a full-stack programmer and{" "}
+                        I&apos;m Asif, a full-stack developer and{" "}
                         <span className="whitespace-nowrap">Co-Founder</span> of{" "}
                         <OutsideLink href="https://cloudsnow.ca">
                             CloudSnow
@@ -114,18 +115,7 @@ export default function AboutPage() {
 
             <div className="mt-12">
                 <PageSection id="services-heading" title="What I Do" first>
-                    <dl className="grid gap-x-8 gap-y-6 sm:grid-cols-3">
-                        {services.map((service) => (
-                            <div key={service.label}>
-                                <dt className="font-serif text-[1.25rem] text-[var(--foreground)]">
-                                    {service.label}
-                                </dt>
-                                <dd className="mt-1 text-[1.06rem] leading-[1.55]">
-                                    {service.value}
-                                </dd>
-                            </div>
-                        ))}
-                    </dl>
+                    <ServiceList />
                 </PageSection>
             </div>
 

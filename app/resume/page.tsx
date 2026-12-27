@@ -16,8 +16,9 @@ import { siteConfig } from "@/lib/site-config";
 
 export const metadata: Metadata = buildPageMetadata({
     title: "Resume",
+    fullTitle: "Asif Faisal Resume — Full-Stack Developer, Python and Next.js",
     description:
-        "Resume of Asif Faisal, Co-Founder of CloudSnow and full-stack programmer: experience, projects, skills, and education.",
+        "Resume of Asif Faisal, Co-Founder of CloudSnow and full-stack developer: experience, projects, skills, and education.",
     path: "/resume/",
     ogType: "profile",
     keywords: [
@@ -46,7 +47,7 @@ export default function ResumePage() {
             <JsonLd data={resumeBreadcrumbJsonLd} />
             {/* On-screen print utility row */}
             <div className="no-print mb-10 flex flex-wrap items-center justify-between gap-4 border-y border-[var(--rule)] py-4">
-                <p className="font-serif text-sm italic text-[var(--ink-muted)]">
+                <p className="font-serif text-sm text-[var(--ink-muted)] italic">
                     Ready to print or save as a PDF.
                 </p>
                 <PrintResumeButton />
@@ -61,7 +62,7 @@ export default function ResumePage() {
                     <p className="mt-1.5 font-serif text-lg font-medium sm:text-xl print:mt-0.5 print:text-sm">
                         {siteConfig.subtitle} · {siteConfig.availability}
                     </p>
-                    <p className="mt-2 break-words font-serif text-sm text-[var(--ink-muted)] sm:text-base print:mt-1 print:text-[9.5pt]">
+                    <p className="mt-2 font-serif text-sm break-words text-[var(--ink-muted)] sm:text-base print:mt-1 print:text-[9.5pt]">
                         <span>{siteConfig.location}</span>
                         <span aria-hidden="true"> · </span>
                         <a
@@ -99,7 +100,7 @@ export default function ResumePage() {
                 <section aria-labelledby="cv-summary">
                     <h3
                         id="cv-summary"
-                        className="mb-3 font-serif text-xs tracking-[0.16em] uppercase text-[var(--ink-muted)] print:mb-1.5 print:border-b print:border-[#cccccc] print:pb-0.5 print:text-[9pt] print:font-semibold"
+                        className="mb-3 font-serif text-xs tracking-[0.16em] text-[var(--ink-muted)] uppercase print:mb-1.5 print:border-b print:border-[#cccccc] print:pb-0.5 print:text-[9pt] print:font-semibold"
                     >
                         Summary
                     </h3>
@@ -115,7 +116,7 @@ export default function ResumePage() {
                 >
                     <h3
                         id="cv-experience"
-                        className="mb-5 font-serif text-xs tracking-[0.16em] uppercase text-[var(--ink-muted)] print:mb-1 print:border-b print:border-[#cccccc] print:pb-0.5 print:text-[9pt] print:font-semibold"
+                        className="mb-5 font-serif text-xs tracking-[0.16em] text-[var(--ink-muted)] uppercase print:mb-1 print:border-b print:border-[#cccccc] print:pb-0.5 print:text-[9pt] print:font-semibold"
                     >
                         Experience
                     </h3>
@@ -134,7 +135,7 @@ export default function ResumePage() {
                                         {exp.period}
                                     </span>
                                 </div>
-                                <p className="mb-2.5 font-serif text-sm italic text-[var(--ink-muted)] print:mb-0.5 print:text-[9.5pt]">
+                                <p className="mb-2.5 font-serif text-sm text-[var(--ink-muted)] italic print:mb-0.5 print:text-[9.5pt]">
                                     {exp.location}
                                 </p>
                                 <ul className="space-y-1.5 text-[1.02rem] leading-[1.64] print:space-y-0.5 print:text-[9.5pt] print:leading-[1.32]">
@@ -145,7 +146,7 @@ export default function ResumePage() {
                                         >
                                             <span
                                                 aria-hidden="true"
-                                                className="select-none text-[var(--ink-muted)]"
+                                                className="text-[var(--ink-muted)] select-none"
                                             >
                                                 —
                                             </span>
@@ -165,7 +166,7 @@ export default function ResumePage() {
                 >
                     <h3
                         id="cv-projects"
-                        className="mb-5 font-serif text-xs tracking-[0.16em] uppercase text-[var(--ink-muted)] print:mb-1 print:border-b print:border-[#cccccc] print:pb-0.5 print:text-[9pt] print:font-semibold"
+                        className="mb-5 font-serif text-xs tracking-[0.16em] text-[var(--ink-muted)] uppercase print:mb-1 print:border-b print:border-[#cccccc] print:pb-0.5 print:text-[9pt] print:font-semibold"
                     >
                         Projects
                     </h3>
@@ -183,8 +184,7 @@ export default function ResumePage() {
                                             {project.title}
                                         </h4>
                                         <span className="font-serif text-xs text-[var(--ink-muted)] print:text-[9pt]">
-                                            {project.stack
-                                                .join(" · ")}
+                                            {project.stack.join(" · ")}
                                         </span>
                                     </div>
                                     <p className="mt-1 text-[1rem] leading-[1.62] print:mt-0.5 print:text-[9.5pt] print:leading-[1.32]">
@@ -202,7 +202,7 @@ export default function ResumePage() {
                 >
                     <h3
                         id="cv-skills"
-                        className="mb-4 font-serif text-xs tracking-[0.16em] uppercase text-[var(--ink-muted)] print:mb-1 print:border-b print:border-[#cccccc] print:pb-0.5 print:text-[9pt] print:font-semibold"
+                        className="mb-4 font-serif text-xs tracking-[0.16em] text-[var(--ink-muted)] uppercase print:mb-1 print:border-b print:border-[#cccccc] print:pb-0.5 print:text-[9pt] print:font-semibold"
                     >
                         Skills
                     </h3>
@@ -229,7 +229,7 @@ export default function ResumePage() {
                 >
                     <h3
                         id="cv-education"
-                        className="mb-4 font-serif text-xs tracking-[0.16em] uppercase text-[var(--ink-muted)] print:mb-1 print:border-b print:border-[#cccccc] print:pb-0.5 print:text-[9pt] print:font-semibold"
+                        className="mb-4 font-serif text-xs tracking-[0.16em] text-[var(--ink-muted)] uppercase print:mb-1 print:border-b print:border-[#cccccc] print:pb-0.5 print:text-[9pt] print:font-semibold"
                     >
                         Education and Certificates
                     </h3>
@@ -245,7 +245,7 @@ export default function ResumePage() {
                                         {item.period}
                                     </span>
                                 </div>
-                                <p className="font-serif text-base italic text-[var(--ink-muted)] print:text-[9.5pt]">
+                                <p className="font-serif text-base text-[var(--ink-muted)] italic print:text-[9.5pt]">
                                     {item.institution} · {item.location}
                                 </p>
                             </div>
@@ -272,7 +272,7 @@ export default function ResumePage() {
                                 <li key={cert.title} className="flex gap-2.5">
                                     <span
                                         aria-hidden="true"
-                                        className="select-none text-[var(--ink-muted)]"
+                                        className="text-[var(--ink-muted)] select-none"
                                     >
                                         —
                                     </span>

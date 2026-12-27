@@ -12,7 +12,7 @@ export const dynamic = "force-static";
 export function GET(): Response {
     const buildId = (process.env.NEXT_PUBLIC_BUILD_ID || "v1").replace(
         /[^a-zA-Z0-9._-]/g,
-        "",
+        ""
     );
 
     const swScript = `/* Smart Versioned Portfolio Service Worker (${buildId}) */
@@ -25,12 +25,14 @@ const CORE_RELATIVE_PATHS = [
   "./",
   "./about/",
   "./work/",
+  "./services/",
   "./thoughts/",
   "./archive/",
   "./resume/",
   "./index.txt",
   "./about/index.txt",
   "./work/index.txt",
+  "./services/index.txt",
   "./thoughts/index.txt",
   "./archive/index.txt",
   "./resume/index.txt",

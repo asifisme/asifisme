@@ -3,8 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChapterBackButton } from "@/components/ChapterBackButton";
 import { EssayContent } from "@/components/EssayContent";
+import { HireCallout } from "@/components/HireCallout";
 import { JsonLd } from "@/components/JsonLd";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { toDateTime } from "@/lib/seo";
+import { getServiceForNote } from "@/lib/services";
 import { siteConfig } from "@/lib/site-config";
 import {
     getAdjacentEssays,
@@ -35,9 +38,10 @@ export async function generateMetadata({
 
     const canonicalUrl = `${siteConfig.canonicalBaseUrl}/thoughts/${essay.slug}/`;
     const ogImageUrl = `${siteConfig.canonicalBaseUrl}/og-image.png`;
+    const searchTitle = `${essay.seoTitle ?? essay.title} — ${siteConfig.name}`;
 
     return {
-        title: essay.title,
+        title: { absolute: searchTitle },
         description: essay.summary,
         alternates: {
             canonical: canonicalUrl,
@@ -47,7 +51,7 @@ export async function generateMetadata({
             url: canonicalUrl,
             title: essay.title,
             description: essay.summary,
-            publishedTime: essay.date,
+            publishedTime: toDateTime(essay.date),
             authors: [siteConfig.name],
             images: [
                 {
@@ -81,13 +85,12 @@ export default async function EssayDetailPage({ params }: EssayPageProps) {
         "@context": "https://schema.org",
         "@graph": [
             {
-                "@type": "TechArticle",
+                "@type": "BlogPosting",
                 headline: essay.title,
                 description: essay.summary,
-                datePublished: essay.date,
-                dateModified: essay.date,
+                datePublished: toDateTime(essay.date),
+                dateModified: toDateTime(essay.date),
                 inLanguage: "en",
-                proficiencyLevel: "Expert",
                 mainEntityOfPage: {
                     "@type": "WebPage",
                     "@id": essayUrl,
@@ -95,6 +98,7 @@ export default async function EssayDetailPage({ params }: EssayPageProps) {
                 image: `${siteConfig.canonicalBaseUrl}/og-image.png`,
                 author: {
                     "@type": "Person",
+                    "@id": `${siteConfig.canonicalBaseUrl}/#person`,
                     name: siteConfig.name,
                     url: `${siteConfig.canonicalBaseUrl}/`,
                 },
@@ -138,13 +142,13 @@ export default async function EssayDetailPage({ params }: EssayPageProps) {
             <main className="mx-auto w-full max-w-[41.75rem] flex-1 px-5 pt-20 sm:px-6 sm:pt-16">
                 <article>
                     <header className="mt-2 mb-10 text-center sm:mt-6 sm:mb-14">
-                        <p className="mb-3 font-serif text-xs tracking-[0.15em] uppercase text-[var(--ink-muted)] sm:mb-4 sm:text-sm">
+                        <p className="mb-3 font-serif text-xs tracking-[0.15em] text-[var(--ink-muted)] uppercase sm:mb-4 sm:text-sm">
                             III · Thoughts
                         </p>
                         <h1 className="font-serif text-[1.75rem] leading-[1.24] font-medium sm:text-4xl sm:leading-[1.2]">
                             {essay.title}
                         </h1>
-                        <p className="mt-4 font-serif text-sm italic text-[var(--ink-muted)] sm:text-base">
+                        <p className="mt-4 font-serif text-sm text-[var(--ink-muted)] italic sm:text-base">
                             <time dateTime={essay.date}>
                                 {formatEditorialDate(essay.date)}
                             </time>
@@ -159,6 +163,7 @@ export default async function EssayDetailPage({ params }: EssayPageProps) {
 
                     <EssayContent blocks={essay.blocks} />
                 </article>
+                <HireCallout service={getServiceForNote(essay.slug)} />
             </main>
 
             {/* Bottom essay navigation */}
@@ -175,7 +180,7 @@ export default async function EssayDetailPage({ params }: EssayPageProps) {
                                         href={`/thoughts/${prev.slug}/`}
                                         className="group block"
                                     >
-                                        <span className="block font-serif text-xs tracking-[0.12em] uppercase text-[var(--ink-muted)]">
+                                        <span className="block font-serif text-xs tracking-[0.12em] text-[var(--ink-muted)] uppercase">
                                             ← Older Note
                                         </span>
                                         <span className="editorial-link mt-1.5 inline font-serif text-base leading-snug sm:text-lg">
@@ -190,7 +195,7 @@ export default async function EssayDetailPage({ params }: EssayPageProps) {
                                         href={`/thoughts/${next.slug}/`}
                                         className="group block"
                                     >
-                                        <span className="block font-serif text-xs tracking-[0.12em] uppercase text-[var(--ink-muted)]">
+                                        <span className="block font-serif text-xs tracking-[0.12em] text-[var(--ink-muted)] uppercase">
                                             Newer Note →
                                         </span>
                                         <span className="editorial-link mt-1.5 inline font-serif text-base leading-snug sm:text-lg">

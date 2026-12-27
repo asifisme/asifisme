@@ -5,10 +5,10 @@ import { JourneyFooterNote } from "@/components/JourneyFooterNote";
 import { JsonLd } from "@/components/JsonLd";
 import { Portrait } from "@/components/Portrait";
 import { TableOfContents } from "@/components/TableOfContents";
-import { getOgImageUrl } from "@/lib/seo";
+import { getOgImageUrl, SITE_UPDATED, toDateTime } from "@/lib/seo";
 import { siteConfig } from "@/lib/site-config";
 
-const homeTitle = `${siteConfig.name} — Co-Founder of CloudSnow & Full-Stack Programmer`;
+const homeTitle = siteConfig.homeTitle;
 const ogImageUrl = getOgImageUrl();
 
 export const metadata: Metadata = {
@@ -50,7 +50,7 @@ const homeProfileJsonLd = {
     url: `${siteConfig.canonicalBaseUrl}/`,
     name: homeTitle,
     description: siteConfig.description,
-    dateModified: "2026-12-26",
+    dateModified: toDateTime(SITE_UPDATED),
     mainEntity: {
         "@id": `${siteConfig.canonicalBaseUrl}/#person`,
     },
@@ -95,7 +95,27 @@ export default function HomePage() {
                         >
                             CloudSnow
                         </a>
-                        . I build AI agents, SaaS platforms, and finance systems
+                        . I build{" "}
+                        <Link
+                            href="/services/ai-agent-development/"
+                            className="editorial-link"
+                        >
+                            AI agents
+                        </Link>
+                        ,{" "}
+                        <Link
+                            href="/services/saas-development/"
+                            className="editorial-link"
+                        >
+                            SaaS platforms
+                        </Link>
+                        , and{" "}
+                        <Link
+                            href="/services/finance-software-development/"
+                            className="editorial-link"
+                        >
+                            finance systems
+                        </Link>{" "}
                         that businesses use every day.
                     </p>
                     <div className="short:mt-3 short:justify-start mt-5 flex flex-wrap justify-center gap-3 lg:justify-start">

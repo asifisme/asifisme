@@ -1,4 +1,6 @@
 import type { MetadataRoute } from "next";
+import { SITE_UPDATED } from "@/lib/seo";
+import { SERVICES, serviceHref } from "@/lib/services";
 import { siteConfig } from "@/lib/site-config";
 import { getAllEssays } from "@/lib/thoughts";
 
@@ -9,49 +11,55 @@ export default function sitemap(): MetadataRoute.Sitemap {
     const ogImage = `${baseUrl}/og-image.png`;
     const portraitImage = `${baseUrl}${siteConfig.portraitPath}`;
     const essays = getAllEssays();
-    const latestEssayDate =
-        essays.length > 0
-            ? new Date(`${essays[0].date}T00:00:00Z`)
-            : new Date("2026-01-01T00:00:00Z");
+    const updated = new Date(`${SITE_UPDATED}T00:00:00Z`);
 
     const staticRoutes: MetadataRoute.Sitemap = [
         {
             url: `${baseUrl}/`,
-            lastModified: latestEssayDate,
+            lastModified: updated,
             changeFrequency: "weekly",
             priority: 1.0,
             images: [ogImage],
         },
         {
             url: `${baseUrl}/about/`,
-            lastModified: latestEssayDate,
+            lastModified: updated,
             changeFrequency: "monthly",
             priority: 0.95,
             images: [portraitImage, ogImage],
         },
         {
             url: `${baseUrl}/work/`,
-            lastModified: latestEssayDate,
+            lastModified: updated,
             changeFrequency: "monthly",
             priority: 0.95,
             images: [ogImage],
         },
+        ...["/services/", ...SERVICES.map(({ slug }) => serviceHref(slug))].map(
+            (path) => ({
+                url: `${baseUrl}${path}`,
+                lastModified: updated,
+                changeFrequency: "monthly" as const,
+                priority: 0.95,
+                images: [ogImage],
+            })
+        ),
         {
             url: `${baseUrl}/thoughts/`,
-            lastModified: latestEssayDate,
+            lastModified: updated,
             changeFrequency: "weekly",
             priority: 0.9,
             images: [ogImage],
         },
         {
             url: `${baseUrl}/resume/`,
-            lastModified: latestEssayDate,
+            lastModified: updated,
             changeFrequency: "monthly",
             priority: 0.85,
         },
         {
             url: `${baseUrl}/archive/`,
-            lastModified: latestEssayDate,
+            lastModified: updated,
             changeFrequency: "monthly",
             priority: 0.7,
         },

@@ -10,6 +10,8 @@ interface ChapterLayoutProps {
     roman?: string;
     title: string;
     subtitle?: string;
+    /** A sentence rather than a single word: smaller, and not in capitals. */
+    longTitle?: boolean;
     chapterSlug?: string;
     wide?: boolean;
     prev?: ChapterNavTarget;
@@ -24,6 +26,7 @@ export function ChapterLayout({
     roman,
     title,
     subtitle,
+    longTitle = false,
     chapterSlug,
     wide = false,
     prev,
@@ -43,13 +46,13 @@ export function ChapterLayout({
             <main
                 className={cn(
                     "mx-auto w-full flex-1 px-5 pt-20 sm:px-6 sm:pt-16 print:max-w-none print:px-0 print:pt-0",
-                    columnWidthClass,
+                    columnWidthClass
                 )}
             >
                 <header
                     className={cn(
-                        "mt-2 mb-10 text-center sm:mt-6 sm:mb-16 short:mt-3 short:mb-7",
-                        hideChapterHeaderOnPrint && "no-print",
+                        "short:mt-3 short:mb-7 mt-2 mb-10 text-center sm:mt-6 sm:mb-16",
+                        hideChapterHeaderOnPrint && "no-print"
                     )}
                 >
                     {roman && (
@@ -60,11 +63,17 @@ export function ChapterLayout({
                             {roman}
                         </p>
                     )}
-                    <h1 className="font-display text-[2.25rem] leading-tight tracking-[0.07em] uppercase sm:text-5xl sm:tracking-[0.08em] md:text-[3.5rem]">
+                    <h1
+                        className={
+                            longTitle
+                                ? "mx-auto max-w-[22ch] font-serif text-[2.1rem] leading-[1.16] font-medium text-balance sm:text-[2.9rem]"
+                                : "font-display text-[2.25rem] leading-tight tracking-[0.07em] uppercase sm:text-5xl sm:tracking-[0.08em] md:text-[3.5rem]"
+                        }
+                    >
                         {title}
                     </h1>
                     {subtitle && (
-                        <p className="mx-auto mt-4 max-w-[46ch] font-serif text-base italic text-[var(--ink-muted)] sm:text-lg">
+                        <p className="mx-auto mt-4 max-w-[46ch] font-serif text-base text-[var(--ink-muted)] italic sm:text-lg">
                             {subtitle}
                         </p>
                     )}

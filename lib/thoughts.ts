@@ -32,6 +32,8 @@ export type EssayBlock =
 export interface Essay {
     slug: string;
     title: string;
+    /** Says the topic in the words people search for. */
+    seoTitle?: string;
     date: string; // ISO YYYY-MM-DD
     year: number;
     summary: string;
@@ -74,8 +76,7 @@ export const ESSAYS: Essay[] = [
                 type: "code",
                 language: "architecture",
                 filename: "production-agent-loop",
-                caption:
-                    "The model suggests. The code around it decides.",
+                caption: "The model suggests. The code around it decides.",
                 content: `Inbound Event / Customer Ticket (tenant_id, trace_id)
       │
       ▼
@@ -184,6 +185,7 @@ export async function dispatchAgentTool<TArgs, TResult>(
     {
         slug: "distributed-rate-limiting-and-bot-defense",
         title: "Stopping Bots Without Annoying Real Users",
+        seoTitle: "Redis Rate Limiting and Bot Protection Without CAPTCHA",
         date: "2026-12-23",
         year: 2026,
         summary:
@@ -206,8 +208,7 @@ export async function dispatchAgentTool<TArgs, TResult>(
                 type: "code",
                 language: "architecture",
                 filename: "abuse-defense-pipeline",
-                caption:
-                    "Three checks protect login and the database.",
+                caption: "Three checks protect login and the database.",
                 content: `Client Request
       │
       ▼
@@ -341,6 +342,7 @@ export function verifyChallengeToken(
     {
         slug: "migrating-realtime-chat-from-python-to-rust",
         title: "Moving Live Chat from Python to Rust",
+        seoTitle: "Moving Live Chat from Django to Rust",
         date: "2026-10-18",
         year: 2026,
         summary:
@@ -471,6 +473,7 @@ pub async fn list_room_messages(
     {
         slug: "designing-multi-tenant-isolation-in-django",
         title: "Keeping Each Customer’s Data Separate in SaaS",
+        seoTitle: "Multi-Tenant SaaS in Django and PostgreSQL",
         date: "2026-08-14",
         year: 2026,
         summary:
@@ -600,6 +603,7 @@ CREATE POLICY tenant_isolation_invoices ON invoices
     {
         slug: "bilingual-civic-data-pipelines-and-audit-workflows",
         title: "Turning Government Spreadsheets into Clean Data",
+        seoTitle: "Importing Bengali and English Spreadsheets Safely",
         date: "2026-05-19",
         year: 2026,
         summary:
@@ -622,8 +626,7 @@ CREATE POLICY tenant_isolation_invoices ON invoices
                 type: "code",
                 language: "python",
                 filename: "etl_normalizer.py",
-                caption:
-                    "Each row is cleaned and checked before it is saved.",
+                caption: "Each row is cleaned and checked before it is saved.",
                 content: `from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 
@@ -699,6 +702,7 @@ CREATE INDEX CONCURRENTLY idx_tenants_name_trgm
     {
         slug: "zero-downtime-deployments-and-expand-contract-migrations",
         title: "Releasing Updates Without Downtime",
+        seoTitle: "Zero-Downtime Releases and PostgreSQL Migrations",
         date: "2025-11-14",
         year: 2025,
         summary:
@@ -806,6 +810,7 @@ CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_orders_external_ref
     {
         slug: "building-a-resilient-api-gateway-for-microservices",
         title: "One Safe Door for Many Services",
+        seoTitle: "API Gateway for Microservices: What I Learned",
         date: "2025-08-26",
         year: 2025,
         summary:
@@ -941,6 +946,7 @@ async def forward_upstream(
     {
         slug: "hybrid-nlp-and-llm-inference-pipelines-at-scale",
         title: "Reading Customer Feedback with AI, at Low Cost",
+        seoTitle: "Sorting Customer Reviews with AI at Low Cost",
         date: "2025-04-12",
         year: 2025,
         summary:
@@ -1016,6 +1022,7 @@ def decide_triage_route(result: InferencePayload) -> RouteDecision:
     {
         slug: "double-entry-bookkeeping-and-ledger-schema-design",
         title: "Building an Accounting Ledger You Can Trust",
+        seoTitle: "Double-Entry Accounting Ledger in PostgreSQL",
         date: "2024-11-03",
         year: 2024,
         summary:
@@ -1115,6 +1122,7 @@ CREATE CONSTRAINT TRIGGER trg_assert_journal_balanced
     {
         slug: "immutable-customer-wallets-concurrency-and-reconciliation",
         title: "How to Stop Money Being Spent Twice",
+        seoTitle: "Wallet System Design: Stop Double Spending",
         date: "2024-07-19",
         year: 2024,
         summary:
@@ -1209,6 +1217,7 @@ HAVING w.cached_balance_minor <> COALESCE(SUM(e.delta_minor), 0);`,
     {
         slug: "high-concurrency-inventory-and-rbac-architecture",
         title: "Never Selling Stock You Do Not Have",
+        seoTitle: "Inventory System Design: Never Oversell Stock",
         date: "2024-03-11",
         year: 2024,
         summary:
@@ -1231,8 +1240,7 @@ HAVING w.cached_balance_minor <> COALESCE(SUM(e.delta_minor), 0);`,
                 type: "code",
                 language: "sql",
                 filename: "reserve_inventory.sql",
-                caption:
-                    "Checks and reserves the stock in a single SQL query.",
+                caption: "Checks and reserves the stock in a single SQL query.",
                 content: `WITH reserved AS (
     UPDATE warehouse_stock
        SET available_qty = available_qty - $3,
